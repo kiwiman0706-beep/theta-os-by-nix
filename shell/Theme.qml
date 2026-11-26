@@ -1,0 +1,60 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// 今のテーマ。theta-theme が ~/.local/state/theta/shell.json に書き、ここが読む。
+// 変わるとその場で色が変わり、作り（style）が違えばバーや時計が差し替わる。
+Singleton {
+    id: root
+
+    readonly property string file: Quickshell.env("THETA_SHELL_JSON")
+        || (Quickshell.env("HOME") + "/.local/state/theta/shell.json")
+
+    property var t: ({})
+    readonly property var c: t.colors ?? ({})
+    readonly property var f: t.fonts ?? ({})
+
+    readonly property string name: t.name ?? "dark"
+    readonly property string style: t.style ?? "hud"
+    readonly property string label: t.label ?? "DARK"
+    readonly property bool dark: (t.mode ?? "dark") === "dark"
+    readonly property int radius: t.shape?.radius ?? 0
+
+    // 色
+    property color bg: c.bg ?? "#0A0A0B"
+    property color panel: c.panel ?? bg
+    property color raised: c.raised ?? panel
+    property color fg: c.fg ?? "#EDEDED"
+    property color muted: c.muted ?? fg
+    property color faint: c.faint ?? muted
+    property color line: c.line ?? muted
+    property color accent: c.accent ?? "#FF6B1A"
+    property color onAccent: c.onAccent ?? bg
+    property color accent2: c.accent2 ?? accent
+    property color accent3: c.accent3 ?? accent
+    property color launch: c.launch ?? accent3
+    property color highlight: c.highlight ?? "#FFFFFF"
+    property color shade: c.shade ?? "#9A9A9A"
+
+
+    readonly property string display: f.display ?? "Oswald"
+    readonly property string mono: f.mono ?? "Share Tech Mono"
+    readonly property string ui: f.ui ?? "Noto Sans CJK JP"
+
+    function reload() { view.reload(); }
+
+    FileView {
+        id: view
+        path: root.file
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                root.t = JSON.parse(text());
+            } catch (e) {
+                console.warn("theta: shell.json を読めません", e);
+            }
+        }
+    }
+}

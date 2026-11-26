@@ -1,4 +1,4 @@
-{ lib, stdenvNoCC, makeWrapper, python3, waybar, rofi, awww, mako, libnotify, librsvg, glib, procps, dejavu_fonts, theta-fonts }:
+{ lib, stdenvNoCC, makeWrapper, python3, quickshell, rofi, awww, mako, libnotify, librsvg, glib, procps, dejavu_fonts, theta-fonts }:
 let
   python = python3.withPackages (ps: [ ps.pillow ]);
 in
@@ -7,19 +7,21 @@ stdenvNoCC.mkDerivation {
   version = "0.1.0";
   src = lib.fileset.toSource {
     root = ../..;
-    fileset = lib.fileset.unions [ ./theta_theme.py ../../themes ];
+    fileset = lib.fileset.unions [ ./theta_theme.py ../../themes ../../shell ];
   };
   nativeBuildInputs = [ makeWrapper ];
   installPhase = ''
     mkdir -p $out/lib/theta $out/share/theta $out/bin
     cp pkgs/theta-theme/theta_theme.py $out/lib/theta/
     cp -r themes $out/share/theta/themes
+    cp -r shell $out/share/theta/shell
     makeWrapper ${python}/bin/python3 $out/bin/theta-theme \
       --add-flags "-I $out/lib/theta/theta_theme.py" \
       --set THETA_THEMES_DIR $out/share/theta/themes \
+      --set THETA_SHELL_DIR $out/share/theta/shell \
       --set THETA_FONTS_DIR ${theta-fonts}/share/fonts/truetype \
       --set THETA_GLYPH_DIR ${dejavu_fonts}/share/fonts/truetype \
-      --suffix PATH : ${lib.makeBinPath [ waybar rofi awww mako libnotify librsvg glib procps ]}
+      --suffix PATH : ${lib.makeBinPath [ quickshell rofi awww mako libnotify librsvg glib procps ]}
   '';
   meta = {
     description = "Theta OS のテーマ切替と Gemini によるアイコン生成";

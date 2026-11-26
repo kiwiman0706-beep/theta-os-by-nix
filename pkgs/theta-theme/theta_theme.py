@@ -249,98 +249,6 @@ def render_hyprland(t: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-# ---------------------------------------------------------------- Waybar
-
-
-def waybar_config(t: dict) -> dict:
-    gazee = t["style"] == "gazee"
-    common = {
-        "hyprland/window": {"max-length": 60, "separate-outputs": True},
-        "tray": {"spacing": 8, "icon-size": 16},
-    }
-    if gazee:
-        return {
-            "layer": "top",
-            "position": t["bar"]["position"],
-            "height": 38,
-            "spacing": 4,
-            "modules-left": ["custom/logo", "hyprland/workspaces", "hyprland/window"],
-            "modules-right": ["tray", "pulseaudio", "network", "battery", "clock"],
-            "custom/logo": {"format": " θ Theta ", "tooltip": False, "on-click": "theta-theme menu"},
-            "hyprland/workspaces": {"format": "{name}", "persistent-workspaces": {"*": 4}},
-            "clock": {"format": "{:%H:%M}", "format-alt": "{:%Y/%m/%d (%a) %H:%M}", "tooltip-format": "<tt>{calendar}</tt>"},
-            "pulseaudio": {"format": "{icon}", "format-muted": "󰝟", "format-icons": {"default": ["", "", ""]},
-                           "tooltip-format": "音量 {volume}%", "on-click": "pavucontrol"},
-            "network": {"format-wifi": "󰖩", "format-ethernet": "󰈀", "format-disconnected": "󰖪",
-                        "tooltip-format": "{ifname} {ipaddr}"},
-            "battery": {"format": "{icon}", "format-icons": ["", "", "", "", ""], "tooltip-format": "{capacity}%"},
-            **common,
-        }
-    return {
-        "layer": "top",
-        "position": t["bar"]["position"],
-        "height": 30,
-        "spacing": 0,
-        "modules-left": ["custom/logo", "hyprland/workspaces", "hyprland/window"],
-        "modules-center": ["clock"],
-        "modules-right": ["tray", "cpu", "memory", "network", "pulseaudio", "battery", "custom/theme"],
-        "custom/logo": {"format": "θ", "tooltip": False, "on-click": "theta-theme menu"},
-        "custom/theme": {"format": "{}", "exec": "theta-theme current --label", "interval": "once",
-                         "signal": 8, "on-click": "theta-theme menu", "tooltip": False},
-        "hyprland/workspaces": {"format": "{id:02}", "persistent-workspaces": {"*": 5}},
-        "clock": {"format": "{:%H:%M}", "format-alt": "{:%Y.%m.%d %a  %H:%M:%S}", "interval": 1,
-                  "tooltip-format": "<tt>{calendar}</tt>"},
-        "cpu": {"format": "CPU {usage:>2}", "interval": 3},
-        "memory": {"format": "MEM {percentage:>2}", "interval": 5},
-        "network": {"format-wifi": "NET {signalStrength}", "format-ethernet": "NET ETH",
-                    "format-disconnected": "NET --", "tooltip-format": "{ifname} {ipaddr}"},
-        "pulseaudio": {"format": "VOL {volume:>2}", "format-muted": "VOL --", "on-click": "pavucontrol"},
-        "battery": {"format": "BAT {capacity}", "states": {"warning": 25, "critical": 10}},
-        **common,
-    }
-
-
-def render_waybar_css(t: dict) -> str:
-    c, f = t["colors"], t["fonts"]
-    if t["style"] == "gazee":
-        raised = f"border-style: solid; border-width: 2px; border-color: {c['highlight']} {c['line']} {c['line']} {c['highlight']};"
-        sunken = f"border-style: solid; border-width: 2px; border-color: {c['line']} {c['highlight']} {c['highlight']} {c['line']};"
-        return f"""/* theta-theme: {t['name']} */
-* {{ font-family: "{f['ui']}", "{f['mono']}"; font-size: 13px; min-height: 0; border-radius: 0; }}
-window#waybar {{ background: {c['panel']}; color: {c['fg']}; border-top: 2px solid {c['highlight']}; }}
-#custom-logo {{ background: {c['accent']}; color: {c['onAccent']}; font-weight: bold; padding: 0 10px; margin: 4px 2px 4px 6px; {raised} }}
-#custom-logo:hover {{ {sunken} }}
-#workspaces {{ margin: 4px 2px; }}
-#workspaces button {{ background: {c['panel']}; color: {c['fg']}; padding: 0 10px; margin: 0 2px; {raised} }}
-#workspaces button.active {{ background: {c['raised']}; font-weight: bold; {sunken} }}
-#workspaces button.urgent {{ background: {c['launch']}; color: #FFFFFF; }}
-#workspaces button:hover {{ background: {c['raised']}; box-shadow: none; text-shadow: none; }}
-#window {{ background: {c['raised']}; padding: 0 12px; margin: 4px 6px; {sunken} }}
-window#waybar.empty #window {{ background: transparent; border-color: transparent; }}
-#tray, #pulseaudio, #network, #battery, #clock {{ background: {c['raised']}; padding: 0 9px; margin: 4px 0; {sunken} }}
-#tray {{ border-right-width: 0; }}
-#pulseaudio, #network, #battery {{ border-left-width: 0; border-right-width: 0; }}
-#clock {{ border-left-width: 0; margin-right: 6px; font-weight: bold; }}
-#battery.warning {{ color: {c['launch']}; }}
-tooltip {{ background: #FFFFE1; color: #1A1A1A; border: 1px solid #1A1A1A; }}
-"""
-    return f"""/* theta-theme: {t['name']} */
-* {{ font-family: "{f['mono']}", "{f['ui']}"; font-size: 13px; min-height: 0; border-radius: 0; }}
-window#waybar {{ background: {c['bg']}; color: {c['fg']}; border-bottom: 1px solid {c['line']}; }}
-#custom-logo {{ background: {c['accent']}; color: {c['onAccent']}; font-family: "{f['display']}"; font-size: 17px; font-weight: 600; padding: 0 12px; }}
-#workspaces button {{ color: {c['faint']}; padding: 0 8px; border-bottom: 2px solid transparent; }}
-#workspaces button.active {{ color: {c['accent']}; border-bottom: 2px solid {c['accent']}; }}
-#workspaces button.urgent {{ color: {c['bg']}; background: {c['accent']}; }}
-#workspaces button:hover {{ background: {c['raised']}; box-shadow: none; text-shadow: none; }}
-#window {{ font-family: "{f['display']}"; font-size: 14px; letter-spacing: 1px; color: {c['muted']}; padding-left: 12px; border-left: 1px solid {c['line']}; }}
-#clock {{ font-family: "{f['display']}"; font-size: 17px; letter-spacing: 2px; color: {c['fg']}; padding: 0 16px; }}
-#tray, #cpu, #memory, #network, #pulseaudio, #battery, #custom-theme {{ color: {c['muted']}; padding: 0 10px; border-left: 1px solid {c['line']}; }}
-#custom-theme {{ color: {c['accent']}; font-family: "{f['display']}"; letter-spacing: 1px; }}
-#battery.warning, #battery.critical {{ color: {c['bg']}; background: {c['accent']}; }}
-tooltip {{ background: {c['panel']}; color: {c['fg']}; border: 1px solid {c['accent']}; }}
-"""
-
-
 # ---------------------------------------------------------------- Kitty / Rofi / 通知 / GTK / 画面ロック
 
 
@@ -649,8 +557,6 @@ def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     wp.save(out / "wallpaper.png", optimize=False)
     make_preview(t, wp).save(out / "preview.png")
     (out / "hyprland.conf").write_text(render_hyprland(t))
-    (out / "waybar.json").write_text(json.dumps(waybar_config(t), ensure_ascii=False, indent=2))
-    (out / "waybar.css").write_text(render_waybar_css(t))
     (out / "kitty.conf").write_text(render_kitty(t))
     (out / "rofi.rasi").write_text(render_rofi(t))
     (out / "mako.conf").write_text(render_mako(t))
@@ -682,11 +588,30 @@ def icon_theme_name(t: dict) -> str:
     return d.name if (d / "index.theme").exists() else t["icons"]["base"]
 
 
-def start_bar() -> None:
-    cur = STATE / "current"
-    run("pkill", "-x", "waybar")
-    time.sleep(0.2)
-    spawn("waybar", "-c", str(cur / "waybar.json"), "-s", str(cur / "waybar.css"))
+SHELL_DIR = os.environ.get("THETA_SHELL_DIR", str(Path(__file__).resolve().parents[2] / "shell"))
+
+
+def write_shell_state(t: dict, out: Path) -> None:
+    """Quickshell が読むテーマ。置き換えずに中身を書き換える（ファイルの見張りが外れないように）。"""
+    data = json.dumps(dict(t, render=str(out), wallpaper=str(out / "wallpaper.png")), ensure_ascii=False)
+    p = STATE / "shell.json"
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(data)
+
+
+def shell_reload() -> bool:
+    """動いているシェルに読み直させる。動いていなければ False。"""
+    try:
+        r = subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "reload"],
+                           capture_output=True, timeout=5)
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def start_shell() -> None:
+    if not shell_reload():
+        spawn("qs", "-p", SHELL_DIR)
 
 
 def apply(name: str, reload: bool = True, transition: bool = True) -> None:
@@ -703,6 +628,7 @@ def apply(name: str, reload: bool = True, transition: bool = True) -> None:
     tmp.symlink_to(out)
     tmp.replace(cur)
     (STATE / "theme").write_text(name)
+    write_shell_state(t, out)
     if not reload:
         return
     # 動いているものに読み直させる
@@ -713,7 +639,7 @@ def apply(name: str, reload: bool = True, transition: bool = True) -> None:
             args += ["--transition-type", "grow" if t["style"] == "gazee" else "wipe",
                      "--transition-duration", "1.2", "--transition-fps", "60"]
         run(*args)
-    start_bar()
+    start_shell()
     run("pkill", "-USR1", "-x", "kitty")
     run("makoctl", "reload")
     run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme",
@@ -738,7 +664,7 @@ def boot() -> None:
             if subprocess.run(["awww", "query"], capture_output=True).returncode == 0:
                 break
     run("awww", "img", str(STATE / "current" / "wallpaper.png"), "--transition-type", "fade")
-    start_bar()
+    start_shell()
     if not running("mako"):
         spawn("mako")
     run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme",
@@ -1074,7 +1000,6 @@ def generate_icons(name: str | None, limit: int, force: bool, only: list[str], n
     if t["name"] == current_name():
         apply(t["name"], reload=False)  # Rofi のアイコンテーマを書き直す
         run("gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icon_theme_name(t))
-        start_bar()
     say(f"{t['label']}：できました（新しく {ok} 個、全部で {count} 個）")
 
 

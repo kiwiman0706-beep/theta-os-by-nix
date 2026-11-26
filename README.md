@@ -2,7 +2,7 @@
 
 kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計図」になっていて、PC 側はここを読んで同じ環境を組み立てます。
 
-- 見た目: **Hyprland** + Waybar + Rofi + Kitty。**テーマはその場で切り替え**（`Super + T`）、アプリのアイコンは **Gemini で描き直し**（下の「テーマ」）
+- 見た目: **Hyprland** + **Quickshell**（バーとデスクトップの部品を QML で自作）+ Rofi + Kitty。**テーマはその場で切り替え**（`Super + T`）、アプリのアイコンは **Gemini で描き直し**（下の「テーマ」）
 - 日本語: `ja_JP.UTF-8`、Noto CJK フォント、**fcitx5 + Mozc**（半角/全角 または Ctrl+Space で切替）
 - 開発: Git / gh / Vim / VS Code / Python 3.12 / Node.js 24 (LTS)
 - メディア: ffmpeg / ImageMagick / Tesseract（日本語・縦書き）/ yt-dlp / jq / HandBrake / mpv
@@ -37,6 +37,7 @@ modules/home/              ユーザー (kiwi) の設定 (Home Manager)
 hosts/<名前>/              マシンごとの差分と hardware-configuration.nix
 themes/*.json              テーマ (DARK / LIGHT / GAZEE)
 pkgs/theta-theme/          テーマ切替とアイコン生成の本体 (Python)
+shell/                     Quickshell のシェル (QML)。テーマの作りごとにバー・時計を差し替える
 assets/fonts/              Oswald・Share Tech Mono (SIL OFL、Theta Home Hatch と同じ書体)
 ```
 
@@ -123,21 +124,21 @@ git add -A && git commit -m "vbox: 実機の hardware-configuration を反映" &
 
 ## テーマ
 
-![DARK・LIGHT・GAZEE](docs/themes.png)
+![DARK・LIGHT・GAZEE](docs/shell.png)
 
 Theta Home Hatch のテーマを移植しています。**ビルドも再起動も要らず**、その場で全体が切り替わります。
 
 | テーマ | 見た目 | アイコン (Gemini) |
 |---|---|---|
-| **DARK** | 計器盤（HUD）。黒地にオレンジ 1 色、細い線、四角い角、Oswald と等幅の文字、上にバー | 計器盤のステンシル（3 色の型をテーマの色で塗る） |
+| **DARK** | 計器盤（HUD）。黒地にオレンジ 1 色、細い線、四角い角。上に細いバー（すべる下線のワークスペース、秒の線、CPU・MEM・VOL の計器）、デスクトップに大きな時刻と 60 の目盛り | 計器盤のステンシル（3 色の型をテーマの色で塗る） |
 | **LIGHT** | 明るい計器盤。紙のような地に墨色、濃いオレンジ | DARK と同じ型を使い回す（API を呼ばない） |
-| **GAZEE** | 90 年代のデスクトップ。青い机に灰色の立体的な窓、黄色い札、硬い影、はずむ動き、下にバー | フルカラーの立体アイコン |
+| **GAZEE** | 90 年代のデスクトップ。青い机に灰色の立体的な窓、黄色い札、硬い影、はずむ動き。下に立体ボタンのタスクバー（今の窓は Gemini のアイコン付き）、右上に「Clock」の窓（針の時計） | フルカラーの立体アイコン |
 
 ### 切り替える
 
-- **`Super + T`** でテーマを選ぶ画面（見本の絵つき）。バー左端の **θ** を押しても開きます
+- **`Super + T`** でテーマを選ぶ画面（見本の絵つき）。バー左端の **θ** を右クリック（DARK ではバー右端のテーマ名を押す）でも開きます。θ の左クリックはアプリの一覧
 - コマンドなら `theta-theme apply gazee`、一覧は `theta-theme list`
-- 切り替わるもの: ウィンドウの枠・角・影・アニメーション、バー、ランチャー、ターミナル、通知、画面ロック、壁紙（切り替えアニメーション付き）、GTK アプリの色、アイコン
+- 切り替わるもの: ウィンドウの枠・角・影・アニメーション、バーとデスクトップの部品（作りごと差し替え）、ランチャー、ターミナル、通知、画面ロック、壁紙（切り替えアニメーション付き）、GTK アプリの色、アイコン
 - GTK アプリ（ファイルなど）は、開き直すと新しい色になります
 
 ### アイコンを Gemini で描き直す
@@ -158,7 +159,7 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 `~/.config/theta/themes/<名前>.json` に置くだけで一覧に出ます（ビルド不要）。`themes/dark.json` を写して色を変えるのが早いです。みんなに配るなら、このリポジトリの `themes/` に足して push してください。
 
 主な項目:
-- `style`: `hud`（計器盤の作り）か `gazee`（立体の窓の作り）
+- `style`: `hud`（計器盤の作り）か `gazee`（立体の窓の作り）。バーとデスクトップの部品はこの作りで決まる
 - `colors`: 地・台・文字・線・アクセントなど
 - `shape`: 角の丸み・枠の太さ・すき間
 - `effects`: 影（`none`・`soft`・`hard`）、ぼかし、動き（`snappy`・`smooth`・`bouncy`）
@@ -187,7 +188,9 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 ## 見た目をいじるには
 
 - 色・角・影・動き・壁紙は、上の「テーマを増やす」のとおり JSON で
-- テーマの作り（バーの並びや形）を変えるときは `pkgs/theta-theme/theta_theme.py` の `waybar_config` / `render_*`
+- バーやデスクトップの部品は `shell/` の QML。`HudBar.qml`・`HudDesk.qml`（計器盤）、`GazeeBar.qml`・`GazeeDesk.qml`（GAZEE）。新しい作りを足すときは同じように 2 つ作り、`shell.qml` で `style` に結びつける
+- 色などは `Theme.qml` が `~/.local/state/theta/shell.json` から読みます。試すときは `qs -p shell` で手元のフォルダから起動できます
+- ランチャー・ターミナル・通知などの書き出しは `pkgs/theta-theme/theta_theme.py` の `render_*`
 - VM ではぼかし (blur) を自動でオフにしています（`theta.isVM`）
 
 ## トラブル時

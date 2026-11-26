@@ -5,6 +5,7 @@
 
   environment.systemPackages = with pkgs; [
     theta-theme
+    quickshell          # バーとデスクトップの部品 (shell/*.qml)
     adw-gtk3            # GTK3 アプリを libadwaita 風にし、テーマの色を効かせる
     papirus-icon-theme  # Gemini でまだ描いていないアイコンの代わり
     bibata-cursors
