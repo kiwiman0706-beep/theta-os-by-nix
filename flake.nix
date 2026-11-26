@@ -1,5 +1,5 @@
 {
-  description = "Theta OS — kiwi の NixOS 設定 (Hyprland + Nord)";
+  description = "Theta OS — kiwi の NixOS 設定 (Hyprland + theta-theme)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -8,20 +8,20 @@
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    stylix = {
-      url = "github:nix-community/stylix/release-26.05";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
-  outputs = { self, nixpkgs, home-manager, stylix, ... }@inputs:
+  outputs = { self, nixpkgs, home-manager, ... }@inputs:
     let
       # ここを変えるとホスト名・ユーザー名が全ホストで変わる
       vars = {
         hostName = "theta";
         userName = "kiwi";
         repo = "github:kiwiman0706-beep/theta-os-by-nix";
+      };
+
+      overlay = final: prev: {
+        theta-fonts = final.callPackage ./pkgs/theta-fonts.nix { };
+        theta-theme = final.callPackage ./pkgs/theta-theme { };
       };
 
       mkHost = { name, system }:
@@ -31,7 +31,7 @@
           modules = [
             ./hosts/${nixpkgs.lib.removePrefix "theta-" name}
             ./modules/system
-            stylix.nixosModules.stylix
+            { nixpkgs.overlays = [ overlay ]; }
             home-manager.nixosModules.home-manager
             {
               home-manager = {
@@ -46,6 +46,12 @@
         };
     in
     {
+      overlays.default = overlay;
+
+      packages = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system:
+        let pkgs = import nixpkgs { inherit system; overlays = [ overlay ]; };
+        in { inherit (pkgs) theta-theme theta-fonts; default = pkgs.theta-theme; });
+
       nixosConfigurations = {
         # Windows + VirtualBox
         theta-vbox = mkHost { name = "theta-vbox"; system = "x86_64-linux"; };

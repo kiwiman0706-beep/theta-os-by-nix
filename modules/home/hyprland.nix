@@ -1,4 +1,4 @@
-{ pkgs, lib, osConfig, ... }:
+{ config, lib, osConfig, ... }:
 let
   isVM = osConfig.theta.isVM or false;
 in
@@ -21,8 +21,8 @@ in
       monitor = [ ",preferred,auto,1" ];
 
       exec-once = [
+        "theta-theme boot" # 壁紙・バー・通知をテーマに合わせて起動
         "fcitx5 -d -r"
-        "waybar"
         "nm-applet --indicator"
         "wl-paste --watch cliphist store"
       ];
@@ -42,44 +42,8 @@ in
       };
 
       general = {
-        gaps_in = 6;
-        gaps_out = 14;
-        border_size = 2;
         layout = "dwindle";
         resize_on_border = true;
-      };
-
-      decoration = {
-        rounding = 14;
-        active_opacity = 1.0;
-        inactive_opacity = 0.92;
-        blur = {
-          enabled = !isVM; # VM では重いので切る
-          size = 8;
-          passes = 3;
-          new_optimizations = true;
-          vibrancy = 0.2;
-        };
-        shadow = {
-          enabled = true;
-          range = 18;
-          render_power = 3;
-        };
-      };
-
-      animations = {
-        enabled = true;
-        bezier = [
-          "smooth, 0.25, 1, 0.5, 1"
-          "overshot, 0.05, 0.9, 0.1, 1.08"
-        ];
-        animation = [
-          "windows, 1, 5, overshot, popin 80%"
-          "windowsOut, 1, 4, smooth, popin 80%"
-          "border, 1, 8, default"
-          "fade, 1, 5, smooth"
-          "workspaces, 1, 5, smooth, slidefade 20%"
-        ];
       };
 
       dwindle = {
@@ -109,6 +73,7 @@ in
         "$mod, P, pseudo"
         "$mod, J, layoutmsg, togglesplit"
         "$mod CTRL, L, exec, hyprlock"
+        "$mod, T, exec, theta-theme menu" # テーマを選ぶ
         "$mod SHIFT, V, exec, cliphist list | rofi -dmenu | cliphist decode | wl-copy"
         ", Print, exec, grim -g \"$(slurp)\" - | wl-copy"
         "SHIFT, Print, exec, grim - | wl-copy"
@@ -145,22 +110,14 @@ in
         ", XF86AudioPrev, exec, playerctl previous"
       ];
     };
+
+    # 色・線・角・影・アニメーションは今のテーマのファイルで上書きする
+    extraConfig = ''
+      source = ${config.xdg.stateHome}/theta/current/hyprland.conf
+    '';
   };
 
-  # 画面ロック
-  programs.hyprlock = {
-    enable = true;
-    settings = {
-      general.hide_cursor = true;
-      label = [{
-        text = "$TIME";
-        font_size = 72;
-        position = "0, 120";
-        halign = "center";
-        valign = "center";
-      }];
-    };
-  };
+  # 画面ロックの見た目は theta-theme が書き出す (hypr/hyprlock.conf)
 
   # 5 分で画面ロック、10 分で画面オフ
   services.hypridle = {
@@ -177,6 +134,4 @@ in
       ];
     };
   };
-
-  services.hyprpaper.enable = true; # 壁紙は Stylix が設定
 }

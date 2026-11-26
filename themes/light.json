@@ -1,0 +1,24 @@
+{
+  "name": "light",
+  "label": "LIGHT",
+  "description": "明るい計器盤：紙のような地に墨色の文字、濃いめのオレンジ",
+  "mode": "light",
+  "style": "hud",
+  "colors": {
+    "bg": "#F4F3EE", "panel": "#FFFFFF", "raised": "#E9E8E2",
+    "fg": "#121212", "muted": "#474747", "faint": "#5E5E5E", "line": "#BDBCB4",
+    "accent": "#B8400C", "onAccent": "#FFFFFF", "accent2": "#121212", "accent3": "#6A6A6A"
+  },
+  "terminal": {
+    "background": "#F4F3EE", "foreground": "#121212", "cursor": "#B8400C",
+    "selection_background": "#B8400C", "selection_foreground": "#FFFFFF",
+    "ansi": ["#121212", "#B3261E", "#3B7A2A", "#8A6100", "#1F5FBF", "#8E3FA8", "#1A7A85", "#BDBCB4",
+             "#5E5E5E", "#D0362C", "#4E9A38", "#B07D00", "#3A78D8", "#A858C2", "#2496A3", "#E9E8E2"]
+  },
+  "fonts": { "display": "Oswald", "mono": "Share Tech Mono", "ui": "Noto Sans CJK JP", "terminal": "JetBrainsMono Nerd Font" },
+  "shape": { "radius": 0, "border": 1, "gaps_in": 4, "gaps_out": 10 },
+  "effects": { "shadow": "none", "blur": false, "inactive_opacity": 1.0, "animation": "snappy" },
+  "bar": { "position": "top" },
+  "wallpaper": { "kind": "hud" },
+  "icons": { "mode": "tone3", "family": "hud", "base": "Papirus-Light" }
+}

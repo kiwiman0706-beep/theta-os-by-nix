@@ -1,0 +1,29 @@
+{
+  "name": "gazee",
+  "label": "GAZEE",
+  "description": "90 年代のデスクトップ：青い机の地に灰色の立体的な窓、黄色い札の見出し",
+  "mode": "light",
+  "style": "gazee",
+  "colors": {
+    "bg": "#8FB0D6", "panel": "#E9E9E9", "raised": "#D9D9D9",
+    "fg": "#1A1A1A", "muted": "#444444", "faint": "#555555", "line": "#555555",
+    "accent": "#FFCB00", "onAccent": "#1A1A1A", "accent2": "#3F7FD0", "accent3": "#4FA55A",
+    "launch": "#E0584F", "highlight": "#FFFFFF", "shade": "#9A9A9A"
+  },
+  "terminal": {
+    "background": "#FBFBFB", "foreground": "#1A1A1A", "cursor": "#3F7FD0",
+    "selection_background": "#3F7FD0", "selection_foreground": "#FFFFFF",
+    "ansi": ["#1A1A1A", "#C8473F", "#3E8C48", "#9A7400", "#3F7FD0", "#9A4FB0", "#23879A", "#9A9A9A",
+             "#555555", "#E0584F", "#4FA55A", "#C49400", "#5A97E6", "#B567CC", "#2FA3B8", "#D9D9D9"]
+  },
+  "fonts": { "display": "Noto Sans CJK JP", "mono": "JetBrainsMono Nerd Font", "ui": "Noto Sans CJK JP", "terminal": "JetBrainsMono Nerd Font" },
+  "shape": { "radius": 3, "border": 3, "gaps_in": 7, "gaps_out": 18 },
+  "effects": { "shadow": "hard", "blur": false, "inactive_opacity": 1.0, "animation": "bouncy" },
+  "bar": { "position": "bottom" },
+  "wallpaper": { "kind": "desk" },
+  "icons": {
+    "mode": "full",
+    "base": "Papirus",
+    "prompt": "Redraw this app icon as a playful 1990s desktop operating system icon: a chunky isometric 3D object (seen from slightly above, about 30 degrees) that stands for the app, with a thick black outline, saturated colors with soft gradients, a bright highlight on the top faces and a small soft drop shadow to the lower right, on a plain light grey (#E9E9E9) background. Glossy, slightly exaggerated, toy-like proportions."
+  }
+}

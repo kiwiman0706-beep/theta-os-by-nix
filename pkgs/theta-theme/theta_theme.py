@@ -1,0 +1,1134 @@
+#!/usr/bin/env python3
+"""theta-theme — Theta OS のテーマ切替とアイコン生成。
+
+テーマ 1 つ = JSON 1 つ（themes/*.json と ~/.config/theta/themes/*.json）。
+apply すると、各アプリの設定を ~/.local/state/theta/render/<名前>/ に書き出し、
+~/.local/state/theta/current をそこへ向けて、動いているものを読み直させる。
+各アプリの設定ファイルは current の中を参照しているので、ビルドも再起動も要らない。
+
+  theta-theme list                 テーマの一覧
+  theta-theme apply <名前>         切り替える
+  theta-theme menu                 選ぶ画面（Rofi）
+  theta-theme boot                 ログイン時（壁紙・バー・通知を起動）
+  theta-theme icons [名前]         Gemini でアイコンを描き直す
+  theta-theme key                  Gemini の API キーを入れる
+  theta-theme render <名前> <出力先> 書き出しだけ（確認用）
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import concurrent.futures
+import configparser
+import hashlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "theta"
+STATE = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "theta"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "theta"
+DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
+BUILTIN = Path(os.environ.get("THETA_THEMES_DIR", Path(__file__).resolve().parent.parent / "themes"))
+FONTS_DIR = os.environ.get("THETA_FONTS_DIR", "")
+IS_VM = os.environ.get("THETA_VM") == "1"
+DEFAULT_THEME = "dark"
+
+# ---------------------------------------------------------------- テーマ
+
+
+def theme_dirs() -> list[Path]:
+    return [BUILTIN, CONFIG / "themes"]
+
+
+def load_themes() -> dict[str, dict]:
+    themes: dict[str, dict] = {}
+    for d in theme_dirs():
+        if not d.is_dir():
+            continue
+        for f in sorted(d.glob("*.json")):
+            try:
+                t = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as e:
+                print(f"読めないテーマ {f}: {e}", file=sys.stderr)
+                continue
+            t.setdefault("name", f.stem)
+            themes[t["name"]] = fill_defaults(t)
+    return themes
+
+
+def fill_defaults(t: dict) -> dict:
+    c = t.setdefault("colors", {})
+    dark = t.get("mode", "dark") == "dark"
+    c.setdefault("bg", "#0A0A0B" if dark else "#F4F3EE")
+    c.setdefault("panel", c["bg"])
+    c.setdefault("raised", c["panel"])
+    c.setdefault("fg", "#EDEDED" if dark else "#121212")
+    c.setdefault("muted", c["fg"])
+    c.setdefault("faint", c["muted"])
+    c.setdefault("line", c["muted"])
+    c.setdefault("accent", "#FF6B1A")
+    c.setdefault("onAccent", c["bg"])
+    c.setdefault("accent2", c["accent"])
+    c.setdefault("accent3", c["accent"])
+    c.setdefault("launch", c["accent3"])
+    c.setdefault("highlight", "#FFFFFF")
+    c.setdefault("shade", "#9A9A9A")
+    term = t.setdefault("terminal", {})
+    term.setdefault("background", c["bg"])
+    term.setdefault("foreground", c["fg"])
+    term.setdefault("cursor", c["accent"])
+    term.setdefault("selection_background", c["accent"])
+    term.setdefault("selection_foreground", c["onAccent"])
+    f = t.setdefault("fonts", {})
+    f.setdefault("ui", "Noto Sans CJK JP")
+    f.setdefault("mono", "JetBrainsMono Nerd Font")
+    f.setdefault("display", f["ui"])
+    f.setdefault("terminal", "JetBrainsMono Nerd Font")
+    s = t.setdefault("shape", {})
+    s.setdefault("radius", 8)
+    s.setdefault("border", 2)
+    s.setdefault("gaps_in", 5)
+    s.setdefault("gaps_out", 12)
+    e = t.setdefault("effects", {})
+    e.setdefault("shadow", "soft")
+    e.setdefault("blur", False)
+    e.setdefault("inactive_opacity", 1.0)
+    e.setdefault("animation", "smooth")
+    t.setdefault("style", "hud")
+    t.setdefault("bar", {}).setdefault("position", "top")
+    t.setdefault("wallpaper", {}).setdefault("kind", "solid")
+    i = t.setdefault("icons", {})
+    i.setdefault("mode", "tone3")
+    i.setdefault("family", "hud")
+    i.setdefault("base", "Papirus-Dark" if dark else "Papirus")
+    t.setdefault("label", t["name"].upper())
+    t.setdefault("description", "")
+    return t
+
+
+def current_name() -> str:
+    try:
+        return (STATE / "theme").read_text().strip() or DEFAULT_THEME
+    except OSError:
+        return DEFAULT_THEME
+
+
+# ---------------------------------------------------------------- 色の小道具
+
+
+def rgb(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def hx(h: str) -> str:
+    """'#AABBCC' -> 'AABBCC'"""
+    return h.lstrip("#")[:6].lower()
+
+
+def hypr(h: str, alpha: str = "ff") -> str:
+    return f"rgba({hx(h)}{alpha})"
+
+
+def rgba_css(h: str, a: float) -> str:
+    r, g, b = rgb(h)
+    return f"rgba({r}, {g}, {b}, {a})"
+
+
+def mix(a: str, b: str, t: float) -> str:
+    ra, ga, ba = rgb(a)
+    rb, gb, bb = rgb(b)
+    return "#%02X%02X%02X" % (round(ra + (rb - ra) * t), round(ga + (gb - ga) * t), round(ba + (bb - ba) * t))
+
+
+# ---------------------------------------------------------------- Hyprland
+
+ANIMATIONS = {
+    "snappy": [
+        "bezier = theta, 0.2, 0.9, 0.1, 1",
+        "animation = windows, 1, 3, theta, slide",
+        "animation = windowsOut, 1, 3, theta, slide",
+        "animation = border, 1, 4, default",
+        "animation = fade, 1, 3, theta",
+        "animation = workspaces, 1, 3, theta, slide",
+    ],
+    "smooth": [
+        "bezier = theta, 0.25, 1, 0.5, 1",
+        "animation = windows, 1, 5, theta, popin 85%",
+        "animation = windowsOut, 1, 4, theta, popin 85%",
+        "animation = border, 1, 8, default",
+        "animation = fade, 1, 5, theta",
+        "animation = workspaces, 1, 5, theta, slidefade 20%",
+    ],
+    "bouncy": [
+        "bezier = theta, 0.05, 0.9, 0.1, 1.12",
+        "bezier = thetaOut, 0.3, 0, 0.8, 0.15",
+        "animation = windows, 1, 5, theta, popin 60%",
+        "animation = windowsOut, 1, 4, thetaOut, popin 60%",
+        "animation = border, 1, 6, default",
+        "animation = fade, 1, 4, default",
+        "animation = workspaces, 1, 5, theta, slidevert",
+    ],
+}
+
+
+def render_hyprland(t: dict) -> str:
+    c, s, e = t["colors"], t["shape"], t["effects"]
+    if t["style"] == "gazee":
+        # 左上が明るく右下が暗い縁（立体の窓）
+        active = f"{hypr(c['highlight'])} {hypr(c['shade'])} {hypr(c['line'])} 135deg"
+        inactive = f"{hypr(c['raised'])} {hypr(c['shade'])} 135deg"
+    else:
+        active = hypr(c["accent"])
+        inactive = hypr(c["line"])
+    shadow = e["shadow"]
+    blur = e["blur"] and not IS_VM
+    lines = [
+        f"# theta-theme: {t['name']}（自動生成。直接書き換えない）",
+        "general {",
+        f"    col.active_border = {active}",
+        f"    col.inactive_border = {inactive}",
+        f"    border_size = {s['border']}",
+        f"    gaps_in = {s['gaps_in']}",
+        f"    gaps_out = {s['gaps_out']}",
+        "}",
+        "decoration {",
+        f"    rounding = {s['radius']}",
+        "    active_opacity = 1.0",
+        f"    inactive_opacity = {e['inactive_opacity']}",
+        "    blur {",
+        f"        enabled = {'true' if blur else 'false'}",
+        "        size = 8",
+        "        passes = 3",
+        "    }",
+        "    shadow {",
+        f"        enabled = {'false' if shadow == 'none' else 'true'}",
+    ]
+    if shadow == "hard":
+        lines += [
+            "        range = 1",
+            "        sharp = true",
+            "        offset = 6 6",
+            f"        color = {hypr('#000000', '59')}",
+        ]
+    else:
+        lines += [
+            "        range = 20",
+            "        render_power = 3",
+            "        sharp = false",
+            "        offset = 0 4",
+            f"        color = {hypr('#000000', '55')}",
+        ]
+    lines += [
+        "    }",
+        "}",
+        "animations {",
+        "    enabled = true",
+        *("    " + a for a in ANIMATIONS.get(e["animation"], ANIMATIONS["smooth"])),
+        "}",
+        "misc {",
+        f"    background_color = {hypr(c['bg'])}",
+        "}",
+        "group {",
+        f"    col.border_active = {hypr(c['accent'])}",
+        f"    col.border_inactive = {hypr(c['line'])}",
+        "}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- Waybar
+
+
+def waybar_config(t: dict) -> dict:
+    gazee = t["style"] == "gazee"
+    common = {
+        "hyprland/window": {"max-length": 60, "separate-outputs": True},
+        "tray": {"spacing": 8, "icon-size": 16},
+    }
+    if gazee:
+        return {
+            "layer": "top",
+            "position": t["bar"]["position"],
+            "height": 38,
+            "spacing": 4,
+            "modules-left": ["custom/logo", "hyprland/workspaces", "hyprland/window"],
+            "modules-right": ["tray", "pulseaudio", "network", "battery", "clock"],
+            "custom/logo": {"format": " θ Theta ", "tooltip": False, "on-click": "theta-theme menu"},
+            "hyprland/workspaces": {"format": "{name}", "persistent-workspaces": {"*": 4}},
+            "clock": {"format": "{:%H:%M}", "format-alt": "{:%Y/%m/%d (%a) %H:%M}", "tooltip-format": "<tt>{calendar}</tt>"},
+            "pulseaudio": {"format": "{icon}", "format-muted": "󰝟", "format-icons": {"default": ["", "", ""]},
+                           "tooltip-format": "音量 {volume}%", "on-click": "pavucontrol"},
+            "network": {"format-wifi": "󰖩", "format-ethernet": "󰈀", "format-disconnected": "󰖪",
+                        "tooltip-format": "{ifname} {ipaddr}"},
+            "battery": {"format": "{icon}", "format-icons": ["", "", "", "", ""], "tooltip-format": "{capacity}%"},
+            **common,
+        }
+    return {
+        "layer": "top",
+        "position": t["bar"]["position"],
+        "height": 30,
+        "spacing": 0,
+        "modules-left": ["custom/logo", "hyprland/workspaces", "hyprland/window"],
+        "modules-center": ["clock"],
+        "modules-right": ["tray", "cpu", "memory", "network", "pulseaudio", "battery", "custom/theme"],
+        "custom/logo": {"format": "θ", "tooltip": False, "on-click": "theta-theme menu"},
+        "custom/theme": {"format": "{}", "exec": "theta-theme current --label", "interval": "once",
+                         "signal": 8, "on-click": "theta-theme menu", "tooltip": False},
+        "hyprland/workspaces": {"format": "{id:02}", "persistent-workspaces": {"*": 5}},
+        "clock": {"format": "{:%H:%M}", "format-alt": "{:%Y.%m.%d %a  %H:%M:%S}", "interval": 1,
+                  "tooltip-format": "<tt>{calendar}</tt>"},
+        "cpu": {"format": "CPU {usage:>2}", "interval": 3},
+        "memory": {"format": "MEM {percentage:>2}", "interval": 5},
+        "network": {"format-wifi": "NET {signalStrength}", "format-ethernet": "NET ETH",
+                    "format-disconnected": "NET --", "tooltip-format": "{ifname} {ipaddr}"},
+        "pulseaudio": {"format": "VOL {volume:>2}", "format-muted": "VOL --", "on-click": "pavucontrol"},
+        "battery": {"format": "BAT {capacity}", "states": {"warning": 25, "critical": 10}},
+        **common,
+    }
+
+
+def render_waybar_css(t: dict) -> str:
+    c, f = t["colors"], t["fonts"]
+    if t["style"] == "gazee":
+        raised = f"border-style: solid; border-width: 2px; border-color: {c['highlight']} {c['line']} {c['line']} {c['highlight']};"
+        sunken = f"border-style: solid; border-width: 2px; border-color: {c['line']} {c['highlight']} {c['highlight']} {c['line']};"
+        return f"""/* theta-theme: {t['name']} */
+* {{ font-family: "{f['ui']}", "{f['mono']}"; font-size: 13px; min-height: 0; border-radius: 0; }}
+window#waybar {{ background: {c['panel']}; color: {c['fg']}; border-top: 2px solid {c['highlight']}; }}
+#custom-logo {{ background: {c['accent']}; color: {c['onAccent']}; font-weight: bold; padding: 0 10px; margin: 4px 2px 4px 6px; {raised} }}
+#custom-logo:hover {{ {sunken} }}
+#workspaces {{ margin: 4px 2px; }}
+#workspaces button {{ background: {c['panel']}; color: {c['fg']}; padding: 0 10px; margin: 0 2px; {raised} }}
+#workspaces button.active {{ background: {c['raised']}; font-weight: bold; {sunken} }}
+#workspaces button.urgent {{ background: {c['launch']}; color: #FFFFFF; }}
+#workspaces button:hover {{ background: {c['raised']}; box-shadow: none; text-shadow: none; }}
+#window {{ background: {c['raised']}; padding: 0 12px; margin: 4px 6px; {sunken} }}
+window#waybar.empty #window {{ background: transparent; border-color: transparent; }}
+#tray, #pulseaudio, #network, #battery, #clock {{ background: {c['raised']}; padding: 0 9px; margin: 4px 0; {sunken} }}
+#tray {{ border-right-width: 0; }}
+#pulseaudio, #network, #battery {{ border-left-width: 0; border-right-width: 0; }}
+#clock {{ border-left-width: 0; margin-right: 6px; font-weight: bold; }}
+#battery.warning {{ color: {c['launch']}; }}
+tooltip {{ background: #FFFFE1; color: #1A1A1A; border: 1px solid #1A1A1A; }}
+"""
+    return f"""/* theta-theme: {t['name']} */
+* {{ font-family: "{f['mono']}", "{f['ui']}"; font-size: 13px; min-height: 0; border-radius: 0; }}
+window#waybar {{ background: {c['bg']}; color: {c['fg']}; border-bottom: 1px solid {c['line']}; }}
+#custom-logo {{ background: {c['accent']}; color: {c['onAccent']}; font-family: "{f['display']}"; font-size: 17px; font-weight: 600; padding: 0 12px; }}
+#workspaces button {{ color: {c['faint']}; padding: 0 8px; border-bottom: 2px solid transparent; }}
+#workspaces button.active {{ color: {c['accent']}; border-bottom: 2px solid {c['accent']}; }}
+#workspaces button.urgent {{ color: {c['bg']}; background: {c['accent']}; }}
+#workspaces button:hover {{ background: {c['raised']}; box-shadow: none; text-shadow: none; }}
+#window {{ font-family: "{f['display']}"; font-size: 14px; letter-spacing: 1px; color: {c['muted']}; padding-left: 12px; border-left: 1px solid {c['line']}; }}
+#clock {{ font-family: "{f['display']}"; font-size: 17px; letter-spacing: 2px; color: {c['fg']}; padding: 0 16px; }}
+#tray, #cpu, #memory, #network, #pulseaudio, #battery, #custom-theme {{ color: {c['muted']}; padding: 0 10px; border-left: 1px solid {c['line']}; }}
+#custom-theme {{ color: {c['accent']}; font-family: "{f['display']}"; letter-spacing: 1px; }}
+#battery.warning, #battery.critical {{ color: {c['bg']}; background: {c['accent']}; }}
+tooltip {{ background: {c['panel']}; color: {c['fg']}; border: 1px solid {c['accent']}; }}
+"""
+
+
+# ---------------------------------------------------------------- Kitty / Rofi / 通知 / GTK / 画面ロック
+
+
+def render_kitty(t: dict) -> str:
+    term, f = t["terminal"], t["fonts"]
+    out = [
+        f"# theta-theme: {t['name']}",
+        f"font_family {f['terminal']}",
+        f"background {term['background']}",
+        f"foreground {term['foreground']}",
+        f"cursor {term['cursor']}",
+        f"selection_background {term['selection_background']}",
+        f"selection_foreground {term['selection_foreground']}",
+        f"active_border_color {t['colors']['accent']}",
+        f"url_color {t['colors']['accent']}",
+        "background_opacity 1.0",
+        f"window_padding_width {14 if t['style'] == 'gazee' else 10}",
+    ]
+    for i, col in enumerate(term.get("ansi", [])[:16]):
+        out.append(f"color{i} {col}")
+    return "\n".join(out) + "\n"
+
+
+def render_rofi(t: dict) -> str:
+    c, f = t["colors"], t["fonts"]
+    label = "アプリ" if t["style"] == "gazee" else "RUN"
+    head = (f'/* theta-theme: {t["name"]} */\n'
+            f'configuration {{ icon-theme: "{icon_theme_name(t)}"; show-icons: true; }}\n'
+            f'textbox-label {{ str: "{label}"; expand: false; }}\n')
+    if t["style"] == "gazee":
+        return head + f"""* {{ font: "{f['ui']} 12"; background-color: transparent; text-color: {c['fg']}; }}
+window {{ width: 720px; background-color: {c['panel']}; border: 3px; border-color: {c['line']}; border-radius: 3px; padding: 0; }}
+mainbox {{ children: [ inputbar, listview ]; spacing: 0; }}
+inputbar {{ children: [ textbox-label, entry ]; background-color: {c['accent2']}; padding: 8px 10px; spacing: 10px; }}
+textbox-label {{ background-color: {c['accent']}; text-color: {c['onAccent']}; padding: 2px 10px; vertical-align: 0.5; border: 2px; border-color: {c['line']}; }}
+entry {{ background-color: #FFFFFF; text-color: {c['fg']}; padding: 3px 8px; border: 2px 0 0 2px; border-color: {c['line']}; placeholder: "さがす…"; placeholder-color: {c['faint']}; }}
+listview {{ columns: 5; lines: 3; padding: 14px; spacing: 6px; fixed-height: true; }}
+element {{ orientation: vertical; padding: 10px 4px; border-radius: 2px; }}
+element-icon {{ size: 56px; horizontal-align: 0.5; }}
+element-text {{ horizontal-align: 0.5; vertical-align: 0.5; }}
+element selected {{ background-color: {c['accent2']}; }}
+element selected element-text {{ text-color: #FFFFFF; }}
+"""
+    return head + f"""* {{ font: "{f['mono']} 13"; background-color: transparent; text-color: {c['fg']}; }}
+window {{ width: 620px; background-color: {c['bg']}; border: 1px; border-color: {c['accent']}; border-radius: 0; padding: 0; }}
+mainbox {{ children: [ inputbar, listview ]; spacing: 0; }}
+inputbar {{ children: [ textbox-label, entry ]; padding: 12px 14px; spacing: 12px; border: 0 0 1px 0; border-color: {c['line']}; }}
+textbox-label {{ text-color: {c['accent']}; font: "{f['display']} 15"; vertical-align: 0.5; }}
+entry {{ placeholder: "SEARCH"; placeholder-color: {c['faint']}; }}
+listview {{ lines: 9; padding: 6px 0; fixed-height: false; }}
+element {{ padding: 6px 14px; spacing: 14px; border: 0 0 0 3px; border-color: transparent; }}
+element-icon {{ size: 34px; }}
+element selected {{ background-color: {c['raised']}; border-color: {c['accent']}; }}
+element selected element-text {{ text-color: {c['accent']}; }}
+"""
+
+
+def render_mako(t: dict) -> str:
+    c, f = t["colors"], t["fonts"]
+    gazee = t["style"] == "gazee"
+    return f"""# theta-theme: {t['name']}
+font={f['ui'] if gazee else f['mono']} 11
+background-color={c['panel']}
+text-color={c['fg']}
+border-color={c['line'] if gazee else c['accent']}
+border-size={3 if gazee else 1}
+border-radius={3 if gazee else 0}
+padding=12
+margin=14
+width=380
+default-timeout=6000
+icon-path=/run/current-system/sw/share/icons/{t['icons']['base']}
+
+[urgency=high]
+border-color={c['launch'] if gazee else c['accent']}
+default-timeout=0
+"""
+
+
+def render_gtk_css(t: dict) -> str:
+    c = t["colors"]
+    pairs = {
+        "accent_color": c["accent2"] if t["style"] == "gazee" else c["accent"],
+        "accent_bg_color": c["accent2"] if t["style"] == "gazee" else c["accent"],
+        "accent_fg_color": "#FFFFFF" if t["style"] == "gazee" else c["onAccent"],
+        "window_bg_color": c["panel"],
+        "window_fg_color": c["fg"],
+        "view_bg_color": c["bg"] if t["mode"] == "dark" else "#FFFFFF",
+        "view_fg_color": c["fg"],
+        "headerbar_bg_color": c["raised"],
+        "headerbar_fg_color": c["fg"],
+        "sidebar_bg_color": c["raised"],
+        "sidebar_fg_color": c["fg"],
+        "card_bg_color": c["raised"],
+        "card_fg_color": c["fg"],
+        "popover_bg_color": c["panel"],
+        "popover_fg_color": c["fg"],
+        "dialog_bg_color": c["panel"],
+        "dialog_fg_color": c["fg"],
+        "borders": c["line"],
+    }
+    return f"/* theta-theme: {t['name']} */\n" + "".join(f"@define-color {k} {v};\n" for k, v in pairs.items())
+
+
+def render_hyprlock(t: dict, wallpaper: Path) -> str:
+    c, f = t["colors"], t["fonts"]
+    gazee = t["style"] == "gazee"
+    return f"""# theta-theme: {t['name']}
+general {{
+    hide_cursor = true
+}}
+background {{
+    path = {wallpaper}
+    blur_passes = {0 if gazee else 2}
+}}
+shape {{
+    size = 460, 300
+    color = {hypr(c['panel'])}
+    rounding = {t['shape']['radius']}
+    border_size = {3 if gazee else 1}
+    border_color = {hypr(c['line'] if gazee else c['accent'])}
+    position = 0, 0
+    halign = center
+    valign = center
+}}
+label {{
+    text = {'ログイン' if gazee else 'THETA // LOCKED'}
+    color = {hypr(c['onAccent'] if gazee else c['accent'])}
+    font_family = {f['display']}
+    font_size = 14
+    position = {'-170, 132' if gazee else '0, 110'}
+    halign = center
+    valign = center
+}}
+label {{
+    text = cmd[update:1000] date +%H:%M
+    color = {hypr(c['fg'])}
+    font_family = {f['display']}
+    font_size = 64
+    position = 0, 30
+    halign = center
+    valign = center
+}}
+input-field {{
+    size = 320, 44
+    outline_thickness = {2 if gazee else 1}
+    outer_color = {hypr(c['line'] if gazee else c['accent'])}
+    inner_color = {hypr('#FFFFFF' if gazee else c['bg'])}
+    font_color = {hypr(c['fg'])}
+    check_color = {hypr(c['accent2'] if gazee else c['accent'])}
+    fail_color = {hypr(c['launch'])}
+    rounding = {t['shape']['radius']}
+    placeholder_text = パスワード
+    position = 0, -70
+    halign = center
+    valign = center
+}}
+"""
+
+
+# ---------------------------------------------------------------- 壁紙・見本
+
+
+GLYPH_DIR = os.environ.get("THETA_GLYPH_DIR", "/usr/share/fonts/truetype/dejavu")
+
+
+def font(name: str, size: int) -> ImageFont.ImageFont:
+    """壁紙・見本の文字。θ はギリシャ文字のある DejaVu で描く（Oswald には無い）。"""
+    files = {"oswald": "oswald_light.ttf", "oswald-semibold": "oswald_semibold.ttf", "mono": "share_tech_mono.ttf",
+             "theta-light": "DejaVuSans-ExtraLight.ttf", "theta-bold": "DejaVuSans-Bold.ttf"}
+    dirs = [GLYPH_DIR] if name.startswith("theta") else [FONTS_DIR, str(Path(__file__).resolve().parents[2] / "assets/fonts")]
+    for d in dirs:
+        if d and (Path(d) / files[name]).exists():
+            return ImageFont.truetype(str(Path(d) / files[name]), size)
+    return ImageFont.load_default(size)
+
+
+def screen_size() -> tuple[int, int]:
+    try:
+        out = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=3).stdout
+        mons = json.loads(out)
+        w = max(m["width"] for m in mons)
+        h = max(m["height"] for m in mons)
+        return max(w, 1280), max(h, 720)
+    except Exception:
+        return 2560, 1440
+
+
+def make_wallpaper(t: dict, size: tuple[int, int]) -> Image.Image:
+    c = t["colors"]
+    w, h = size
+    kind = t["wallpaper"]["kind"]
+    if kind == "image" and t["wallpaper"].get("path"):
+        img = Image.open(os.path.expanduser(t["wallpaper"]["path"])).convert("RGB")
+        return img.resize(size)
+    img = Image.new("RGB", size, rgb(c["bg"]))
+    d = ImageDraw.Draw(img)
+    u = max(1, h // 1080)
+    if kind == "hud":
+        grid = mix(c["bg"], c["fg"], 0.045)
+        major = mix(c["bg"], c["fg"], 0.09)
+        step = 48 * u
+        for x in range(0, w, step):
+            d.line([(x, 0), (x, h)], fill=rgb(major if (x // step) % 4 == 0 else grid), width=1)
+        for y in range(0, h, step):
+            d.line([(0, y), (w, y)], fill=rgb(major if (y // step) % 4 == 0 else grid), width=1)
+        # 四隅の照準
+        m, L = 60 * u, 70 * u
+        for (x, y, sx, sy) in [(m, m, 1, 1), (w - m, m, -1, 1), (m, h - m, 1, -1), (w - m, h - m, -1, -1)]:
+            d.line([(x, y), (x + sx * L, y)], fill=rgb(c["accent"]), width=2 * u)
+            d.line([(x, y), (x, y + sy * L)], fill=rgb(c["accent"]), width=2 * u)
+        # 大きな θ と銘板
+        big = font("theta-light", 760 * u)
+        d.text((w * 0.70, h * 0.48), "θ", font=big, fill=rgb(mix(c["bg"], c["fg"], 0.07)), anchor="mm")
+        d.text((m + 28 * u, h - m - 170 * u), "THETA OS", font=font("oswald", 96 * u), fill=rgb(mix(c["bg"], c["fg"], 0.16)))
+        d.text((m + 32 * u, h - m - 44 * u), f"// NIX  ·  THEME {t['label']}  ·  SYS NOMINAL",
+               font=font("mono", 22 * u), fill=rgb(c["accent"]))
+        ys = h * 0.30
+        for i in range(12):
+            ww = (40 + (i * 37) % 160) * u
+            d.rectangle([w - m - ww, ys + i * 14 * u, w - m, ys + i * 14 * u + 4 * u],
+                        fill=rgb(mix(c["bg"], c["accent"], 0.25 if i % 3 else 0.6)))
+    elif kind == "desk":
+        # 青い机：ごく薄い市松でブラウン管の気配、中央に大きな θ のロゴ
+        dark = rgb(mix(c["bg"], "#000000", 0.035))
+        for y in range(0, h, 4 * u):
+            for x in range((y // (4 * u)) % 2 * 4 * u, w, 8 * u):
+                d.rectangle([x, y, x + 4 * u - 1, y + 4 * u - 1], fill=dark)
+        cx, cy = w // 2, int(h * 0.46)
+        r = 150 * u
+        sh = Image.new("L", size, 0)
+        ImageDraw.Draw(sh).ellipse([cx - r + 14 * u, cy - r + 14 * u, cx + r + 14 * u, cy + r + 14 * u], fill=90)
+        img.paste((0, 0, 0), mask=sh.filter(ImageFilter.GaussianBlur(10 * u)))
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=rgb(c["accent"]), outline=rgb("#1A1A1A"), width=6 * u)
+        d.ellipse([cx - r + 18 * u, cy - r + 14 * u, cx + r - 60 * u, cy - 20 * u], fill=rgb(mix(c["accent"], "#FFFFFF", 0.45)))
+        d.text((cx, cy + 8 * u), "θ", font=font("theta-bold", 200 * u), fill=rgb("#1A1A1A"), anchor="mm")
+        d.text((cx, cy + r + 70 * u), "Theta OS", font=font("oswald-semibold", 64 * u), fill=rgb("#FFFFFF"), anchor="mm",
+               stroke_width=4 * u, stroke_fill=rgb("#1A1A1A"))
+    else:
+        cols = t["wallpaper"].get("colors") or [c["bg"], mix(c["bg"], c["accent"], 0.25)]
+        top, bot = rgb(cols[0]), rgb(cols[-1])
+        for y in range(h):
+            k = y / max(h - 1, 1)
+            d.line([(0, y), (w, y)], fill=tuple(round(top[i] + (bot[i] - top[i]) * k) for i in range(3)))
+    return img
+
+
+def make_preview(t: dict, wallpaper: Image.Image) -> Image.Image:
+    """テーマを選ぶ画面に出す見本（バー・窓・ランチャーの雰囲気）。"""
+    W, H = 480, 270
+    c = t["colors"]
+    img = wallpaper.resize((W, H)).convert("RGB")
+    d = ImageDraw.Draw(img)
+    gazee = t["style"] == "gazee"
+    bar_h = 20
+    by = H - bar_h if t["bar"]["position"] == "bottom" else 0
+    d.rectangle([0, by, W, by + bar_h], fill=rgb(c["panel"] if gazee else c["bg"]))
+    if gazee:
+        d.line([(0, by), (W, by)], fill=rgb(c["highlight"]), width=2)
+        d.rectangle([4, by + 3, 52, by + bar_h - 3], fill=rgb(c["accent"]), outline=rgb(c["line"]))
+        d.text((10, by + 4), "θ Theta", font=font("theta-bold", 10), fill=rgb(c["onAccent"]))
+        d.rectangle([W - 54, by + 3, W - 4, by + bar_h - 3], fill=rgb(c["raised"]), outline=rgb(c["line"]))
+        d.text((W - 44, by + 4), "12:34", font=font("mono", 11), fill=rgb(c["fg"]))
+    else:
+        d.line([(0, by + bar_h), (W, by + bar_h)], fill=rgb(c["line"]))
+        d.rectangle([0, by, 20, by + bar_h], fill=rgb(c["accent"]))
+        d.text((10, by + 10), "θ", font=font("theta-bold", 13), fill=rgb(c["onAccent"]), anchor="mm")
+        d.text((28, by + 4), "01 02 03", font=font("mono", 11), fill=rgb(c["accent"]))
+        d.text((W // 2, by + 10), "12:34", font=font("oswald", 14), fill=rgb(c["fg"]), anchor="mm")
+        d.text((W - 110, by + 4), "CPU 12 MEM 34", font=font("mono", 10), fill=rgb(c["muted"]))
+    # 窓 2 枚
+    top = 34 if by == 0 else 14
+    r = t["shape"]["radius"]
+    for (x0, y0, x1, y1, act) in [(16, top, 236, H - 40, False), (248, top, W - 16, H - 40, True)]:
+        if gazee:
+            d.rectangle([x0 + 5, y0 + 5, x1 + 5, y1 + 5], fill=(0, 0, 0))
+            d.rectangle([x0, y0, x1, y1], fill=rgb(c["panel"]), outline=rgb(c["line"]), width=2)
+            d.line([(x0 + 2, y0 + 2), (x1 - 2, y0 + 2)], fill=rgb(c["highlight"]), width=2)
+            d.line([(x0 + 2, y0 + 2), (x0 + 2, y1 - 2)], fill=rgb(c["highlight"]), width=2)
+            d.rectangle([x0 + 6, y0 + 6, x0 + 70, y0 + 22], fill=rgb(c["accent"]), outline=rgb(c["line"]))
+            d.text((x0 + 12, y0 + 7), "Window", font=font("oswald-semibold", 11), fill=rgb(c["onAccent"]))
+            for i in range(5):
+                d.rectangle([x0 + 12, y0 + 32 + i * 16, x1 - 12 - (i * 23) % 60, y0 + 40 + i * 16],
+                            fill=rgb([c["accent2"], c["accent3"], c["launch"], c["muted"], c["accent2"]][i]))
+        else:
+            d.rounded_rectangle([x0, y0, x1, y1], radius=r, fill=rgb(c["panel"]),
+                                outline=rgb(c["accent"] if act else c["line"]), width=1)
+            d.text((x0 + 10, y0 + 8), "SYS // LOG" if act else "FILES", font=font("oswald", 13),
+                   fill=rgb(c["accent"] if act else c["muted"]))
+            for i in range(6):
+                d.line([(x0 + 10, y0 + 34 + i * 14), (x1 - 10 - (i * 31) % 80, y0 + 34 + i * 14)],
+                       fill=rgb(c["line"] if i % 2 else c["faint"]), width=3)
+    d.text((14, H - 30 if by == 0 else H - 50), t["label"], font=font("oswald-semibold", 20),
+           fill=rgb(c["onAccent"] if gazee else c["accent"]),
+           stroke_width=2 if gazee else 0, stroke_fill=rgb(c["accent"]) if gazee else None)
+    return img
+
+
+# ---------------------------------------------------------------- 書き出し・切替
+
+
+def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    size = size or screen_size()
+    wp = make_wallpaper(t, size)
+    wp.save(out / "wallpaper.png", optimize=False)
+    make_preview(t, wp).save(out / "preview.png")
+    (out / "hyprland.conf").write_text(render_hyprland(t))
+    (out / "waybar.json").write_text(json.dumps(waybar_config(t), ensure_ascii=False, indent=2))
+    (out / "waybar.css").write_text(render_waybar_css(t))
+    (out / "kitty.conf").write_text(render_kitty(t))
+    (out / "rofi.rasi").write_text(render_rofi(t))
+    (out / "mako.conf").write_text(render_mako(t))
+    (out / "gtk.css").write_text(render_gtk_css(t))
+    (out / "hyprlock.conf").write_text(render_hyprlock(t, out / "wallpaper.png"))
+    (out / "theme.json").write_text(json.dumps(t, ensure_ascii=False, indent=2))
+
+
+def run(*cmd: str, check: bool = False) -> None:
+    try:
+        subprocess.run(list(cmd), check=check, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def spawn(*cmd: str) -> None:
+    try:
+        subprocess.Popen(list(cmd), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
+def running(name: str) -> bool:
+    return subprocess.run(["pgrep", "-x", name], capture_output=True).returncode == 0
+
+
+def icon_theme_name(t: dict) -> str:
+    d = DATA / "icons" / f"theta-{t['name']}"
+    return d.name if (d / "index.theme").exists() else t["icons"]["base"]
+
+
+def start_bar() -> None:
+    cur = STATE / "current"
+    run("pkill", "-x", "waybar")
+    time.sleep(0.2)
+    spawn("waybar", "-c", str(cur / "waybar.json"), "-s", str(cur / "waybar.css"))
+
+
+def apply(name: str, reload: bool = True, transition: bool = True) -> None:
+    themes = load_themes()
+    if name not in themes:
+        sys.exit(f"テーマ「{name}」がありません。theta-theme list で確認してください。")
+    t = themes[name]
+    out = STATE / "render" / name
+    render(t, out)
+    cur = STATE / "current"
+    tmp = STATE / "current.tmp"
+    if tmp.is_symlink() or tmp.exists():
+        tmp.unlink()
+    tmp.symlink_to(out)
+    tmp.replace(cur)
+    (STATE / "theme").write_text(name)
+    if not reload:
+        return
+    # 動いているものに読み直させる
+    run("hyprctl", "reload")
+    if running("awww-daemon"):
+        args = ["awww", "img", str(out / "wallpaper.png")]
+        if transition:
+            args += ["--transition-type", "grow" if t["style"] == "gazee" else "wipe",
+                     "--transition-duration", "1.2", "--transition-fps", "60"]
+        run(*args)
+    start_bar()
+    run("pkill", "-USR1", "-x", "kitty")
+    run("makoctl", "reload")
+    run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme",
+        "prefer-dark" if t["mode"] == "dark" else "prefer-light")
+    run("gsettings", "set", "org.gnome.desktop.interface", "gtk-theme",
+        "adw-gtk3-dark" if t["mode"] == "dark" else "adw-gtk3")
+    run("gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icon_theme_name(t))
+    run("gsettings", "set", "org.gnome.desktop.interface", "font-name", f"{t['fonts']['ui']} 11")
+    run("notify-send", "-a", "Theta", "-i", str(out / "preview.png"), f"テーマ：{t['label']}", t["description"])
+
+
+def boot() -> None:
+    name = current_name()
+    if name not in load_themes():
+        name = DEFAULT_THEME
+    apply(name, reload=False)
+    t = load_themes()[name]
+    if not running("awww-daemon"):
+        spawn("awww-daemon")
+        for _ in range(30):
+            time.sleep(0.1)
+            if subprocess.run(["awww", "query"], capture_output=True).returncode == 0:
+                break
+    run("awww", "img", str(STATE / "current" / "wallpaper.png"), "--transition-type", "fade")
+    start_bar()
+    if not running("mako"):
+        spawn("mako")
+    run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme",
+        "prefer-dark" if t["mode"] == "dark" else "prefer-light")
+    run("gsettings", "set", "org.gnome.desktop.interface", "gtk-theme",
+        "adw-gtk3-dark" if t["mode"] == "dark" else "adw-gtk3")
+    run("gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icon_theme_name(t))
+
+
+def rofi_select(entries: list[tuple[str, str]], prompt: str, extra: list[str] | None = None) -> str | None:
+    """entries: (表示, アイコンのパス)。選んだ表示の文字列を返す。"""
+    data = "".join(f"{label}\0icon\x1f{icon}\n" for label, icon in entries)
+    cmd = ["rofi", "-dmenu", "-i", "-p", prompt, "-show-icons", "-format", "s"] + (extra or [])
+    try:
+        r = subprocess.run(cmd, input=data, capture_output=True, text=True)
+    except OSError:
+        return None
+    return r.stdout.strip() or None
+
+
+def menu() -> None:
+    themes = load_themes()
+    cur = current_name()
+    previews = []
+    for name, t in themes.items():
+        p = STATE / "render" / name / "preview.png"
+        if not p.exists():
+            render(t, STATE / "render" / name)
+        mark = "●" if name == cur else "  "
+        previews.append((f"{mark} {t['label']}  —  {t['description']}", str(p)))
+    actions = [
+        ("✦ アイコンを Gemini で描き直す（今のテーマ）", "image-x-generic"),
+        ("✦ Gemini の API キーを入れる", "dialog-password"),
+    ]
+    theme_css = (
+        'window { width: 900px; } listview { columns: 1; lines: 5; } '
+        'element { orientation: horizontal; padding: 8px; } element-icon { size: 120px; }'
+    )
+    pick = rofi_select(previews + actions, "テーマ", ["-theme-str", theme_css])
+    if not pick:
+        return
+    if pick.startswith("✦ アイコン"):
+        spawn(sys.executable, "-I", str(Path(__file__).resolve()), "icons", "--notify")
+        return
+    if pick.startswith("✦ Gemini"):
+        ask_key()
+        return
+    for name, t in themes.items():
+        if f" {t['label']}  —" in pick:
+            apply(name)
+            return
+
+
+# ---------------------------------------------------------------- Gemini アイコン
+
+DEFAULT_MODEL = "gemini-3.1-flash-image"
+FALLBACK_MODELS = ["gemini-3.1-flash-image", "gemini-2.5-flash-image"]
+SIZE = 256
+
+# Theta Home Hatch（IconStyle.kt）と同じ頼み方
+COLORS_RULE = (
+    "Output a square 1:1 image using ONLY three flat colors: pure white (#FFFFFF) for the background, "
+    "pure black (#000000) for the main symbol, and pure red (#FF0000) for one small accent part "
+    "(for example a dot, an inner detail or a highlight that was a different color in the original). "
+    "Keep the recognizable silhouette or logo shape of the original so people can still tell which app it is. "
+    "Remove gradients, shadows, textures and small text. Centered with some margin. "
+    "No border, no frame, no extra elements, no other colors."
+)
+TONE_PROMPTS = {
+    "hud": "Redraw this app icon as a minimal three-tone stencil for a dark sci-fi HUD launcher. "
+           "Use bold, clean, flat geometric shapes with straight edges and sharp corners, like a cockpit instrument label. ",
+    "pixel": "Redraw this app icon as 1-bit style pixel art for a retro green-screen terminal and a handheld LCD game console. "
+             "Use a coarse grid of about 20 x 20 big square pixels, hard stair-stepped edges, no anti-aliasing, "
+             "no curves smoother than the pixel grid. Think of an 8-bit computer or an old pocket game. ",
+    "round": "Redraw this app icon as a cute, friendly sticker-style symbol for a pastel, soft and playful launcher. "
+             "Use chunky rounded shapes with soft round corners and a thick, even outline, simple and bubbly like a kawaii icon set. ",
+    "line": "Redraw this app icon as a calm, minimal functionalist symbol in the spirit of 1960s German product design. "
+            "Use simple circles, rounded rectangles and thin even strokes with generous negative space, precise and quiet, no decoration. ",
+}
+FULL_RULES = (
+    " Keep the main motif of the original icon so it stays recognizable. Fill the whole square edge to edge with the background; "
+    "no rounded mask, no frame, no text, no letters, no logos. Output a single square 1:1 image."
+)
+
+
+class ModelNotFound(Exception):
+    pass
+
+
+def key_file() -> Path:
+    return CONFIG / "gemini.key"
+
+
+def get_key() -> str | None:
+    if os.environ.get("GEMINI_API_KEY"):
+        return os.environ["GEMINI_API_KEY"]
+    try:
+        k = key_file().read_text().strip()
+        return k or None
+    except OSError:
+        return None
+
+
+def ask_key() -> str | None:
+    try:
+        r = subprocess.run(["rofi", "-dmenu", "-password", "-p", "Gemini API キー", "-lines", "0",
+                            "-mesg", "Google AI Studio で作ったキーを貼り付けて Enter（このPCの ~/.config/theta に保存）"],
+                           input="", capture_output=True, text=True)
+        k = r.stdout.strip()
+    except OSError:
+        k = input("Gemini API キー: ").strip()
+    if not k:
+        return None
+    CONFIG.mkdir(parents=True, exist_ok=True)
+    kf = key_file()
+    kf.write_text(k + "\n")
+    kf.chmod(0o600)
+    return k
+
+
+def gemini_image(key: str, model: str, prompt: str, png: bytes | None) -> Image.Image:
+    parts: list[dict] = [{"text": prompt}]
+    if png is not None:
+        parts.append({"inline_data": {"mime_type": "image/png", "data": base64.b64encode(png).decode()}})
+    body = json.dumps({
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+    }).encode()
+    last: Exception | None = None
+    models = ([model] if "image" in model else []) + [m for m in FALLBACK_MODELS if m != model]
+    for m in models:
+        req = urllib.request.Request(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+            data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key}, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=120) as res:
+                data = json.load(res)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                last = ModelNotFound(m)
+                continue
+            raise RuntimeError(f"Gemini {m}: HTTP {e.code} {e.read()[:300]!r}") from e
+        for cand in data.get("candidates", []):
+            for part in cand.get("content", {}).get("parts", []):
+                inline = part.get("inlineData") or part.get("inline_data")
+                if inline and inline.get("data"):
+                    return Image.open(io.BytesIO(base64.b64decode(inline["data"]))).convert("RGB")
+        raise RuntimeError(f"Gemini {m}: 画像が返りませんでした")
+    raise RuntimeError(f"使える画像モデルがありません ({last})")
+
+
+def to_tone_mask(img: Image.Image) -> Image.Image:
+    """白・黒・赤の絵を 0（地）・1（基本）・2（アクセント）の段にする。"""
+    img = img.resize((SIZE, SIZE), Image.LANCZOS)
+    src = img.load()
+    out = Image.new("L", (SIZE, SIZE), 0)
+    dst = out.load()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            r, g, b = src[x, y]
+            if r > 150 and g < 110 and b < 110:
+                dst[x, y] = 2
+            elif r + g + b < 3 * 110:
+                dst[x, y] = 1
+    return out
+
+
+def paint_tone(mask: Image.Image, t: dict) -> Image.Image:
+    c = t["colors"]
+    pal = [rgb(c["panel"]), rgb(c["fg"]), rgb(c["accent"])]
+    img = Image.new("RGB", mask.size)
+    m, p = mask.load(), img.load()
+    for y in range(mask.size[1]):
+        for x in range(mask.size[0]):
+            p[x, y] = pal[min(m[x, y], 2)]
+    d = ImageDraw.Draw(img)
+    w = max(2, SIZE // 96)
+    d.rectangle([0, 0, SIZE - 1, SIZE - 1], outline=rgb(c["line"]), width=w)
+    return img
+
+
+def desktop_entries() -> list[dict]:
+    dirs = [DATA] + [Path(p) for p in os.environ.get("XDG_DATA_DIRS", "/run/current-system/sw/share").split(":") if p]
+    seen: dict[str, dict] = {}
+    for d in dirs:
+        appdir = d / "applications"
+        if not appdir.is_dir():
+            continue
+        for f in appdir.rglob("*.desktop"):
+            app_id = str(f.relative_to(appdir)).replace("/", "-")
+            if app_id in seen:
+                continue
+            cp = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                cp.read(f, encoding="utf-8")
+                e = cp["Desktop Entry"]
+            except (configparser.Error, KeyError, UnicodeDecodeError):
+                continue
+            if e.get("NoDisplay", "false").lower() == "true" or e.get("Hidden", "false").lower() == "true":
+                continue
+            if e.get("Type", "Application") != "Application" or not e.get("Icon"):
+                continue
+            seen[app_id] = {"id": app_id, "name": e.get("Name[ja]") or e.get("Name", app_id), "icon": e["Icon"]}
+    return sorted(seen.values(), key=lambda a: a["name"].lower())
+
+
+def find_icon(name: str) -> Path | None:
+    if name.startswith("/"):
+        p = Path(name)
+        return p if p.exists() else None
+    dirs = [DATA / "icons"] + [Path(p) / "icons" for p in os.environ.get("XDG_DATA_DIRS", "").split(":") if p]
+    best: tuple[int, Path] | None = None
+    for base in dirs:
+        for theme in ["hicolor", "Papirus", "Adwaita"]:
+            root = base / theme
+            if not root.is_dir():
+                continue
+            for p in root.glob(f"*/apps/{name}.*"):
+                if p.suffix not in (".png", ".svg"):
+                    continue
+                size_dir = p.parent.parent.name
+                score = 10000 if size_dir == "scalable" or p.suffix == ".svg" else int(size_dir.split("x")[0]) if size_dir[0].isdigit() else 0
+                if best is None or score > best[0]:
+                    best = (score, p)
+        if best:
+            return best[1]
+    for p in [Path(d) / "pixmaps" for d in os.environ.get("XDG_DATA_DIRS", "").split(":") if d]:
+        for ext in (".png", ".svg"):
+            if (p / f"{name}{ext}").exists():
+                return p / f"{name}{ext}"
+    return None
+
+
+def icon_png(path: Path) -> bytes | None:
+    try:
+        if path.suffix == ".svg":
+            r = subprocess.run(["rsvg-convert", "-w", "192", "-h", "192", "-b", "white", str(path)], capture_output=True, timeout=20)
+            return r.stdout if r.returncode == 0 else None
+        img = Image.open(path).convert("RGBA").resize((192, 192), Image.LANCZOS)
+        bg = Image.new("RGB", img.size, (255, 255, 255))
+        bg.paste(img, mask=img.split()[3])
+        buf = io.BytesIO()
+        bg.save(buf, "PNG")
+        return buf.getvalue()
+    except Exception:
+        return None
+
+
+def cache_path(t: dict, app: dict) -> Path:
+    i = t["icons"]
+    folder = f"mask-{i['family']}" if i["mode"] == "tone3" else f"full-{t['name']}"
+    h = hashlib.sha1(f"{app['id']}|{app['icon']}".encode()).hexdigest()
+    return CACHE / "icons" / folder / f"{h}.png"
+
+
+def build_icon_theme(t: dict, apps: list[dict]) -> int:
+    """取ってある絵から ~/.local/share/icons/theta-<名前>/ を作る（API は呼ばない）。"""
+    root = DATA / "icons" / f"theta-{t['name']}"
+    dest = root / "256x256" / "apps"
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    n = 0
+    for app in apps:
+        cp = cache_path(t, app)
+        if not cp.exists() or app["icon"].startswith("/"):
+            continue
+        img = Image.open(cp)
+        if t["icons"]["mode"] == "tone3":
+            img = paint_tone(img.convert("L"), t)
+        img.convert("RGB").resize((SIZE, SIZE), Image.LANCZOS).save(dest / f"{app['icon']}.png")
+        n += 1
+    (root / "index.theme").write_text(
+        "[Icon Theme]\n"
+        f"Name=Theta {t['label']}\n"
+        f"Comment=Theta OS {t['label']} theme icons (Gemini)\n"
+        f"Inherits={t['icons']['base']},hicolor\n"
+        "Directories=256x256/apps\n\n"
+        "[256x256/apps]\nSize=256\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Applications\n"
+    )
+    return n
+
+
+def generate_icons(name: str | None, limit: int, force: bool, only: list[str], notify: bool, model: str) -> None:
+    themes = load_themes()
+    t = themes.get(name or current_name())
+    if t is None:
+        sys.exit("そのテーマはありません")
+    key = get_key() or ask_key()
+    if not key:
+        sys.exit("API キーがありません（theta-theme key で入れられます）")
+    apps = desktop_entries()
+    todo = [a for a in apps if (not only or a["id"] in only or a["icon"] in only) and not a["icon"].startswith("/")]
+    if not force:
+        todo = [a for a in todo if not cache_path(t, a).exists()]
+    if limit:
+        todo = todo[:limit]
+    i = t["icons"]
+    prompt = TONE_PROMPTS.get(i["family"], TONE_PROMPTS["hud"]) + COLORS_RULE if i["mode"] == "tone3" \
+        else i.get("prompt", "Redraw this app icon in the style of this desktop theme.") + FULL_RULES
+
+    def say(msg: str) -> None:
+        print(msg, flush=True)
+        if notify:
+            run("notify-send", "-a", "Theta", "-h", "string:x-canonical-private-synchronous:theta-icons", "アイコン", msg)
+
+    say(f"{t['label']}：{len(todo)} 個のアイコンを描き直します")
+    ok = 0
+
+    def one(app: dict) -> str:
+        src = find_icon(app["icon"])
+        png = icon_png(src) if src else None
+        p = prompt if png else f"{prompt} The app is called \"{app['name']}\"; draw a symbol for it."
+        img = gemini_image(key, model, p, png)
+        out = cache_path(t, app)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        (to_tone_mask(img) if i["mode"] == "tone3" else img.resize((SIZE, SIZE), Image.LANCZOS)).save(out)
+        return app["name"]
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+        futs = {ex.submit(one, a): a for a in todo}
+        for n, fut in enumerate(concurrent.futures.as_completed(futs), 1):
+            a = futs[fut]
+            try:
+                fut.result()
+                ok += 1
+                print(f"  [{n}/{len(todo)}] {a['name']}", flush=True)
+            except Exception as e:  # 1 つ失敗しても続ける
+                print(f"  [{n}/{len(todo)}] {a['name']}: 失敗 {e}", file=sys.stderr, flush=True)
+            if notify and n % 5 == 0:
+                say(f"{t['label']}：{n}/{len(todo)}")
+    count = build_icon_theme(t, apps)
+    if t["name"] == current_name():
+        apply(t["name"], reload=False)  # Rofi のアイコンテーマを書き直す
+        run("gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icon_theme_name(t))
+        start_bar()
+    say(f"{t['label']}：できました（新しく {ok} 個、全部で {count} 個）")
+
+
+# ---------------------------------------------------------------- 入口
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="theta-theme", description="Theta OS のテーマ切替とアイコン生成")
+    sub = ap.add_subparsers(dest="cmd")
+    sub.add_parser("list")
+    p = sub.add_parser("current")
+    p.add_argument("--label", action="store_true")
+    p = sub.add_parser("apply")
+    p.add_argument("name")
+    p.add_argument("--no-reload", action="store_true")
+    sub.add_parser("boot")
+    sub.add_parser("menu")
+    sub.add_parser("key")
+    p = sub.add_parser("icons")
+    p.add_argument("name", nargs="?")
+    p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--force", action="store_true")
+    p.add_argument("--only", nargs="*", default=[])
+    p.add_argument("--notify", action="store_true")
+    p.add_argument("--model", default=os.environ.get("THETA_GEMINI_MODEL", DEFAULT_MODEL))
+    p = sub.add_parser("render")
+    p.add_argument("name")
+    p.add_argument("out")
+    p.add_argument("--size", default="2560x1440")
+    a = ap.parse_args()
+
+    if a.cmd == "list":
+        cur = current_name()
+        for name, t in load_themes().items():
+            print(f"{'*' if name == cur else ' '} {name:10} {t['label']:10} {t['description']}")
+    elif a.cmd == "current":
+        n = current_name()
+        print(load_themes().get(n, {}).get("label", n) if a.label else n)
+    elif a.cmd == "apply":
+        apply(a.name, reload=not a.no_reload)
+    elif a.cmd == "boot":
+        boot()
+    elif a.cmd == "menu":
+        menu()
+    elif a.cmd == "key":
+        print("保存しました" if ask_key() else "やめました")
+    elif a.cmd == "icons":
+        generate_icons(a.name, a.limit, a.force, a.only, a.notify, a.model)
+    elif a.cmd == "render":
+        w, h = (int(x) for x in a.size.split("x"))
+        render(load_themes()[a.name], Path(a.out), (w, h))
+    else:
+        ap.print_help()
+
+
+if __name__ == "__main__":
+    main()

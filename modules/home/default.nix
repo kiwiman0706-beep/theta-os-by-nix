@@ -2,7 +2,7 @@
 {
   imports = [
     ./hyprland.nix
-    ./waybar.nix
+    ./theme.nix
     ./apps.nix
     ./shell.nix
   ];

@@ -2,7 +2,7 @@
 
 kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計図」になっていて、PC 側はここを読んで同じ環境を組み立てます。
 
-- 見た目: **Hyprland**（タイル型ウィンドウマネージャ）+ Waybar + Rofi + Kitty。配色は **Stylix** で **Nord** に統一（壁紙もビルド時に自動生成）
+- 見た目: **Hyprland** + Waybar + Rofi + Kitty。**テーマはその場で切り替え**（`Super + T`）、アプリのアイコンは **Gemini で描き直し**（下の「テーマ」）
 - 日本語: `ja_JP.UTF-8`、Noto CJK フォント、**fcitx5 + Mozc**（半角/全角 または Ctrl+Space で切替）
 - 開発: Git / gh / Vim / VS Code / Python 3.12 / Node.js 24 (LTS)
 - メディア: ffmpeg / ImageMagick / Tesseract（日本語・縦書き）/ yt-dlp / jq / HandBrake / mpv
@@ -26,15 +26,18 @@ modules/system/            OS 全体の設定
   base.nix                 ユーザー・ブート・ネットワーク・音・Nix の設定
   japanese.nix             日本語ロケール・フォント・Mozc
   desktop.nix              Hyprland とログイン画面 (tuigreet)
-  theme.nix                Stylix (Nord・フォント・カーソル・壁紙生成)
+  theme.nix                テーマの土台 (theta-theme・GTK テーマ・アイコン・書体)
   dev.nix / media.nix      ソフト一覧
   auto-upgrade.nix         GitHub からの自動更新
 modules/home/              ユーザー (kiwi) の設定 (Home Manager)
-  hyprland.nix             キー操作・アニメーション・角丸・ぼかし・画面ロック
-  waybar.nix               上部バー
-  apps.nix                 ターミナル・ランチャー・通知・Firefox
+  hyprland.nix             キー操作・ウィンドウの動き（見た目はテーマが上書き）
+  theme.nix                各アプリを「今のテーマ」の設定につなぐ
+  apps.nix                 ターミナル・ランチャー・Firefox
   shell.nix                zsh + starship とコマンド類
 hosts/<名前>/              マシンごとの差分と hardware-configuration.nix
+themes/*.json              テーマ (DARK / LIGHT / GAZEE)
+pkgs/theta-theme/          テーマ切替とアイコン生成の本体 (Python)
+assets/fonts/              Oswald・Share Tech Mono (SIL OFL、Theta Home Hatch と同じ書体)
 ```
 
 ---
@@ -118,6 +121,50 @@ git add -A && git commit -m "vbox: 実機の hardware-configuration を反映" &
 
 > 自動更新は GitHub の**既定ブランチ（main）**を読みます。非公開リポジトリの場合は、root の `~/.config/nix/nix.conf` に `access-tokens = github.com=<トークン>` を書く必要があります（トークンはこのリポジトリにコミットしないこと）。
 
+## テーマ
+
+![DARK・LIGHT・GAZEE](docs/themes.png)
+
+Theta Home Hatch のテーマを移植しています。**ビルドも再起動も要らず**、その場で全体が切り替わります。
+
+| テーマ | 見た目 | アイコン (Gemini) |
+|---|---|---|
+| **DARK** | 計器盤（HUD）。黒地にオレンジ 1 色、細い線、四角い角、Oswald と等幅の文字、上にバー | 計器盤のステンシル（3 色の型をテーマの色で塗る） |
+| **LIGHT** | 明るい計器盤。紙のような地に墨色、濃いオレンジ | DARK と同じ型を使い回す（API を呼ばない） |
+| **GAZEE** | 90 年代のデスクトップ。青い机に灰色の立体的な窓、黄色い札、硬い影、はずむ動き、下にバー | フルカラーの立体アイコン |
+
+### 切り替える
+
+- **`Super + T`** でテーマを選ぶ画面（見本の絵つき）。バー左端の **θ** を押しても開きます
+- コマンドなら `theta-theme apply gazee`、一覧は `theta-theme list`
+- 切り替わるもの: ウィンドウの枠・角・影・アニメーション、バー、ランチャー、ターミナル、通知、画面ロック、壁紙（切り替えアニメーション付き）、GTK アプリの色、アイコン
+- GTK アプリ（ファイルなど）は、開き直すと新しい色になります
+
+### アイコンを Gemini で描き直す
+
+1. [Google AI Studio](https://aistudio.google.com/apikey) で API キーを作る
+2. `Super + T` →「✦ Gemini の API キーを入れる」に貼る（`~/.config/theta/gemini.key` に、自分だけ読めるように保存。リポジトリには入りません）
+3. `Super + T` →「✦ アイコンを Gemini で描き直す」。今のテーマの画風で、入っているアプリのアイコンを描き直します（進み具合は通知に出ます）
+
+![Gemini のアイコン](docs/icons-gemini.png)
+
+- 頼み方は Theta Home Hatch（`IconStyle.kt`）と同じです。モデルは `gemini-3.1-flash-image`（使えなければ `gemini-2.5-flash-image`）
+- 描いた絵は `~/.cache/theta/icons/` に取っておき、1 アプリ 1 回しか呼びません。新しいアプリを入れたら、もう一度実行すると足りない分だけ描きます
+- 描き直し: `theta-theme icons --force`、一部だけ: `theta-theme icons --only firefox kitty`
+- まだ描いていないアプリは Papirus のアイコンになります
+
+### テーマを増やす
+
+`~/.config/theta/themes/<名前>.json` に置くだけで一覧に出ます（ビルド不要）。`themes/dark.json` を写して色を変えるのが早いです。みんなに配るなら、このリポジトリの `themes/` に足して push してください。
+
+主な項目:
+- `style`: `hud`（計器盤の作り）か `gazee`（立体の窓の作り）
+- `colors`: 地・台・文字・線・アクセントなど
+- `shape`: 角の丸み・枠の太さ・すき間
+- `effects`: 影（`none`・`soft`・`hard`）、ぼかし、動き（`snappy`・`smooth`・`bouncy`）
+- `wallpaper.kind`: `hud`・`desk`・`gradient`・`image`（`path` に画像）
+- `icons`: `mode` が `tone3`（3 色の型＋`family`: hud・pixel・round・line）か `full`（`prompt` に画風を英語で）
+
 ## キー操作（Super = Windows キー / Mac の Command）
 
 | キー | 動作 |
@@ -131,6 +178,7 @@ git add -A && git commit -m "vbox: 実機の hardware-configuration を反映" &
 | Super + 矢印 / Super + Shift + 矢印 | フォーカス移動 / ウィンドウ移動 |
 | Super + 1〜9 / Super + Shift + 1〜9 | ワークスペース切替 / ウィンドウを送る |
 | Super + マウス左/右ドラッグ | ウィンドウ移動 / サイズ変更 |
+| Super + T | テーマを選ぶ |
 | Super + Ctrl + L | 画面ロック |
 | Super + Shift + V | クリップボード履歴 |
 | Print / Shift + Print | 範囲スクショ / 全画面スクショ（クリップボードへ） |
@@ -138,10 +186,9 @@ git add -A && git commit -m "vbox: 実機の hardware-configuration を反映" &
 
 ## 見た目をいじるには
 
-- 配色: `modules/system/theme.nix` の `nord.yaml` を `catppuccin-mocha.yaml`、`tokyo-night-dark.yaml`、`gruvbox-dark-hard.yaml` などに変える
-- 壁紙: 同じファイルの `image = wallpaper;` を `image = ./wallpaper.jpg;` のように好きな画像に
-- 角丸・余白・アニメーション: `modules/home/hyprland.nix` の `decoration` / `general` / `animations`
-- VM ではぼかし (blur) を自動でオフにしています（`theta.isVM`）。実機 PC ではオンになります
+- 色・角・影・動き・壁紙は、上の「テーマを増やす」のとおり JSON で
+- テーマの作り（バーの並びや形）を変えるときは `pkgs/theta-theme/theta_theme.py` の `waybar_config` / `render_*`
+- VM ではぼかし (blur) を自動でオフにしています（`theta.isVM`）
 
 ## トラブル時
 
