@@ -1,0 +1,58 @@
+{
+  description = "Theta OS — kiwi の NixOS 設定 (Hyprland + Nord)";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    stylix = {
+      url = "github:nix-community/stylix/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { self, nixpkgs, home-manager, stylix, ... }@inputs:
+    let
+      # ここを変えるとホスト名・ユーザー名が全ホストで変わる
+      vars = {
+        hostName = "theta";
+        userName = "kiwi";
+        repo = "github:kiwiman0706-beep/theta-os-by-nix";
+      };
+
+      mkHost = { name, system }:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          specialArgs = { inherit inputs vars; flakeHost = name; };
+          modules = [
+            ./hosts/${nixpkgs.lib.removePrefix "theta-" name}
+            ./modules/system
+            stylix.nixosModules.stylix
+            home-manager.nixosModules.home-manager
+            {
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                backupFileExtension = "bak";
+                extraSpecialArgs = { inherit inputs vars; };
+                users.${vars.userName} = import ./modules/home;
+              };
+            }
+          ];
+        };
+    in
+    {
+      nixosConfigurations = {
+        # Windows + VirtualBox
+        theta-vbox = mkHost { name = "theta-vbox"; system = "x86_64-linux"; };
+        # Mac (Apple Silicon) + UTM
+        theta-utm = mkHost { name = "theta-utm"; system = "aarch64-linux"; };
+        # 将来の実機 PC
+        theta-pc = mkHost { name = "theta-pc"; system = "x86_64-linux"; };
+      };
+    };
+}

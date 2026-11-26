@@ -1,0 +1,34 @@
+{ pkgs, ... }:
+{
+  i18n.defaultLocale = "ja_JP.UTF-8";
+  i18n.extraLocaleSettings.LC_MESSAGES = "ja_JP.UTF-8";
+
+  # 日本語入力 (Mozc)。切替は 半角/全角 キー、または Ctrl+Space
+  i18n.inputMethod = {
+    enable = true;
+    type = "fcitx5";
+    fcitx5 = {
+      waylandFrontend = true;
+      addons = with pkgs; [ fcitx5-mozc fcitx5-gtk ];
+    };
+  };
+
+  # TTY のキー配列 (JIS)。US 配列なら "us" に
+  console.keyMap = "jp106";
+
+  fonts = {
+    packages = with pkgs; [
+      noto-fonts
+      noto-fonts-cjk-sans
+      noto-fonts-cjk-serif
+      noto-fonts-color-emoji
+      nerd-fonts.jetbrains-mono
+    ];
+    fontconfig.defaultFonts = {
+      sansSerif = [ "Noto Sans CJK JP" ];
+      serif = [ "Noto Serif CJK JP" ];
+      monospace = [ "JetBrainsMono Nerd Font" ];
+      emoji = [ "Noto Color Emoji" ];
+    };
+  };
+}
