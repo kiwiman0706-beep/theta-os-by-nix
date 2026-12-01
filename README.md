@@ -45,7 +45,28 @@ assets/fonts/              Oswald・Share Tech Mono (SIL OFL、Theta Home Hatch 
 
 ---
 
-## インストール手順（仮想マシン）
+## いちばん簡単：VMware に自動で作る（Windows）
+
+VMware Workstation Pro を入れたら、PowerShell に 1 行貼るだけで、ISO のダウンロード・VM 作成（UEFI・3D・メモリ 8GB・CPU 4・ディスク 80GB）・起動まで進みます。
+
+```powershell
+irm https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/scripts/vmware.ps1 | iex
+```
+
+VM の画面に `nixos@nixos:~$` と出たら、画面をクリックして 2 行打ちます（VMware には外から文字を打ち込む手段が無いため、ここだけ手で）:
+
+```sh
+sudo loadkeys jp106
+curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/scripts/install.sh | sudo sh
+```
+
+あとは自動です：空のディスクを探してパーティションを作り、この VM 用のハードウェア設定を作って `theta-vmware` をインストールし、設定一式を `~/theta-os-by-nix` に置いて電源を切ります。PowerShell が ISO を外して起動し直します。
+
+- 中身のあるディスクには手を付けません（消すのは空のディスクだけ。消す前に 10 秒待ちます）
+- VM の名前や大きさを変えるなら、先に `$ThetaName = "theta2"; $ThetaMemGB = 16` のように決めてから貼ります
+- スクリプトの中身：[`scripts/vmware.ps1`](scripts/vmware.ps1)、[`scripts/install.sh`](scripts/install.sh)
+
+## インストール手順（仮想マシン・手作業）
 
 ### 1. ISO を用意
 <https://nixos.org/download/> の **Minimal ISO** を落とします。
