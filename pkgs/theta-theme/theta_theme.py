@@ -791,7 +791,7 @@ def make_preview(t: dict, wallpaper: Image.Image) -> Image.Image:
 # ---------------------------------------------------------------- 書き出し・切替
 
 
-MAP_DEFAULT = {"center": 150, "top": 82, "bottom": -58}
+MAP_DEFAULT = {"center": 150, "top": 84, "bottom": -66, "fade": 0.16}
 
 
 def make_map(t: dict, width: int = 2400) -> Image.Image:
@@ -813,7 +813,7 @@ def make_map(t: dict, width: int = 2400) -> Image.Image:
         return (top - lat) / (top - bottom) * H
 
     # 緯線・経線（30 度ごと）、赤道・回帰線
-    grid = rgb(c["accent2"]) + (40,)
+    grid = rgb(c["accent2"]) + (26,)
     for lon in range(-180, 181, 30):
         x = X(lon) % W
         d.line([(x, 0), (x, H)], fill=grid, width=ss)
@@ -823,11 +823,12 @@ def make_map(t: dict, width: int = 2400) -> Image.Image:
     for lat, a in ((0, 90), (23.44, 55), (-23.44, 55)):
         y = Y(lat)
         for x0 in range(0, W, 14 * ss):
-            d.line([(x0, y), (x0 + 7 * ss, y)], fill=rgb(c["accent2"]) + (a,), width=ss)
+            d.line([(x0, y), (x0 + 7 * ss, y)], fill=rgb(c["accent2"]) + (a // 2,), width=ss)
 
     data = json.loads((ASSETS_DIR / "maps" / "land-50m.json").read_text())
-    land = rgb(mix(c["panel"], c["accent2"], 0.10)) + (235,)
-    coast = rgb(c["accent"]) + (230,)
+    # 背景に溶け込むよう、陸地は薄い青、海岸線は控えめな金
+    land = rgb(mix(c["panel"], c["accent2"], 0.35)) + (70,)
+    coast = rgb(c["accent"]) + (150,)
     shapes = []
     for ring in data["rings"]:
         pts = []
@@ -856,7 +857,19 @@ def make_map(t: dict, width: int = 2400) -> Image.Image:
             if max(x for x, _ in q) < 0 or min(x for x, _ in q) > W:
                 continue
             d.line(q + [q[0]], fill=coast, width=max(1, int(1.2 * ss)))
-    return img.resize((width, round(H / ss)), Image.LANCZOS)
+    img = img.resize((width, round(H / ss)), Image.LANCZOS)
+    # 上下の端を透明にぼかして、背景につなげる（左右は一周つながっているのでそのまま）
+    f = float(m.get("fade", 0))
+    if f > 0:
+        h2 = img.height
+        ramp = Image.new("L", (1, h2))
+        fp = max(1, int(h2 * f))
+        for yy in range(h2):
+            e = min(yy, h2 - 1 - yy) / fp
+            ramp.putpixel((0, yy), int(255 * max(0.0, min(1.0, e)) ** 1.5))
+        a = ImageChops.multiply(img.getchannel("A"), ramp.resize(img.size))
+        img.putalpha(a)
+    return img
 
 
 def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
@@ -873,7 +886,7 @@ def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     (out / "hyprlock.conf").write_text(render_hyprlock(t, out / "wallpaper.png"))
     (out / "theme.json").write_text(json.dumps(t, ensure_ascii=False, indent=2))
     if t.get("core"):
-        make_map(t).save(out / "map.png")
+        make_map(t, width=size[0]).save(out / "map.png")
 
 
 def run(*cmd: str, check: bool = False) -> None:

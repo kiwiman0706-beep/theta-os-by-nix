@@ -107,8 +107,9 @@
     ],
     "map": {
       "center": 150,
-      "top": 82,
-      "bottom": -58
+      "top": 84,
+      "bottom": -66,
+      "fade": 0.16
     },
     "cities": [
       {
@@ -124,7 +125,7 @@
         "tz": "Asia/Singapore",
         "lat": 1.35,
         "lon": 103.82,
-        "dy": 10
+        "dy": 12
       },
       {
         "name": "シドニー",
@@ -132,7 +133,7 @@
         "tz": "Australia/Sydney",
         "lat": -33.87,
         "lon": 151.21,
-        "dy": 10
+        "dy": 12
       },
       {
         "name": "ロンドン",
@@ -140,7 +141,6 @@
         "tz": "Europe/London",
         "lat": 51.51,
         "lon": -0.13,
-        "dx": 8,
         "dy": -14
       },
       {
@@ -149,7 +149,7 @@
         "tz": "Europe/Paris",
         "lat": 48.86,
         "lon": 2.35,
-        "dy": 10
+        "dy": 12
       },
       {
         "name": "ニューヨーク",
@@ -164,7 +164,7 @@
         "tz": "America/Los_Angeles",
         "lat": 34.05,
         "lon": -118.24,
-        "dy": 10
+        "dy": 12
       }
     ]
   }
