@@ -44,7 +44,7 @@ BUILTIN = Path(os.environ.get("THETA_THEMES_DIR", Path(__file__).resolve().paren
 FONTS_DIR = os.environ.get("THETA_FONTS_DIR", "")
 ASSETS_DIR = Path(os.environ.get("THETA_ASSETS_DIR", Path(__file__).resolve().parents[2] / "assets"))
 IS_VM = os.environ.get("THETA_VM") == "1"
-DEFAULT_THEME = "dark"
+DEFAULT_THEME = "secured"
 
 # ---------------------------------------------------------------- テーマ
 
