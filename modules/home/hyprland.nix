@@ -1,6 +1,11 @@
 { config, lib, osConfig, ... }:
 let
   isVM = osConfig.theta.isVM or false;
+  # VM では、アプリが 3D（vmwgfx など）で作った画像を Hyprland が受け取れず、
+  # 「wl_surface.attach に不正な引数」で切断されることがある（kitty・Quickshell が落ちる）。
+  # Hyprland 自身には効かせず（効かせると Hyprland が起動できない）、ここから起動するアプリだけを
+  # ソフトウェア描画にする。そこから開いたアプリにも引き継がれる
+  sw = lib.optionalString isVM "env LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software ";
 in
 {
   wayland.windowManager.hyprland = {
@@ -15,14 +20,14 @@ in
     settings = {
       "$mod" = "SUPER";
       # kitty が起動できない（3D の描画が使えない VM など）ときは、3D を使わない foot を開く
-      "$term" = "kitty || foot";
-      "$menu" = "rofi -show drun";
-      "$files" = "nautilus";
+      "$term" = "${sw}kitty || ${sw}foot";
+      "$menu" = "${sw}rofi -show drun";
+      "$files" = "${sw}nautilus";
 
       monitor = [ ",preferred,auto,1" ];
 
       exec-once = [
-        "theta-theme boot" # 壁紙・バー・通知をテーマに合わせて起動
+        "${sw}theta-theme boot" # 壁紙・バー・通知をテーマに合わせて起動
         "fcitx5 -d -r"
         "nm-applet --indicator"
         "tailscale systray" # Tailscale のつながり具合をトレイに
@@ -34,11 +39,6 @@ in
         "QT_QPA_PLATFORM,wayland;xcb"
       ] ++ lib.optionals isVM [
         "WLR_RENDERER_ALLOW_SOFTWARE,1"
-        # VM では、アプリが 3D（vmwgfx など）で作った画像を Hyprland が受け取れず、
-        # 「wl_surface.attach に不正な引数」で切断されることがある（kitty・Quickshell が落ちる）。
-        # アプリ側の描画をソフトウェアにして避ける（デスクトップ自体は今のまま）
-        "LIBGL_ALWAYS_SOFTWARE,1"
-        "QT_QUICK_BACKEND,software"
       ];
 
       input = {
@@ -80,7 +80,7 @@ in
         "$mod, P, pseudo"
         "$mod, J, layoutmsg, togglesplit"
         "$mod CTRL, L, exec, hyprlock"
-        "$mod, T, exec, theta-theme menu" # テーマを選ぶ
+        "$mod, T, exec, ${sw}theta-theme menu" # テーマを選ぶ
         "$mod SHIFT, V, exec, cliphist list | rofi -dmenu | cliphist decode | wl-copy"
         ", Print, exec, grim -g \"$(slurp)\" - | wl-copy"
         "SHIFT, Print, exec, grim - | wl-copy"
