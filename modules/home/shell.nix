@@ -8,8 +8,8 @@ in
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
     shellAliases = {
-      ls = "eza --icons";
-      ll = "eza -l --icons --git";
+      ls = "eza --icons=auto";
+      ll = "eza -l --icons=auto --git";
       cat = "bat";
       # 手元の変更を反映
       rebuild = "sudo nixos-rebuild switch --flake ~/theta-os-by-nix#$(cat /etc/theta-host)";

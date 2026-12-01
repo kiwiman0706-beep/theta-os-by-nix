@@ -24,6 +24,7 @@
         theta-theme = final.callPackage ./pkgs/theta-theme { };
         theta-android = final.callPackage ./pkgs/theta-android { };
         artcraft = final.callPackage ./pkgs/artcraft { };
+        theta-greeter = final.callPackage ./pkgs/theta-greeter { };
       };
 
       mkHost = { name, system }:

@@ -34,6 +34,11 @@ in
         "QT_QPA_PLATFORM,wayland;xcb"
       ] ++ lib.optionals isVM [
         "WLR_RENDERER_ALLOW_SOFTWARE,1"
+        # VM では、アプリが 3D（vmwgfx など）で作った画像を Hyprland が受け取れず、
+        # 「wl_surface.attach に不正な引数」で切断されることがある（kitty・Quickshell が落ちる）。
+        # アプリ側の描画をソフトウェアにして避ける（デスクトップ自体は今のまま）
+        "LIBGL_ALWAYS_SOFTWARE,1"
+        "QT_QUICK_BACKEND,software"
       ];
 
       input = {

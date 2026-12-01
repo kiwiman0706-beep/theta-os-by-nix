@@ -247,11 +247,13 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 | Qt のアプリ | GTK の色に合わせる | 開き直す |
 | Chrome | 下の「Chrome のテーマ」 | 開き直す |
 | 動画・画像 | mpv の画面表示、imv の背景と文字 | 開き直す |
-| ログイン画面 | 16 色で金と紺寄り（固定） | — |
+| ログイン画面 | Quickshell で今のテーマのまま（壁紙・色・作り）。起動できないときだけ文字のログイン画面に戻る | 次のログイン |
 
 変わらないもの：Steam（見た目を変えるには非公式の改造が必要）、ArtCraft の各アプリ（独自の描画）、Android の中（Waydroid）。
 
 ![vim と btop（SECURED）](docs/terminal.png)
+
+![ログイン画面（SECURED・DARK・GAZEE）](docs/login.png)
 
 > VS Code の `settings.json` にコメントを書いていた場合、色を書き込むときにコメントは消えます（設定そのものは残ります）。
 

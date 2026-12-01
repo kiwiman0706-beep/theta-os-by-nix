@@ -1,13 +1,7 @@
-{ pkgs, config, ... }:
-{
-  programs.hyprland.enable = true;
-
-  # ログイン画面 (TUI)。起動するセッションを選べ、失敗しても TTY に戻れる
-  services.greetd = {
-    enable = true;
-    settings.default_session = {
-      user = "greeter";
-      command = builtins.concatStringsSep " " [
+{ pkgs, config, vars, ... }:
+let
+  # 予備の文字のログイン画面（グラフィカルなログイン画面が起動できなかったとき）
+  tuigreet = builtins.concatStringsSep " " [
         "${pkgs.tuigreet}/bin/tuigreet"
         "--time --remember --remember-session --asterisks"
         "--sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
@@ -15,8 +9,23 @@
         # 16 色で、金（yellow）と紺（blue）寄りに
         "--theme 'border=yellow;title=yellow;greet=white;time=yellow;prompt=yellow;input=white;action=blue;button=yellow;container=black'"
       ];
+in
+{
+  programs.hyprland.enable = true;
+
+  # ログイン画面：Quickshell で今のテーマのまま描く（theta-greeter）。起動できなければ tuigreet に戻る
+  services.greetd = {
+    enable = true;
+    settings.default_session = {
+      user = "greeter";
+      command = "${pkgs.theta-greeter}/bin/theta-greeter ${tuigreet}";
     };
   };
+  # theta-theme がログイン画面用のテーマと壁紙を置く場所（ログイン画面はホームを読めない）
+  systemd.tmpfiles.rules = [
+    "d /var/lib/theta 0755 root root -"
+    "d /var/lib/theta/greeter 0755 ${vars.userName} users -"
+  ];
 
   environment.sessionVariables.NIXOS_OZONE_WL = "1"; # VS Code などを Wayland で
 

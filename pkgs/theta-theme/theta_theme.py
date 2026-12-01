@@ -1445,6 +1445,22 @@ def set_pref(key: str, value) -> None:
     (STATE / "prefs.json").write_text(json.dumps(p, ensure_ascii=False))
 
 
+GREETER_DIR = Path(os.environ.get("THETA_GREETER_DIR", "/var/lib/theta/greeter"))
+
+
+def write_greeter(t: dict, out: Path) -> None:
+    """ログイン画面（greeter）用に、今のテーマと壁紙を共有の場所へ置く（ログイン画面はホームを読めないため）。"""
+    if not GREETER_DIR.is_dir() or not os.access(GREETER_DIR, os.W_OK):
+        return
+    import getpass
+    tmp = GREETER_DIR / "wallpaper.png.tmp"
+    shutil.copyfile(out / "wallpaper.png", tmp)
+    tmp.replace(GREETER_DIR / "wallpaper.png")
+    data = dict(t, user=getpass.getuser(), render=str(GREETER_DIR), wallpaper_path=str(GREETER_DIR / "wallpaper.png"))
+    with open(GREETER_DIR / "shell.json", "w", encoding="utf-8") as f:
+        f.write(json.dumps(data, ensure_ascii=False))
+
+
 def write_shell_state(t: dict, out: Path) -> None:
     """Quickshell が読むテーマ。置き換えずに中身を書き換える（ファイルの見張りが外れないように）。"""
     t = dict(t)
@@ -1502,6 +1518,7 @@ def apply(name: str, reload: bool = True, transition: bool = True) -> None:
     tmp.replace(cur)
     (STATE / "theme").write_text(name)
     write_shell_state(t, out)
+    write_greeter(t, out)
     write_chrome_theme(t, out)
     apply_app_themes(t, out)
     if not reload:
