@@ -5,6 +5,12 @@ in
 {
   programs.zsh = {
     enable = true;
+    # 文字だけの画面（TTY）は日本語を表示できないので、そこでは表示を英語にする
+    envExtra = ''
+      if [[ "$TERM" == linux ]]; then
+        export LANG=C.UTF-8 LC_MESSAGES=C.UTF-8 LANGUAGE=en
+      fi
+    '';
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
     shellAliases = {
