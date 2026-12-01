@@ -61,15 +61,17 @@
     "shadow": "glow",
     "blur": true,
     "inactive_opacity": 0.94,
-    "animation": "smooth"
+    "animation": "secured"
   },
   "frame": {
     "active": [
-      "#F6E3A1",
-      "#D9B45A",
-      "#8A6A2A"
+      "#6E5420",
+      "#B8923A",
+      "#FFF4C4",
+      "#B8923A",
+      "#6E5420"
     ],
-    "angle": 90,
+    "angle": 45,
     "inactive": "#2A3B66",
     "glow": "#1E64B4"
   },

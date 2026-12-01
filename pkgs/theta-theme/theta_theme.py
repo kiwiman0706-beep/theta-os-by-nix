@@ -173,6 +173,20 @@ ANIMATIONS = {
         "animation = fade, 1, 5, theta",
         "animation = workspaces, 1, 5, theta, slidefade 20%",
     ],
+    # SECURED：少し大きめに現れて縮んで着地し（C）、開いた瞬間に枠の金の光が一周する（D）
+    "secured": [
+        "bezier = theta, 0.16, 1, 0.3, 1",
+        "bezier = land, 0.22, 1, 0.36, 1",
+        "bezier = sweep, 0.45, 0, 0.25, 1",
+        "animation = windowsIn, 1, 3.4, land, popin 106%",
+        "animation = windowsOut, 1, 2.4, theta, popin 94%",
+        "animation = windowsMove, 1, 3.5, theta",
+        "animation = fadeIn, 1, 2.6, theta",
+        "animation = fadeOut, 1, 2.2, theta",
+        "animation = border, 1, 5, theta",
+        "animation = borderangle, 1, 11, sweep, once",
+        "animation = workspaces, 1, 4, theta, slidefade 12%",
+    ],
     "bouncy": [
         "bezier = theta, 0.05, 0.9, 0.1, 1.12",
         "bezier = thetaOut, 0.3, 0, 0.8, 0.15",
