@@ -25,7 +25,8 @@ ShellRoot {
             Part { active: Theme.style === "gazee"; source: "GazeeDesk.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyBar.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyDesk.qml" }
-            Part { active: Theme.style === "agency" && Theme.t.core !== undefined; source: "AgencyCore.qml" }
+            Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode !== "map"; source: "AgencyCore.qml" }
+            Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode === "map"; source: "AgencyMap.qml" }
         }
     }
 

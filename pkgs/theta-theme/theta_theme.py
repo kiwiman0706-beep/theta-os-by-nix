@@ -791,6 +791,74 @@ def make_preview(t: dict, wallpaper: Image.Image) -> Image.Image:
 # ---------------------------------------------------------------- 書き出し・切替
 
 
+MAP_DEFAULT = {"center": 150, "top": 82, "bottom": -58}
+
+
+def make_map(t: dict, width: int = 2400) -> Image.Image:
+    """世界地図（正距円筒図法・太平洋中心）。陸地を紺、海岸線を金、緯線経線を細く。昼夜などはシェルが重ねる。"""
+    c = t["colors"]
+    m = dict(MAP_DEFAULT, **((t.get("core") or {}).get("map") or {}))
+    left = m["center"] - 180
+    top, bottom = m["top"], m["bottom"]
+    ss = 2  # 2 倍で描いて縮め、線をなめらかに
+    W = width * ss
+    H = round(W * (top - bottom) / 360)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    def X(lon: float) -> float:
+        return (lon - left) / 360 * W
+
+    def Y(lat: float) -> float:
+        return (top - lat) / (top - bottom) * H
+
+    # 緯線・経線（30 度ごと）、赤道・回帰線
+    grid = rgb(c["accent2"]) + (40,)
+    for lon in range(-180, 181, 30):
+        x = X(lon) % W
+        d.line([(x, 0), (x, H)], fill=grid, width=ss)
+    for lat in range(-60, 91, 30):
+        if bottom < lat < top:
+            d.line([(0, Y(lat)), (W, Y(lat))], fill=grid, width=ss)
+    for lat, a in ((0, 90), (23.44, 55), (-23.44, 55)):
+        y = Y(lat)
+        for x0 in range(0, W, 14 * ss):
+            d.line([(x0, y), (x0 + 7 * ss, y)], fill=rgb(c["accent2"]) + (a,), width=ss)
+
+    data = json.loads((ASSETS_DIR / "maps" / "land-50m.json").read_text())
+    land = rgb(mix(c["panel"], c["accent2"], 0.10)) + (235,)
+    coast = rgb(c["accent"]) + (230,)
+    shapes = []
+    for ring in data["rings"]:
+        pts = []
+        prev = None
+        for i in range(0, len(ring), 2):
+            lon, lat = ring[i], ring[i + 1]
+            lon = (lon - left) % 360 + left
+            if prev is not None:
+                # 継ぎ目をまたぐときは、前の点に近い側へずらして形を保つ
+                while lon - prev > 180:
+                    lon -= 360
+                while prev - lon > 180:
+                    lon += 360
+            prev = lon
+            pts.append((X(lon), Y(lat)))
+        shapes.append(pts)
+    for pts in shapes:
+        for off in (-W, 0, W):
+            q = [(x + off, y) for x, y in pts]
+            if max(x for x, _ in q) < 0 or min(x for x, _ in q) > W:
+                continue
+            d.polygon(q, fill=land)
+    for pts in shapes:
+        for off in (-W, 0, W):
+            q = [(x + off, y) for x, y in pts]
+            if max(x for x, _ in q) < 0 or min(x for x, _ in q) > W:
+                continue
+            d.line(q + [q[0]], fill=coast, width=max(1, int(1.2 * ss)))
+    return img.resize((width, round(H / ss)), Image.LANCZOS)
+
+
 def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     size = size or screen_size()
@@ -804,6 +872,8 @@ def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     (out / "gtk.css").write_text(render_gtk_css(t))
     (out / "hyprlock.conf").write_text(render_hyprlock(t, out / "wallpaper.png"))
     (out / "theme.json").write_text(json.dumps(t, ensure_ascii=False, indent=2))
+    if t.get("core"):
+        make_map(t).save(out / "map.png")
 
 
 def run(*cmd: str, check: bool = False) -> None:
@@ -832,8 +902,26 @@ def icon_theme_name(t: dict) -> str:
 SHELL_DIR = os.environ.get("THETA_SHELL_DIR", str(Path(__file__).resolve().parents[2] / "shell"))
 
 
+def prefs() -> dict:
+    try:
+        return json.loads((STATE / "prefs.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def set_pref(key: str, value) -> None:
+    p = prefs()
+    p[key] = value
+    STATE.mkdir(parents=True, exist_ok=True)
+    (STATE / "prefs.json").write_text(json.dumps(p, ensure_ascii=False))
+
+
 def write_shell_state(t: dict, out: Path) -> None:
     """Quickshell が読むテーマ。置き換えずに中身を書き換える（ファイルの見張りが外れないように）。"""
+    t = dict(t)
+    if t.get("core"):
+        t["core"] = dict(t["core"], mode=prefs().get("core_mode", t["core"].get("mode", "seal")),
+                         map=dict(MAP_DEFAULT, **(t["core"].get("map") or {})))
     data = json.dumps(dict(t, render=str(out), wallpaper_path=str(out / "wallpaper.png")), ensure_ascii=False)
     p = STATE / "shell.json"
     with open(p, "w", encoding="utf-8") as f:
@@ -892,6 +980,16 @@ def apply(name: str, reload: bool = True, transition: bool = True) -> None:
     run("notify-send", "-a", "Theta", "-i", str(out / "preview.png"), f"テーマ：{t['label']}", t["description"])
 
 
+def set_core(mode: str) -> None:
+    """中央の表示を切り替える（seal：金の紋章、map：世界地図）。"""
+    set_pref("core_mode", mode)
+    name = current_name()
+    t = load_themes().get(name)
+    if t:
+        write_shell_state(t, STATE / "render" / name)
+        shell_reload()
+
+
 def boot() -> None:
     name = current_name()
     if name not in load_themes():
@@ -936,7 +1034,11 @@ def menu() -> None:
             render(t, STATE / "render" / name)
         mark = "●" if name == cur else "  "
         previews.append((f"{mark} {t['label']}  —  {t['description']}", str(p)))
-    actions = [
+    actions = []
+    if themes.get(cur, {}).get("core"):
+        nxt = "seal" if prefs().get("core_mode", "seal") == "map" else "map"
+        actions.append((f"✦ 中央の表示を{'金の紋章' if nxt == 'seal' else '世界地図'}にする", "preferences-desktop"))
+    actions += [
         ("✦ アイコンを Gemini で描き直す（今のテーマ）", "image-x-generic"),
         ("✦ Gemini の API キーを入れる", "dialog-password"),
     ]
@@ -946,6 +1048,9 @@ def menu() -> None:
     )
     pick = rofi_select(previews + actions, "テーマ", ["-theme-str", theme_css])
     if not pick:
+        return
+    if pick.startswith("✦ 中央の表示"):
+        set_core("map" if "世界地図" in pick else "seal")
         return
     if pick.startswith("✦ アイコン"):
         spawn(sys.executable, "-I", str(Path(__file__).resolve()), "icons", "--notify")
@@ -1259,6 +1364,8 @@ def main() -> None:
     sub.add_parser("boot")
     sub.add_parser("menu")
     sub.add_parser("key")
+    p = sub.add_parser("core")
+    p.add_argument("mode", choices=["seal", "map"])
     p = sub.add_parser("icons")
     p.add_argument("name", nargs="?")
     p.add_argument("--limit", type=int, default=0)
@@ -1285,6 +1392,8 @@ def main() -> None:
         boot()
     elif a.cmd == "menu":
         menu()
+    elif a.cmd == "core":
+        set_core(a.mode)
     elif a.cmd == "key":
         print("保存しました" if ask_key() else "やめました")
     elif a.cmd == "icons":

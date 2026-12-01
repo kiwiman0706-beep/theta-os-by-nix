@@ -154,11 +154,13 @@ PanelWindow {
     // ── 帯の文字（1 文字ずつ円周に置く）
     FontMetrics { id: fm; font { family: Theme.display; pixelSize: core.ro * 0.105; weight: Font.DemiBold } }
     readonly property var glyphs: {
+        // フォントの大きさや読み込みが変わったら計算し直す（advanceWidth() だけでは追いかけないため）
+        if (fm.height <= 0 || fm.font.pixelSize <= 0) return [];
         const rt = (r1 + r2) / 2;
         const circ = 2 * Math.PI * rt;
         const unit = ringText;
         const unitW = fm.advanceWidth(unit) * 1.08;
-        const reps = Math.max(1, Math.round(circ / Math.max(1, unitW)));
+        const reps = Math.max(1, Math.min(4, Math.round(circ / Math.max(1, unitW))));
         const text = unit.repeat(reps);
         const widths = [];
         let total = 0;

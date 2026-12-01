@@ -157,6 +157,21 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 - 描き直し: `theta-theme icons --force`、一部だけ: `theta-theme icons --only firefox kitty`
 - まだ描いていないアプリは Papirus のアイコンになります
 
+### 世界地図（SECURED の中央）
+
+![世界地図](docs/world.png)
+
+- 太平洋中心の地図に、**昼と夜**（太陽の位置から計算。薄明も段階的に暗く）、**太陽の真下の地点**、**日付変更線**（実際の折れ曲がりの近似）と両側の日付、**0 時の線**、都市の印と現地時刻
+- 下に都市の時計（夏時間も OS のタイムゾーンで正しく）と、自分の場所との時差
+- 見出しに UTC と、自分の場所の日の出・日の入り
+- 自分の場所は `~/.config/theta/location.json` に書きます（リポジトリには入れません。無ければ東京）:
+
+```json
+{ "name": "東京", "lat": 35.68, "lon": 139.77, "tz": "Asia/Tokyo" }
+```
+
+- 陸地の形は Natural Earth（パブリックドメイン）の 1:50m を軽くしたもの（`assets/maps/`）
+
 ### テーマを増やす
 
 `~/.config/theta/themes/<名前>.json` に置くだけで一覧に出ます（ビルド不要）。`themes/dark.json` を写して色を変えるのが早いです。みんなに配るなら、このリポジトリの `themes/` に足して push してください。
@@ -165,7 +180,7 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 - `style`: `hud`（計器盤）・`gazee`（立体の窓）・`agency`（金縁の銘板。SECURED）。バーとデスクトップの部品はこの作りで決まる
 - `frame`: 窓の枠の色（`active` に色を並べるとグラデーション、`angle`、`inactive`、影を `glow` にしたときの光の色 `glow`）
 - `bar.title`: `agency` の中央の見出し
-- `core`: `agency` の紋章（シェルが描く）。`cy`・`r`（位置と大きさ。画面の高さに対する割合）、`ring`（帯の文字。`auto` で本物の情報）、`click`（押したときに開くコマンド）
+- `core`: `agency` の中央。`mode` が `seal`（金の紋章）か `map`（世界地図）で、`Super + T` の「中央の表示」や `theta-theme core map` で切り替えられる（自分の好みとして覚える）。`map` は地図の範囲（`center` が中心の経度、`top`・`bottom` が緯度）、`cities` は時計を出す都市（`name`・`en`・`tz`・`lat`・`lon`、ラベルの位置 `dx`・`dy`）。紋章は`cy`・`r`（位置と大きさ。画面の高さに対する割合）、`ring`（帯の文字。`auto` で本物の情報）、`click`（押したときに開くコマンド）
 - `colors`: 地・台・文字・線・アクセントなど
 - `shape`: 角の丸み・枠の太さ・すき間
 - `effects`: 影（`none`・`soft`・`hard`・`glow`）、ぼかし、動き（`snappy`・`smooth`・`bouncy`）

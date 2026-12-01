@@ -7,7 +7,7 @@ stdenvNoCC.mkDerivation {
   version = "0.1.0";
   src = lib.fileset.toSource {
     root = ../..;
-    fileset = lib.fileset.unions [ ./theta_theme.py ../../themes ../../shell ../../assets/wallpapers ];
+    fileset = lib.fileset.unions [ ./theta_theme.py ../../themes ../../shell ../../assets/wallpapers ../../assets/maps ];
   };
   nativeBuildInputs = [ makeWrapper ];
   installPhase = ''
@@ -15,7 +15,7 @@ stdenvNoCC.mkDerivation {
     cp pkgs/theta-theme/theta_theme.py $out/lib/theta/
     cp -r themes $out/share/theta/themes
     cp -r shell $out/share/theta/shell
-    mkdir -p $out/share/theta/assets && cp -r assets/wallpapers $out/share/theta/assets/wallpapers
+    mkdir -p $out/share/theta/assets && cp -r assets/wallpapers assets/maps $out/share/theta/assets/
     makeWrapper ${python}/bin/python3 $out/bin/theta-theme \
       --add-flags "-I $out/lib/theta/theta_theme.py" \
       --set THETA_THEMES_DIR $out/share/theta/themes \
