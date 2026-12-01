@@ -3,7 +3,9 @@
 kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計図」になっていて、PC 側はここを読んで同じ環境を組み立てます。
 
 - 見た目: **Hyprland** + **Quickshell**（バーとデスクトップの部品を QML で自作）+ Rofi + Kitty。**テーマはその場で切り替え**（`Super + T`）、アプリのアイコンは **Gemini で描き直し**（下の「テーマ」）
-- 日本語: `ja_JP.UTF-8`、Noto CJK フォント、**fcitx5 + Mozc**（半角/全角 または Ctrl+Space で切替）
+- 日本語: `ja_JP.UTF-8`、Noto CJK フォント、**fcitx5 + Mozc**（最初から「日本語キーボード ＋ Mozc」。半角/全角 または Ctrl+Space で切替）
+- Theta Hatch: Android 版は Waydroid に（`theta-android hatch`）、Web 版（Meishi・Mensetsu・Oekaki）は Chrome のアプリとして
+- Tailscale: 常駐（トレイにアイコン、SYSTEM STATUS に IP）。Hatch の NAS 接続に
 - Office・クリエイティブ: **ArtCraft** の Craft アプリ（PhotoCraft・WordCraft・DeckCraft・GridCraft・VectorCraft など）。アプリ一覧の「ArtCraft」を開くと、ランチャーが最新版を取ってきて、各アプリを入れたり更新したりできる（AppImage でそのまま動く）
 - AI: **Claude・ChatGPT・Gemini** をアプリとして（Chrome の PWA。アプリ一覧に並ぶ）、ターミナル用に **Claude Code（`claude`）・Gemini CLI（`gemini`）・Codex（`codex`）**
 - ブラウザ: **Google Chrome**（ARM の UTM では Chromium）。今のテーマに合わせた Chrome のテーマを `theta-theme` が自動で作って入れる
@@ -282,6 +284,21 @@ theta-android show           # Android の画面を全部出す
 - アプリ一覧の **ArtCraft**（または `artcraft`）で ArtCraft Launcher が開きます。起動のたびに GitHub の最新版を確かめ、新しければ落として SHA-256 を確かめてから入れ替えます（`~/.local/share/artcraft/`）
 - ランチャーから PhotoCraft・WordCraft などを入れると AppImage で入り、NixOS の AppImage 対応（`programs.appimage.binfmt`）でそのまま動きます
 - まだ **early alpha**（初期の試作段階）です。仕事で確実に使う文書には、しばらく別のアプリも併用するのが安全です
+
+### Theta Hatch と Tailscale
+
+Hatch には Linux のデスクトップ版が無いので、Android 版を Waydroid に、Web 版を Chrome のアプリとして入れます。
+
+```sh
+sudo tailscale up --operator=$USER   # 初めだけ：Tailscale にログイン（ブラウザが開く）
+theta-android setup                  # 初めだけ：Android（Waydroid）の準備
+theta-android hatch                  # 更新ハブの Theta Home Hatch を入れる
+```
+
+- ほかの Hatch は、Home Hatch の 設定 → HATCH から入れて、更新も Home に任せます（シリーズの決まりどおり）
+- まとめて入れるなら `theta-android hatch all`（Fold5 専用の Camera・車載用の Navi は除く）。1 つずつなら `theta-android hatch music book`（一覧は `theta-android hatch list`）。どれも GitHub の最新リリースから取り、SHA-256 を照合してから入れます
+- Web 版の Meishi・Mensetsu・Oekaki は、Chrome を初めて開いたあとアプリ一覧に並びます
+- Android の中の Hatch（Music・Book・Movie の NAS 接続など）も、PC の Tailscale を通って NAS に届く想定です（未確認）
 
 ### Steam と Proton
 

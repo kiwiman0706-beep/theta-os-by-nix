@@ -24,6 +24,7 @@ in
         "theta-theme boot" # 壁紙・バー・通知をテーマに合わせて起動
         "fcitx5 -d -r"
         "nm-applet --indicator"
+        "tailscale systray" # Tailscale のつながり具合をトレイに
         "wl-paste --watch cliphist store"
       ];
 

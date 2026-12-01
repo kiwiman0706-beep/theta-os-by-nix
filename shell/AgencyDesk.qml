@@ -65,6 +65,11 @@ PanelWindow {
             value: desk.online ? "● ONLINE   " + Sys.net : "● OFFLINE"
             tint: desk.online ? "#7FBF8E" : Theme.launch
         }
+        Line {
+            key: "TAILNET"; sub: "Tailscale"
+            value: Sys.tailnet !== "" ? "● " + Sys.tailnet : "○ 未接続（sudo tailscale up）"
+            tint: Sys.tailnet !== "" ? "#7FBF8E" : Theme.faint
+        }
         Line { key: "HOST"; sub: "端末 / 利用者"; value: Sys.host + "  /  " + Sys.user }
         Line { key: "KERNEL"; sub: "カーネル"; value: Sys.kernel }
         Line { key: "UPTIME"; sub: "稼働時間"; value: Sys.uptime }

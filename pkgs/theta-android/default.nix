@@ -1,8 +1,8 @@
-{ writeShellApplication, makeDesktopItem, symlinkJoin, waydroid, libnotify, systemd, gnused, gnugrep, coreutils }:
+{ writeShellApplication, makeDesktopItem, symlinkJoin, waydroid, libnotify, systemd, gnused, gnugrep, coreutils, curl, jq, gawk }:
 let
   script = writeShellApplication {
     name = "theta-android";
-    runtimeInputs = [ waydroid libnotify systemd gnused gnugrep coreutils ];
+    runtimeInputs = [ waydroid libnotify systemd gnused gnugrep coreutils curl jq gawk ];
     text = builtins.readFile ./theta-android.sh;
   };
   # APK をダブルクリックで入れられるように

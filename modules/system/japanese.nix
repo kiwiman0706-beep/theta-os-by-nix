@@ -10,6 +10,17 @@
     fcitx5 = {
       waylandFrontend = true;
       addons = with pkgs; [ fcitx5-mozc fcitx5-gtk ];
+      # 最初から「日本語キーボード ＋ Mozc」。半角／全角（または Ctrl+Space）で切り替え
+      settings.inputMethod = {
+        GroupOrder."0" = "Default";
+        "Groups/0" = {
+          Name = "Default";
+          "Default Layout" = "jp";
+          DefaultIM = "mozc";
+        };
+        "Groups/0/Items/0".Name = "keyboard-jp";
+        "Groups/0/Items/1".Name = "mozc";
+      };
     };
   };
 

@@ -39,7 +39,7 @@ in
     "application/vnd.android.package-archive" = "theta-android-install.desktop";
   };
 
-  # ── AI：Claude・ChatGPT・Gemini
+  # ── AI：Claude・ChatGPT・Gemini（と Theta Hatch の Web 版）
   # どれも Linux 向けの公式デスクトップアプリが無いので、Chrome の「アプリとしてインストール」（PWA）で
   # 独立した窓のアプリにする（アイコンは Chrome がサイトから取ってくる）。ターミナル用には公式の CLI。
   programs.chromium = {
@@ -53,6 +53,10 @@ in
       { name = "Claude"; url = "https://claude.ai/"; }
       { name = "ChatGPT"; url = "https://chatgpt.com/"; }
       { name = "Gemini"; url = "https://gemini.google.com/app"; }
+      # Theta Hatch の Web 版（Linux のデスクトップ版は無いので、Web 版をアプリとして）
+      { name = "Theta Meishi Hatch"; url = "https://kiwiman0706-beep.github.io/Theta.Meishi.Hatch/"; }
+      { name = "Theta Mensetsu Hatch"; url = "https://kiwiman0706-beep.github.io/Theta.Mensetsu.Hatch/"; }
+      { name = "Theta Oekaki Hatch"; url = "https://kiwiman0706-beep.github.io/Theta.Oekaki.Hatch/"; }
     ];
   };
 

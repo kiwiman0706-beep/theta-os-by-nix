@@ -15,6 +15,7 @@ Singleton {
     property string host: ""
     property string kernel: ""
     property string net: ""
+    property string tailnet: ""
     readonly property string user: Quickshell.env("USER") ?? ""
     property var prev: null
 
@@ -25,7 +26,7 @@ Singleton {
 
     Process {
         id: proc
-        command: ["sh", "-c", "cat /proc/stat /proc/meminfo; echo UPTIME $(cut -d' ' -f1 /proc/uptime); echo HOST $(cat /proc/sys/kernel/hostname); echo KERNEL $(cat /proc/sys/kernel/osrelease); echo NET $(ip -4 -o addr show scope global 2>/dev/null | awk '{print $2, $4; exit}'); df -P / | tail -1"]
+        command: ["sh", "-c", "cat /proc/stat /proc/meminfo; echo UPTIME $(cut -d' ' -f1 /proc/uptime); echo HOST $(cat /proc/sys/kernel/hostname); echo KERNEL $(cat /proc/sys/kernel/osrelease); echo NET $(ip -4 -o addr show scope global 2>/dev/null | grep -v tailscale | awk '{print $2, $4; exit}'); echo TS $(tailscale ip -4 2>/dev/null | head -n 1); df -P / | tail -1"]
         stdout: StdioCollector {
             onStreamFinished: root.parse(text)
         }
@@ -65,6 +66,8 @@ Singleton {
                 uptime = (dd > 0 ? dd + "d " : "") + pad(hh) + ":" + pad(mm);
             } else if (l.startsWith("KERNEL ")) {
                 kernel = l.slice(7).trim();
+            } else if (l.startsWith("TS")) {
+                tailnet = l.slice(2).trim();
             } else if (l.startsWith("NET")) {
                 net = l.slice(3).trim();
             } else if (l.startsWith("HOST ")) {
