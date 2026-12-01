@@ -17,7 +17,11 @@ in
     pkgs.codex             # codex（ChatGPT の OpenAI）
   ];
 
-  # ── AppImage をそのまま動かす（ArtCraft の各アプリは AppImage で入る）
+  # ── ArtCraft：クリエイティブ系 7 本（PhotoCraft・VectorCraft・DesignCraft・LightCraft・FilmCraft・EffectCraft・PdfCraft）は
+  # artcraft-nix のパッケージで（x86_64 のみ）。Office 系（WordCraft など）は ArtCraft Launcher（artcraft）から
+  programs.artcraft.enable = x86;
+
+  # ── AppImage をそのまま動かす（ArtCraft Launcher から入れたアプリは AppImage で入る）
   programs.appimage = {
     enable = true;
     binfmt = true;
@@ -25,8 +29,7 @@ in
 
   # ── Chrome：既定のブラウザにし、theta-theme が作るテーマ（拡張機能）を読ませる
   # Chrome は /usr/share/google-chrome/extensions の JSON を見て、外部の拡張機能を入れる
-  systemd.tmpfiles.rules = [
-    "d /usr/share 0755 root root -"
+  systemd.tmpfiles.rules = lib.optional (!x86) "d /usr/share 0755 root root -" ++ [
     "d /usr/share/google-chrome 0755 root root -"
     "d /usr/share/chromium 0755 root root -"
     "L+ /usr/share/google-chrome/extensions - - - - /home/${vars.userName}/.local/state/theta/chrome-ext"

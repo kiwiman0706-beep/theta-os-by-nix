@@ -8,9 +8,15 @@
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # ArtCraft のクリエイティブ系（PhotoCraft など 7 本）。公式の AppImage を SHA-256 で固定してパッケージ化（非公式・x86_64 のみ）
+    artcraft = {
+      url = "github:ipeglin/artcraft-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, home-manager, ... }@inputs:
+  outputs = { self, nixpkgs, home-manager, artcraft, ... }@inputs:
     let
       # ここを変えるとホスト名・ユーザー名が全ホストで変わる
       vars = {
@@ -35,6 +41,7 @@
             ./hosts/${nixpkgs.lib.removePrefix "theta-" name}
             ./modules/system
             { nixpkgs.overlays = [ overlay ]; }
+            artcraft.nixosModules.default
             home-manager.nixosModules.home-manager
             {
               home-manager = {

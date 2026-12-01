@@ -6,7 +6,8 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 - 日本語: `ja_JP.UTF-8`、Noto CJK フォント、**fcitx5 + Mozc**（最初から「日本語キーボード ＋ Mozc」。半角/全角 または Ctrl+Space で切替）
 - Theta Hatch: Android 版は Waydroid に（`theta-android hatch`）、Web 版（Meishi・Mensetsu・Oekaki）は Chrome のアプリとして
 - Tailscale: 常駐（トレイにアイコン、SYSTEM STATUS に IP）。Hatch の NAS 接続に
-- Office・クリエイティブ: **ArtCraft** の Craft アプリ（PhotoCraft・WordCraft・DeckCraft・GridCraft・VectorCraft など）。アプリ一覧の「ArtCraft」を開くと、ランチャーが最新版を取ってきて、各アプリを入れたり更新したりできる（AppImage でそのまま動く）
+- クリエイティブ: **ArtCraft** の PhotoCraft・VectorCraft・DesignCraft・LightCraft・FilmCraft・EffectCraft・PdfCraft を最初から（[artcraft-nix](https://github.com/ipeglin/artcraft-nix)：公式の AppImage を SHA-256 で固定してパッケージ化。非公式・x86_64 のみ）
+- Office: WordCraft・DeckCraft・GridCraft などは、アプリ一覧の「ArtCraft」（ArtCraft Launcher）から入れる（AppImage でそのまま動く）
 - AI: **Claude・ChatGPT・Gemini** をアプリとして（Chrome の PWA。アプリ一覧に並ぶ）、ターミナル用に **Claude Code（`claude`）・Gemini CLI（`gemini`）・Codex（`codex`）**
 - ブラウザ: **Google Chrome**（ARM の UTM では Chromium）。今のテーマに合わせた Chrome のテーマを `theta-theme` が自動で作って入れる
 - Android: **Waydroid**（APK はダブルクリックか `theta-android apk`）
