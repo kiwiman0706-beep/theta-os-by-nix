@@ -55,6 +55,10 @@
       nixosConfigurations = {
         # Windows + VirtualBox
         theta-vbox = mkHost { name = "theta-vbox"; system = "x86_64-linux"; };
+        # Windows + VMware Workstation Pro（3D あり。おすすめ）
+        theta-vmware = mkHost { name = "theta-vmware"; system = "x86_64-linux"; };
+        # Windows + Hyper-V（GPU なし。予備に Sway）
+        theta-hyperv = mkHost { name = "theta-hyperv"; system = "x86_64-linux"; };
         # Mac (Apple Silicon) + UTM
         theta-utm = mkHost { name = "theta-utm"; system = "aarch64-linux"; };
         # 将来の実機 PC

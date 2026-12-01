@@ -12,6 +12,8 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 
 | 名前 | 用途 | CPU |
 |---|---|---|
+| `theta-vmware` | Windows + VMware Workstation Pro（**おすすめ**。3D あり） | x86_64 |
+| `theta-hyperv` | Windows + Hyper-V（3D なし。予備に Sway） | x86_64 |
 | `theta-vbox` | Windows + VirtualBox | x86_64 |
 | `theta-utm` | Mac (Apple Silicon) + UTM | aarch64 |
 | `theta-pc` | 将来の実機 PC | x86_64 |
@@ -52,6 +54,35 @@ assets/fonts/              Oswald・Share Tech Mono (SIL OFL、Theta Home Hatch 
 
 ### 2. 仮想マシンを作る
 
+> **どれを使う？** Hyprland は GPU 前提なので、VM の 3D 対応で快適さが決まります。
+> VMware Workstation Pro（個人利用は無料）が一番よく、VirtualBox は動くこともあるが不安定、Hyper-V は 3D を渡せないのでソフトウェア描画（重い）です。
+> Windows で Hyper-V や WSL2 を有効にしていても、VMware・VirtualBox は動きます（Windows のハイパーバイザーの上で動くので、少し遅くなります）。
+
+**VMware Workstation Pro（おすすめ）**
+- 新規作成 →「後で OS をインストール」→ Linux / 「その他の Linux 6.x カーネル 64 ビット」
+- メモリ 8GB 以上、CPU 4 コア以上、ディスク 60GB 以上
+- 作成後の設定：オプション → 詳細 → ファームウェアを **UEFI**（セキュアブートはオフ）／ディスプレイ → **3D グラフィックスのアクセラレーション** を有効、グラフィックメモリ最大
+- CD/DVD に NixOS の ISO を指定。インストール手順の `hosts/vbox` を `hosts/vmware`、`.#theta-vbox` を `.#theta-vmware` に読み替え
+
+**Hyper-V**（Windows Pro 以上。3D は使えません）
+
+管理者の PowerShell で（ISO のパスは置き換え）:
+
+```powershell
+New-VM -Name theta -Generation 2 -MemoryStartupBytes 8GB -NewVHDPath "$env:PUBLIC\Documents\Hyper-V\theta.vhdx" -NewVHDSizeBytes 60GB -SwitchName "Default Switch"
+Set-VMProcessor theta -Count 4
+Set-VMMemory theta -DynamicMemoryEnabled $false
+Set-VMFirmware theta -EnableSecureBoot Off
+Add-VMDvdDrive theta -Path "C:\Users\<あなた>\Downloads\nixos-minimal-x86_64-linux.iso"
+Set-VMFirmware theta -FirstBootDevice (Get-VMDvdDrive theta)
+Set-VMVideo theta -HorizontalResolution 1920 -VerticalResolution 1080 -ResolutionType Single
+Start-VM theta; vmconnect localhost theta
+```
+
+- **セキュアブートはオフ**（NixOS の ISO は Microsoft の署名が無いため）。動的メモリもオフにしておく
+- インストール手順の `hosts/vbox` を `hosts/hyperv`、`.#theta-vbox` を `.#theta-hyperv` に読み替え
+- ログイン画面でセッションを選べます。**Hyprland** が重い・真っ黒のときは **sway**（予備。ソフトウェア描画で確実に動く）を選んでください。バー・地図・テーマ切替（`Super + T`）は Sway でも動きます（窓の枠などの Hyprland の見た目は Hyprland だけ）
+
 **VirtualBox**
 - メモリ 4GB 以上（8GB 推奨）、CPU 2 コア以上、ディスク 40GB 以上
 - システム → **EFI を有効化**
@@ -63,7 +94,7 @@ assets/fonts/              Oswald・Share Tech Mono (SIL OFL、Theta Home Hatch 
 
 ### 3. ISO から起動してパーティションを作る
 
-起動したら `sudo -i` で root になり、ディスク名を確認します（VirtualBox は `/dev/sda`、UTM は `/dev/vda` が多い）。
+起動したら `sudo -i` で root になり、ディスク名を確認します（VirtualBox・VMware・Hyper-V は `/dev/sda`、UTM は `/dev/vda` が多い）。
 
 ```sh
 lsblk
