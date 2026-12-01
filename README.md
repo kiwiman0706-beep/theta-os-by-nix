@@ -169,6 +169,7 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 - `shape`: 角の丸み・枠の太さ・すき間
 - `effects`: 影（`none`・`soft`・`hard`・`glow`）、ぼかし、動き（`snappy`・`smooth`・`bouncy`）
 - `wallpaper.kind`: `hud`・`desk`・`seal`（紋章。`ring` に帯の文字）・`gradient`・`image`（`path` に画像）
+  - `seal` は `base` に好きな画像を指定すると、それを下地にして紋章を重ねます。`grade`（`colors` に暗→明の色、`amount` に 0〜1）で、明暗と粒を残したまま色だけテーマに寄せられます
 - `icons`: `mode` が `tone3`（3 色の型＋`family`: hud・pixel・round・line）か `full`（`prompt` に画風を英語で）
 
 ## キー操作（Super = Windows キー / Mac の Command）

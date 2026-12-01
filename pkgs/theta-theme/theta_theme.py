@@ -500,6 +500,23 @@ def paste_gold(img: Image.Image, mask: Image.Image, box_top: int, box_h: int, sh
     img.paste(gold_layer(img.size, box_top, box_h), (0, 0), mask)
 
 
+def photo_base(wp: dict, size: tuple[int, int]) -> Image.Image:
+    """好きな画像を下地にする。grade を指定すると、明暗と粒はそのままに色だけテーマの色へ寄せる。
+    wallpaper: { "base": "~/画像.jpg", "grade": { "colors": ["#暗", ..., "#明"], "amount": 0.0〜1.0 } }"""
+    w, h = size
+    img = Image.open(os.path.expanduser(wp["base"])).convert("RGB")
+    k = max(w / img.width, h / img.height)
+    img = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
+    img = img.crop(((img.width - w) // 2, (img.height - h) // 2, (img.width - w) // 2 + w, (img.height - h) // 2 + h))
+    g = wp.get("grade")
+    if g:
+        lum = img.convert("L")
+        lut = gradient_lut(g.get("colors", ["#020814", "#071330", "#0C2152", "#1A4590"]))
+        mapped = Image.merge("RGB", [lum.point(lut[i * 256:(i + 1) * 256]) for i in range(3)])
+        img = Image.blend(img, mapped, float(g.get("amount", 1.0)))
+    return img
+
+
 def make_seal(t: dict, size: tuple[int, int]) -> Image.Image:
     """紺のベルベットに金の紋章（SECURED）。"""
     import math
@@ -516,6 +533,8 @@ def make_seal(t: dict, size: tuple[int, int]) -> Image.Image:
     sheen = Image.new("L", size, 0)
     ImageDraw.Draw(sheen).polygon([(w * 0.05, h), (w * 0.35, 0), (w * 0.55, 0), (w * 0.25, h)], fill=26)
     base.paste((120, 160, 230), (0, 0), sheen.filter(ImageFilter.GaussianBlur(120 * u)))
+    if t["wallpaper"].get("base"):
+        base = photo_base(t["wallpaper"], size)
     img = base
     d = ImageDraw.Draw(img)
     cx, cy = w / 2, h * 0.52
