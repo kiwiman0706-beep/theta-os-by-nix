@@ -34,7 +34,7 @@ PanelWindow {
     readonly property var daysEn: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
 
     // ── 自分の場所（~/.config/theta/location.json）
-    property var home: ({ name: "東京", lat: 35.68, lon: 139.77 })
+    property var home: ({ name: "TOKYO", en: "TOKYO", lat: 35.68, lon: 139.77 })
     FileView {
         path: Quickshell.env("HOME") + "/.config/theta/location.json"
         watchChanges: true
@@ -90,15 +90,15 @@ PanelWindow {
     function sunTimes() {
         const rad = Math.PI / 180, lat = home.lat * rad, dec = sun.decl;
         const c = (Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec));
-        if (c > 1) return "極夜";
-        if (c < -1) return "白夜";
+        if (c > 1) return "POLAR NIGHT";
+        if (c < -1) return "MIDNIGHT SUN";
         const h0 = Math.acos(c) / rad;
         const noonUtc = 12 - home.lon / 15 - sun.eqt / 60;
         const base = Date.UTC(Sys.now.getUTCFullYear(), Sys.now.getUTCMonth(), Sys.now.getUTCDate());
         const tm = cityTimes[home.tz ?? cities[0].tz];
         const off = tm ? offHours(tm.off) : 0;
         const fmt = h => { const dd = new Date(base + (h + off) * 3600000); return Sys.pad(dd.getUTCHours()) + ":" + Sys.pad(dd.getUTCMinutes()); };
-        return "日の出 " + fmt(noonUtc - h0 / 15) + "  ·  日の入り " + fmt(noonUtc + h0 / 15);
+        return "SUNRISE " + fmt(noonUtc - h0 / 15) + "   ·   SUNSET " + fmt(noonUtc + h0 / 15);
     }
 
     // 日付変更線（実際の折れ曲がりの近似）
@@ -216,9 +216,9 @@ PanelWindow {
     }
     Text {
         x: wm.x(180) + 8 * wm.u; y: wm.y(-38)
-        text: "日付変更線"
+        text: "INTERNATIONAL DATE LINE"
         color: Qt.rgba(wm.gold.r, wm.gold.g, wm.gold.b, 0.8)
-        font { family: Theme.ui; pixelSize: 12 * wm.u }
+        font { family: Theme.mono; pixelSize: 11 * wm.u; letterSpacing: 2 }
     }
 
     // ── 太陽の真下の地点
@@ -264,7 +264,7 @@ PanelWindow {
         Row {
             spacing: 10
             Text { text: "WORLD STATUS"; color: wm.gold; font { family: Theme.display; pixelSize: 22; letterSpacing: 2 } }
-            Text { text: "世界の状況"; color: Theme.muted; font { family: Theme.ui; pixelSize: 12 } anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "GLOBAL TIME & DAYLIGHT"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
         }
         Rectangle { width: 300; height: 1; gradient: Gradient { orientation: Gradient.Horizontal
             GradientStop { position: 0; color: wm.gold } GradientStop { position: 1; color: "transparent" } } }
@@ -273,8 +273,8 @@ PanelWindow {
             color: Theme.fg; font { family: Theme.mono; pixelSize: 14 }
         }
         Text {
-            text: wm.home.name + "  " + wm.sunTimes()
-            color: Theme.muted; font { family: Theme.ui; pixelSize: 13 }
+            text: (wm.home.en ?? wm.home.name).toUpperCase() + "   ·   " + wm.sunTimes()
+            color: Theme.muted; font { family: Theme.mono; pixelSize: 13; letterSpacing: 1 }
         }
     }
 
@@ -292,7 +292,7 @@ PanelWindow {
                 width: 112 * wm.u
                 spacing: 2 * wm.u
                 Rectangle { width: parent.width; height: 1; color: Qt.rgba(wm.gold.r, wm.gold.g, wm.gold.b, diff === 0 ? 0.9 : 0.45) }
-                Text { text: modelData.name; color: Theme.muted; font { family: Theme.ui; pixelSize: 12 * wm.u } }
+                Text { text: modelData.en ?? modelData.name; color: Theme.muted; font { family: Theme.mono; pixelSize: 12 * wm.u; letterSpacing: 2 } }
                 Text {
                     text: tm ? tm.time : "--:--"
                     color: diff === 0 ? Theme.highlight : Theme.fg
@@ -300,7 +300,7 @@ PanelWindow {
                     font { family: Theme.display; pixelSize: 30 * wm.u; letterSpacing: 1 }
                 }
                 Text {
-                    text: tm ? tm.date + " " + wm.days[tm.wday] + "  " + (diff === 0 ? "±0h" : (diff > 0 ? "+" : "") + diff + "h") : ""
+                    text: tm ? tm.date + " " + wm.daysEn[tm.wday] + "  " + (diff === 0 ? "±0h" : (diff > 0 ? "+" : "") + diff + "h") : ""
                     color: diff === 0 ? wm.gold : Theme.faint
                     font { family: Theme.mono; pixelSize: 11 * wm.u }
                 }

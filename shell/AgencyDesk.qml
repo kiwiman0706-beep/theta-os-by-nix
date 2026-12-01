@@ -34,7 +34,7 @@ PanelWindow {
             spacing: 10
             Text { text: "⚠"; color: Theme.accent; font { pixelSize: 19 } anchors.verticalCenter: parent.verticalCenter }
             Text { text: "SYSTEM STATUS"; color: Theme.accent; font { family: Theme.display; pixelSize: 21; letterSpacing: 2 } }
-            Text { text: "システム状態"; color: Theme.muted; font { family: Theme.ui; pixelSize: 12 } anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "LOCAL NODE"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
         }
         Rectangle { width: parent.width; height: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) }
 
@@ -48,7 +48,7 @@ PanelWindow {
             Column {
                 width: 112
                 Text { text: ln.key; color: Theme.accent; font { family: Theme.display; pixelSize: 14; letterSpacing: 1 } }
-                Text { text: ln.sub; color: Theme.faint; font { family: Theme.ui; pixelSize: 10 } }
+                Text { text: ln.sub; color: Theme.faint; font { family: Theme.mono; pixelSize: 9; letterSpacing: 1 } }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -61,31 +61,31 @@ PanelWindow {
         }
 
         Line {
-            key: "NETWORK"; sub: "ネットワーク"
+            key: "NETWORK"; sub: "LAN / WAN"
             value: desk.online ? "● ONLINE   " + Sys.net : "● OFFLINE"
             tint: desk.online ? "#7FBF8E" : Theme.launch
         }
         Line {
-            key: "TAILNET"; sub: "Tailscale"
-            value: Sys.tailnet !== "" ? "● " + Sys.tailnet : "○ 未接続（sudo tailscale up）"
+            key: "TAILNET"; sub: "TAILSCALE"
+            value: Sys.tailnet !== "" ? "● " + Sys.tailnet : "○ DISCONNECTED  (tailscale up)"
             tint: Sys.tailnet !== "" ? "#7FBF8E" : Theme.faint
         }
-        Line { key: "HOST"; sub: "端末 / 利用者"; value: Sys.host + "  /  " + Sys.user }
-        Line { key: "KERNEL"; sub: "カーネル"; value: Sys.kernel }
-        Line { key: "UPTIME"; sub: "稼働時間"; value: Sys.uptime }
+        Line { key: "HOST"; sub: "NODE / USER"; value: Sys.host + "  /  " + Sys.user }
+        Line { key: "KERNEL"; sub: "LINUX"; value: Sys.kernel }
+        Line { key: "UPTIME"; sub: "SINCE BOOT"; value: Sys.uptime }
         Line {
             visible: Audio.volume >= 0
-            key: "AUDIO"; sub: "音量"
+            key: "AUDIO"; sub: "OUTPUT"
             value: Audio.muted ? "MUTED" : Audio.volume + "%"
         }
         Line {
             visible: UPower.displayDevice.isLaptopBattery
-            key: "POWER"; sub: "電池"
+            key: "POWER"; sub: "BATTERY"
             value: Math.round(UPower.displayDevice.percentage * 100) + "%" + (UPower.onBattery ? "" : "  (AC)")
         }
         Rectangle { width: parent.width; height: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3) }
         Text {
-            text: "THEME " + Theme.label + "   ·   " + (Theme.t.core?.mode === "map" ? "Super+T で中央を紋章／地図に切替" : "紋章を押すとシステムモニター")
+            text: "THEME " + Theme.label + "   ·   " + (Theme.t.core?.mode === "map" ? "SUPER+T  ·  CORE VIEW: SEAL / MAP" : "CLICK SEAL  ·  SYSTEM MONITOR")
             color: Theme.faint
             font { family: Theme.mono; pixelSize: 11 }
         }

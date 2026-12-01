@@ -148,7 +148,7 @@ PanelWindow {
             property real value
             spacing: 6
             anchors.verticalCenter: parent.verticalCenter
-            Text { text: m.label; color: Theme.fg; font { family: Theme.ui; pixelSize: 12 } anchors.verticalCenter: parent.verticalCenter }
+            Text { text: m.label; color: Theme.fg; font { family: Theme.mono; pixelSize: 12; letterSpacing: 1 } anchors.verticalCenter: parent.verticalCenter }
             Item {
                 width: 58; height: 6
                 anchors.verticalCenter: parent.verticalCenter
@@ -169,8 +169,8 @@ PanelWindow {
             id: rightRow
             anchors.centerIn: parent
             spacing: 16
-            Meter { label: "システム"; value: Sys.cpu / 100 }
-            Meter { label: "メモリ"; value: Sys.mem / 100 }
+            Meter { label: "CPU"; value: Sys.cpu / 100 }
+            Meter { label: "MEM"; value: Sys.mem / 100 }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Audio.volume >= 0
