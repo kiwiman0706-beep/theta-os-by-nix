@@ -32,9 +32,16 @@ case "$DISK" in
     *) PART="$DISK" ;;
 esac
 
+# 前にこのスクリプトが途中まで作ったもの（nixos と boot のラベル）だけなら、やり直しとして進める
+umount -R /mnt 2>/dev/null || true
+labels=$(lsblk -no LABEL "$DISK" | grep . | sort | tr '\n' ' ')
 if lsblk -no NAME "$DISK" | tail -n +2 | grep -q . && [ "${THETA_FORCE:-0}" != 1 ]; then
-    lsblk "$DISK"
-    die "$DISK にはもうパーティションがあります。消してよければ THETA_FORCE=1 を付けて動かしてください"
+    if [ "$labels" = "boot nixos " ]; then
+        say "前回の途中までのインストールが残っています。やり直します"
+    else
+        lsblk -o NAME,SIZE,FSTYPE,LABEL "$DISK"
+        die "$DISK にはもうパーティションがあります。消してよければ THETA_FORCE=1 を付けて動かしてください"
+    fi
 fi
 
 say "インストール先: $DISK（$(lsblk -dno SIZE "$DISK")）  ホスト: $HOST"

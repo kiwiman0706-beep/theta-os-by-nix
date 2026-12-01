@@ -32,6 +32,10 @@
 
   nixpkgs.config.allowUnfree = true; # VS Code など
 
+  # ソフトの説明書（doc）は入れない。配布キャッシュに無いものがあると、その場でビルドが走って
+  # インストールが止まることがあるため（man ページは残る）
+  documentation.doc.enable = false;
+
   services.pipewire = {
     enable = true;
     alsa.enable = true;

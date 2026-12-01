@@ -5,6 +5,7 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 - 見た目: **Hyprland** + **Quickshell**（バーとデスクトップの部品を QML で自作）+ Rofi + Kitty。**テーマはその場で切り替え**（`Super + T`）、アプリのアイコンは **Gemini で描き直し**（下の「テーマ」）
 - 日本語: `ja_JP.UTF-8`、Noto CJK フォント、**fcitx5 + Mozc**（半角/全角 または Ctrl+Space で切替）
 - Office・クリエイティブ: **ArtCraft** の Craft アプリ（PhotoCraft・WordCraft・DeckCraft・GridCraft・VectorCraft など）。アプリ一覧の「ArtCraft」を開くと、ランチャーが最新版を取ってきて、各アプリを入れたり更新したりできる（AppImage でそのまま動く）
+- AI: **Claude・ChatGPT・Gemini** をアプリとして（Chrome の PWA。アプリ一覧に並ぶ）、ターミナル用に **Claude Code（`claude`）・Gemini CLI（`gemini`）・Codex（`codex`）**
 - ブラウザ: **Google Chrome**（ARM の UTM では Chromium）。今のテーマに合わせた Chrome のテーマを `theta-theme` が自動で作って入れる
 - Android: **Waydroid**（APK はダブルクリックか `theta-android apk`）
 - ゲーム: **Steam + Proton**（GE 版も）
@@ -259,6 +260,12 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 - テーマを切り替えると、`theta-theme` が同じ色・同じ壁紙の Chrome のテーマ（署名付きの拡張機能）を作り直します。**Chrome を開き直すと**新しいテーマになります
 - 仕組み：`/usr/share/google-chrome/extensions` を `~/.local/state/theta/chrome-ext` に向けてあり、Chrome は起動時にそこを見て「外部の拡張機能」として入れます。署名の鍵は `~/.config/theta/chrome-theme.pem`（拡張機能の ID が変わらないように取っておく）
 - 戻したいときは Chrome の 設定 → デザイン →「デフォルトに戻す」
+
+### AI アプリ（Claude・ChatGPT・Gemini）
+
+- 3 つとも Linux 向けの公式デスクトップアプリが無いので、Chrome の「アプリとしてインストール」で入れています。初めて Chrome を開いたあと、アプリ一覧に Claude・ChatGPT・Gemini が並びます（独立した窓で開き、アイコンはサイトの公式のもの）
+- 自動で入れるために Chrome のポリシーを使っているので、Chrome の設定に「組織によって管理されています」と表示されます（入れているのはこの 3 つのアプリだけ）
+- ターミナルでは `claude`・`gemini`・`codex`。初回にそれぞれのアカウントでログインします
 
 ### Android アプリ（Waydroid）
 

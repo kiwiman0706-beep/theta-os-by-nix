@@ -12,6 +12,9 @@ in
     pkgs.waydroid-helper   # Waydroid の設定と拡張（ARM 用アプリのための libndk／libhoudini、GApps など）
     pkgs.theta-android     # theta-android setup / apk / show
     pkgs.artcraft          # ArtCraft Launcher（PhotoCraft・WordCraft・DeckCraft・GridCraft…）を最新で
+    pkgs.claude-code       # claude
+    pkgs.gemini-cli        # gemini
+    pkgs.codex             # codex（ChatGPT の OpenAI）
   ];
 
   # ── AppImage をそのまま動かす（ArtCraft の各アプリは AppImage で入る）
@@ -34,6 +37,23 @@ in
     "x-scheme-handler/http" = browserDesktop;
     "x-scheme-handler/https" = browserDesktop;
     "application/vnd.android.package-archive" = "theta-android-install.desktop";
+  };
+
+  # ── AI：Claude・ChatGPT・Gemini
+  # どれも Linux 向けの公式デスクトップアプリが無いので、Chrome の「アプリとしてインストール」（PWA）で
+  # 独立した窓のアプリにする（アイコンは Chrome がサイトから取ってくる）。ターミナル用には公式の CLI。
+  programs.chromium = {
+    enable = true;
+    extraOpts.WebAppInstallForceList = map (a: {
+      url = a.url;
+      default_launch_container = "window";
+      create_desktop_shortcut = false;
+      fallback_app_name = a.name;
+    }) [
+      { name = "Claude"; url = "https://claude.ai/"; }
+      { name = "ChatGPT"; url = "https://chatgpt.com/"; }
+      { name = "Gemini"; url = "https://gemini.google.com/app"; }
+    ];
   };
 
   # ── Android アプリ（Waydroid）
