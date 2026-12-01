@@ -4,6 +4,9 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 
 - 見た目: **Hyprland** + **Quickshell**（バーとデスクトップの部品を QML で自作）+ Rofi + Kitty。**テーマはその場で切り替え**（`Super + T`）、アプリのアイコンは **Gemini で描き直し**（下の「テーマ」）
 - 日本語: `ja_JP.UTF-8`、Noto CJK フォント、**fcitx5 + Mozc**（半角/全角 または Ctrl+Space で切替）
+- ブラウザ: **Google Chrome**（ARM の UTM では Chromium）。今のテーマに合わせた Chrome のテーマを `theta-theme` が自動で作って入れる
+- Android: **Waydroid**（APK はダブルクリックか `theta-android apk`）
+- ゲーム: **Steam + Proton**（GE 版も）
 - 開発: Git / gh / Vim / VS Code / Python 3.12 / Node.js 24 (LTS)
 - メディア: ffmpeg / ImageMagick / Tesseract（日本語・縦書き）/ yt-dlp / jq / HandBrake / mpv
 - 自動更新: 毎日 4:00 ごろ GitHub の `main` を取り込んで反映
@@ -206,7 +209,7 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 
 - 頼み方は Theta Home Hatch（`IconStyle.kt`）と同じです。モデルは `gemini-3.1-flash-image`（使えなければ `gemini-2.5-flash-image`）
 - 描いた絵は `~/.cache/theta/icons/` に取っておき、1 アプリ 1 回しか呼びません。新しいアプリを入れたら、もう一度実行すると足りない分だけ描きます
-- 描き直し: `theta-theme icons --force`、一部だけ: `theta-theme icons --only firefox kitty`
+- 描き直し: `theta-theme icons --force`、一部だけ: `theta-theme icons --only google-chrome kitty`
 - まだ描いていないアプリは Papirus のアイコンになります
 
 ### 世界地図（SECURED の中央）
@@ -223,6 +226,29 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 ```
 
 - 陸地の形は Natural Earth（パブリックドメイン）の 1:50m を軽くしたもの（`assets/maps/`）
+
+### Chrome のテーマ
+
+![Chrome（SECURED と DARK）](docs/chrome.png)
+
+- テーマを切り替えると、`theta-theme` が同じ色・同じ壁紙の Chrome のテーマ（署名付きの拡張機能）を作り直します。**Chrome を開き直すと**新しいテーマになります
+- 仕組み：`/usr/share/google-chrome/extensions` を `~/.local/state/theta/chrome-ext` に向けてあり、Chrome は起動時にそこを見て「外部の拡張機能」として入れます。署名の鍵は `~/.config/theta/chrome-theme.pem`（拡張機能の ID が変わらないように取っておく）
+- 戻したいときは Chrome の 設定 → デザイン →「デフォルトに戻す」
+
+### Android アプリ（Waydroid）
+
+```sh
+theta-android setup          # 初めだけ：Android の本体を落として初期化（VM ならソフトウェア描画に）
+theta-android apk アプリ.apk  # APK を入れる（ファイルマネージャーで APK をダブルクリックでも）
+theta-android show           # Android の画面を全部出す
+```
+
+- x86 の PC では ARM 用のアプリがそのままでは動かないことがあります。アプリ一覧の「Waydroid Helper」の拡張機能から **libndk**（AMD の CPU）か **libhoudini**（Intel の CPU）を入れてください。Google Play が要るなら同じ所から GApps も入れられます
+
+### Steam と Proton
+
+- アプリ一覧の Steam から。Windows のゲームは Steam の 設定 → 互換性 で Proton を有効に（`GE-Proton` も選べます）
+- VM の中では 3D の性能が限られるので、軽いゲーム向きです。実機 PC ならそのまま
 
 ### テーマを増やす
 

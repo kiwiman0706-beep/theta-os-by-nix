@@ -788,6 +788,132 @@ def make_preview(t: dict, wallpaper: Image.Image) -> Image.Image:
     return img
 
 
+# ---------------------------------------------------------------- Chrome のテーマ（拡張機能）
+
+
+def chrome_theme_files(t: dict, wallpaper: Path) -> dict[str, bytes]:
+    """Chrome のテーマの中身（manifest と画像）。今のテーマの色と壁紙から作る。"""
+    c = t["colors"]
+    dark = t["mode"] == "dark"
+    gold = c["accent"]
+    frame = c["bg"]
+    toolbar = c["raised"] if t["style"] != "gazee" else c["panel"]
+
+    def col(h: str) -> list[int]:
+        return list(rgb(h))
+
+    # 新しいタブの背景＝壁紙、窓の上の帯＝壁紙の上の方を横に伸ばしたもの
+    wp = Image.open(wallpaper).convert("RGB")
+    ntp = io.BytesIO()
+    wp.resize((1920, round(1920 * wp.height / wp.width)), Image.LANCZOS).save(ntp, "PNG", optimize=True)
+    fr = io.BytesIO()
+    wp.crop((0, 0, wp.width, max(1, wp.height // 8))).resize((1600, 120), Image.LANCZOS).save(fr, "PNG", optimize=True)
+
+    manifest = {
+        "manifest_version": 3,
+        "name": f"Theta {t['label']}",
+        "description": f"Theta OS のテーマ「{t['label']}」に合わせた Chrome のテーマ（theta-theme が自動生成）",
+        "version": "0.0.0.0",  # 書き出すときに入れる
+        "theme": {
+            "images": {"theme_frame": "frame.png", "theme_ntp_background": "ntp.png"},
+            "colors": {
+                "frame": col(frame), "frame_inactive": col(mix(frame, "#000000", 0.25)),
+                "frame_incognito": col(mix(frame, "#000000", 0.4)), "frame_incognito_inactive": col(mix(frame, "#000000", 0.55)),
+                "toolbar": col(toolbar), "tab_text": col(c["fg"]),
+                "tab_background_text": col(c["muted"]), "tab_background_text_inactive": col(c["faint"]),
+                "bookmark_text": col(c["fg"]), "toolbar_text": col(c["fg"]),
+                "toolbar_button_icon": col(gold), "omnibox_background": col(c["panel"]), "omnibox_text": col(c["fg"]),
+                "ntp_background": col(c["bg"]), "ntp_text": col(c["fg"]), "ntp_link": col(gold), "ntp_header": col(gold),
+                "button_background": col(c["panel"]),
+            },
+            "tints": {"buttons": [-1, -1, -1]},
+            "properties": {"ntp_background_alignment": "center", "ntp_background_repeat": "no-repeat",
+                           "ntp_logo_alternate": 1 if dark else 0},
+        },
+    }
+    return {"manifest.json": json.dumps(manifest, ensure_ascii=False, indent=2).encode(),
+            "frame.png": fr.getvalue(), "ntp.png": ntp.getvalue()}
+
+
+def _pb_field(num: int, data: bytes) -> bytes:
+    """protobuf の length-delimited なフィールド（CRX3 のヘッダ用の最小限）。"""
+    def varint(n: int) -> bytes:
+        out = b""
+        while True:
+            b = n & 0x7F
+            n >>= 7
+            out += bytes([b | (0x80 if n else 0)])
+            if not n:
+                return out
+    return varint((num << 3) | 2) + varint(len(data)) + data
+
+
+def pack_crx3(files: dict[str, bytes], key_path: Path) -> tuple[bytes, str]:
+    """拡張機能を CRX3 に詰めて署名する。鍵は一度作って取っておく（拡張機能の ID が変わらないように）。"""
+    import struct
+    import zipfile
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+    if key_path.exists():
+        key = serialization.load_pem_private_key(key_path.read_bytes(), password=None)
+    else:
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        key_path.parent.mkdir(parents=True, exist_ok=True)
+        key_path.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                               serialization.NoEncryption()))
+        key_path.chmod(0o600)
+    pub = key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    crx_id = hashlib.sha256(pub).digest()[:16]
+    ext_id = "".join(chr(ord("a") + int(ch, 16)) for ch in crx_id.hex())
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    archive = buf.getvalue()
+
+    signed_header = _pb_field(1, crx_id)
+    to_sign = b"CRX3 SignedData\x00" + struct.pack("<I", len(signed_header)) + signed_header + archive
+    sig = key.sign(to_sign, padding.PKCS1v15(), hashes.SHA256())
+    header = _pb_field(2, _pb_field(1, pub) + _pb_field(2, sig)) + _pb_field(10000, signed_header)
+    crx = b"Cr24" + struct.pack("<I", 3) + struct.pack("<I", len(header)) + header + archive
+    return crx, ext_id
+
+
+def write_chrome_theme(t: dict, out: Path) -> str | None:
+    """Chrome／Chromium に「外部の拡張機能」としてテーマを渡す。
+    NixOS 側で /usr/share/google-chrome/extensions（と chromium）を ~/.local/state/theta/chrome-ext に向けてある。
+    Chrome は次に起動したときに新しい版を読み込む。"""
+    try:
+        files = chrome_theme_files(t, out / "wallpaper.png")
+        now = time.localtime()
+        version = f"1.{now.tm_year - 2000}.{now.tm_yday}.{(now.tm_hour * 3600 + now.tm_min * 60 + now.tm_sec) // 2}"
+        man = json.loads(files["manifest.json"])
+        man["version"] = version
+        # 画像の名前に版を入れる（Chrome は同じ名前の背景を覚えていて、差し替えても前の絵を出すことがある）
+        tag = version.replace(".", "-")
+        for key, fname in list(man["theme"]["images"].items()):
+            new = fname.replace(".png", f"-{tag}.png")
+            files[new] = files.pop(fname)
+            man["theme"]["images"][key] = new
+        files["manifest.json"] = json.dumps(man, ensure_ascii=False, indent=2).encode()
+        crx, ext_id = pack_crx3(files, CONFIG / "chrome-theme.pem")
+    except Exception as e:  # Chrome のテーマが作れなくても、ほかの切り替えは続ける
+        print(f"Chrome のテーマを作れませんでした: {e}", file=sys.stderr)
+        return None
+    ext_dir = STATE / "chrome-ext"
+    ext_dir.mkdir(parents=True, exist_ok=True)
+    crx_path = STATE / "chrome" / "theta-theme.crx"
+    crx_path.parent.mkdir(parents=True, exist_ok=True)
+    crx_path.write_bytes(crx)
+    for old in ext_dir.glob("*.json"):
+        if old.stem != ext_id:
+            old.unlink()
+    (ext_dir / f"{ext_id}.json").write_text(json.dumps({"external_crx": str(crx_path), "external_version": version}))
+    return ext_id
+
+
 # ---------------------------------------------------------------- 書き出し・切替
 
 
@@ -971,6 +1097,7 @@ def apply(name: str, reload: bool = True, transition: bool = True) -> None:
     tmp.replace(cur)
     (STATE / "theme").write_text(name)
     write_shell_state(t, out)
+    write_chrome_theme(t, out)
     if not reload:
         return
     # 動いているものに読み直させる

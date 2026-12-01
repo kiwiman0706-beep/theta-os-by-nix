@@ -22,6 +22,7 @@
       overlay = final: prev: {
         theta-fonts = final.callPackage ./pkgs/theta-fonts.nix { };
         theta-theme = final.callPackage ./pkgs/theta-theme { };
+        theta-android = final.callPackage ./pkgs/theta-android { };
       };
 
       mkHost = { name, system }:

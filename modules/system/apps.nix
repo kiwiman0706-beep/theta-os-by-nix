@@ -1,0 +1,41 @@
+# 入れておくアプリ（厳選）
+{ pkgs, lib, vars, ... }:
+let
+  x86 = pkgs.stdenv.hostPlatform.isx86_64;
+  # Chrome は x86_64 だけ。ARM（UTM）では Chromium
+  browser = if x86 then pkgs.google-chrome else pkgs.chromium;
+  browserDesktop = if x86 then "google-chrome.desktop" else "chromium-browser.desktop";
+in
+{
+  environment.systemPackages = [
+    browser
+    pkgs.waydroid-helper   # Waydroid の設定と拡張（ARM 用アプリのための libndk／libhoudini、GApps など）
+    pkgs.theta-android     # theta-android setup / apk / show
+  ];
+
+  # ── Chrome：既定のブラウザにし、theta-theme が作るテーマ（拡張機能）を読ませる
+  # Chrome は /usr/share/google-chrome/extensions の JSON を見て、外部の拡張機能を入れる
+  systemd.tmpfiles.rules = [
+    "d /usr/share 0755 root root -"
+    "d /usr/share/google-chrome 0755 root root -"
+    "d /usr/share/chromium 0755 root root -"
+    "L+ /usr/share/google-chrome/extensions - - - - /home/${vars.userName}/.local/state/theta/chrome-ext"
+    "L+ /usr/share/chromium/extensions - - - - /home/${vars.userName}/.local/state/theta/chrome-ext"
+  ];
+  xdg.mime.defaultApplications = {
+    "text/html" = browserDesktop;
+    "x-scheme-handler/http" = browserDesktop;
+    "x-scheme-handler/https" = browserDesktop;
+    "application/vnd.android.package-archive" = "theta-android-install.desktop";
+  };
+
+  # ── Android アプリ（Waydroid）
+  virtualisation.waydroid.enable = true;
+
+  # ── ゲーム：Steam と Proton（GE 版も）。x86_64 だけ
+  programs.steam = lib.mkIf x86 {
+    enable = true;
+    extraCompatPackages = [ pkgs.proton-ge-bin ];
+  };
+  programs.gamemode.enable = x86;
+}

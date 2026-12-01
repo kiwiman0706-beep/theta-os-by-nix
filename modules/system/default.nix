@@ -7,6 +7,7 @@
     ./theme.nix
     ./dev.nix
     ./media.nix
+    ./apps.nix
     ./auto-upgrade.nix
   ];
 }

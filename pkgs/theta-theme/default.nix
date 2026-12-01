@@ -1,6 +1,6 @@
 { lib, stdenvNoCC, makeWrapper, python3, quickshell, rofi, awww, mako, libnotify, librsvg, glib, procps, dejavu_fonts, theta-fonts }:
 let
-  python = python3.withPackages (ps: [ ps.pillow ]);
+  python = python3.withPackages (ps: [ ps.pillow ps.cryptography ]);
 in
 stdenvNoCC.mkDerivation {
   pname = "theta-theme";

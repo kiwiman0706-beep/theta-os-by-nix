@@ -22,10 +22,5 @@ in
     };
   };
 
-  programs.firefox = {
-    enable = true;
-    profiles.default.isDefault = true;
-  };
-
   home.packages = with pkgs; [ mako libnotify ];
 }
