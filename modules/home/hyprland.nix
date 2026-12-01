@@ -1,4 +1,4 @@
-{ config, lib, osConfig, ... }:
+{ config, lib, pkgs, osConfig, ... }:
 let
   isVM = osConfig.theta.isVM or false;
   # VM では、アプリが 3D（vmwgfx など）で作った画像を Hyprland が受け取れず、
@@ -6,6 +6,21 @@ let
   # Hyprland 自身には効かせず（効かせると Hyprland が起動できない）、ここから起動するアプリだけを
   # ソフトウェア描画にする。そこから開いたアプリにも引き継がれる
   sw = lib.optionalString isVM "env LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software ";
+  # VM の窓の大きさが変わったら（画面ドライバーが変化を知らせたら）、Hyprland の解像度を合わせ直し、
+  # 落ち着いてから壁紙などを新しい大きさで作り直す
+  vmResize = pkgs.writeShellScript "theta-vm-resize" ''
+    pending=""
+    ${pkgs.systemd}/bin/udevadm monitor --udev --subsystem-match=drm | while read -r line; do
+      case "$line" in
+        *change*)
+          hyprctl keyword monitor ",preferred,auto,1" >/dev/null 2>&1
+          [ -n "$pending" ] && kill "$pending" 2>/dev/null
+          ( sleep 3; ${sw}theta-theme apply "$(theta-theme current)" >/dev/null 2>&1 ) &
+          pending=$!
+          ;;
+      esac
+    done
+  '';
 in
 {
   wayland.windowManager.hyprland = {
@@ -32,6 +47,8 @@ in
         "nm-applet --indicator"
         "tailscale systray" # Tailscale のつながり具合をトレイに
         "wl-paste --watch cliphist store"
+      ] ++ lib.optionals isVM [
+        "${vmResize}" # VM の窓の大きさに解像度を合わせる
       ];
 
       env = [

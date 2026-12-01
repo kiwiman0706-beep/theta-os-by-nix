@@ -5,5 +5,10 @@
   imports = [ ./hardware-configuration.nix ];
 
   theta.isVM = true;
-  virtualisation.vmware.guest.enable = true;   # open-vm-tools（解像度の自動調整・クリップボード共有）
+  virtualisation.vmware.guest.enable = true;   # open-vm-tools（解像度の自動調整・時刻・共有フォルダ）
+  # Wayland では X11 の仕組みが使えないので、VMware の窓の大きさを画面ドライバー（vmwgfx）へ直接伝える
+  environment.etc."vmware-tools/tools.conf".text = ''
+    [resolutionKMS]
+    enable=true
+  '';
 }
