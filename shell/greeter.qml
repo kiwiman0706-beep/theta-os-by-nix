@@ -57,7 +57,8 @@ ShellRoot {
         function onReadyToLaunch() {
             const s = root.sessions[root.sessionIndex] ?? { exec: "start-hyprland" };
             const exec = s.exec && s.exec.trim() !== "" ? s.exec : "start-hyprland";
-            Greetd.launch(["/bin/sh", "-c", "exec " + exec],
+            // ログイン画面（cage）が画面の制御を手放すのを待ってから起動する（すぐだと Hyprland が画面を取れずに終わる）
+            Greetd.launch(["/bin/sh", "-c", "sleep 2; exec " + exec],
                           ["PATH=/run/wrappers/bin:/etc/profiles/per-user/" + root.user + "/bin:/run/current-system/sw/bin",
                            "XDG_SESSION_TYPE=wayland"]);
         }
