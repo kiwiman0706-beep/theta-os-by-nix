@@ -67,7 +67,7 @@ PanelWindow {
         }
         Line {
             key: "TAILNET"; sub: "TAILSCALE"
-            value: Sys.tailnet !== "" ? "● " + Sys.tailnet : "○ DISCONNECTED  (tailscale up)"
+            value: Sys.tailnet !== "" ? "● " + Sys.tailnet : "○ DISCONNECTED"
             tint: Sys.tailnet !== "" ? "#7FBF8E" : Theme.faint
         }
         Line { key: "HOST"; sub: "NODE / USER"; value: Sys.host + "  /  " + Sys.user }
