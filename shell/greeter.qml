@@ -20,13 +20,14 @@ ShellRoot {
     // セッションの一覧（/run/current-system/sw/share/wayland-sessions）。Hyprland を先頭に
     Process {
         running: true
-        command: ["sh", "-c", "for f in /run/current-system/sw/share/wayland-sessions/*.desktop; do n=$(grep -m1 '^Name=' \"$f\" | cut -d= -f2-); e=$(grep -m1 '^Exec=' \"$f\" | cut -d= -f2-); echo \"$n|$e\"; done"]
+        // 一覧の場所は theta-greeter が THETA_SESSIONS_DIR で渡す（NixOS のセッションの .desktop が並ぶ所）
+        command: ["sh", "-c", "for f in \"${THETA_SESSIONS_DIR:-/run/current-system/sw/share/wayland-sessions}\"/*.desktop; do [ -f \"$f\" ] || continue; n=$(grep -m1 '^Name=' \"$f\" | cut -d= -f2-); e=$(grep -m1 '^Exec=' \"$f\" | cut -d= -f2-); [ -n \"$e\" ] && echo \"$n|$e\"; done"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const list = text.trim().split("\n").filter(l => l.includes("|")).map(l => {
                     const i = l.indexOf("|");
-                    return { name: l.slice(0, i), exec: l.slice(i + 1) };
-                });
+                    return { name: l.slice(0, i) || l.slice(i + 1), exec: l.slice(i + 1) };
+                }).filter(x => x.exec.trim() !== "");
                 list.sort((a, b) => (a.name === "Hyprland" ? -1 : b.name === "Hyprland" ? 1 : a.name.localeCompare(b.name)));
                 root.sessions = list.length ? list : [{ name: "Hyprland", exec: "start-hyprland" }];
             }
@@ -55,7 +56,10 @@ ShellRoot {
         }
         function onReadyToLaunch() {
             const s = root.sessions[root.sessionIndex] ?? { exec: "start-hyprland" };
-            Greetd.launch(["/bin/sh", "-c", "exec " + s.exec]);
+            const exec = s.exec && s.exec.trim() !== "" ? s.exec : "start-hyprland";
+            Greetd.launch(["/bin/sh", "-c", "exec " + exec],
+                          ["PATH=/run/wrappers/bin:/etc/profiles/per-user/" + root.user + "/bin:/run/current-system/sw/bin",
+                           "XDG_SESSION_TYPE=wayland"]);
         }
         function onError(err) {
             root.message = err;

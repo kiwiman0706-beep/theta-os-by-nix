@@ -9,6 +9,7 @@ writeShellApplication {
     shell=${theta-theme}/share/theta/shell/greeter.qml
     export THETA_SHELL_JSON=/var/lib/theta/greeter/shell.json
     export XKB_DEFAULT_LAYOUT=jp
+    export QT_WAYLAND_DISABLE_WINDOWDECORATION=1   # 窓のタイトルバーを出さない
 
     # 8 秒より長く動いていたら、ちゃんと使われた（ログインした）とみなす
     lasted() {

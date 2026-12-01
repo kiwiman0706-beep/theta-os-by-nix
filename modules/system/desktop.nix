@@ -18,7 +18,7 @@ in
     enable = true;
     settings.default_session = {
       user = "greeter";
-      command = "${pkgs.theta-greeter}/bin/theta-greeter ${tuigreet}";
+      command = "env THETA_SESSIONS_DIR=${config.services.displayManager.sessionData.desktops}/share/wayland-sessions ${pkgs.theta-greeter}/bin/theta-greeter ${tuigreet}";
     };
   };
   # theta-theme がログイン画面用のテーマと壁紙を置く場所（ログイン画面はホームを読めない）
