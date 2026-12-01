@@ -708,6 +708,8 @@ def make_wallpaper(t: dict, size: tuple[int, int]) -> Image.Image:
             ww = (40 + (i * 37) % 160) * u
             d.rectangle([w - m - ww, ys + i * 14 * u, w - m, ys + i * 14 * u + 4 * u],
                         fill=rgb(mix(c["bg"], c["accent"], 0.25 if i % 3 else 0.6)))
+    elif kind == "velvet":
+        return wallpaper_base(t, size)
     elif kind == "seal":
         return make_seal(t, size)
     elif kind == "desk":

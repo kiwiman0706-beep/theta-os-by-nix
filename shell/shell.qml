@@ -7,6 +7,7 @@ import Quickshell.Io
 //   hud   … DARK・LIGHT（計器盤）
 //   gazee … GAZEE（90 年代のデスクトップ）
 //   agency… SECURED（紺のベルベットに金。機関の端末）
+// 部品はファイル名で 1 つずつ読み込むので、どれか 1 つに誤りがあっても、ほかの部品は動き続ける。
 ShellRoot {
     Variants {
         model: Quickshell.screens
@@ -14,13 +15,17 @@ ShellRoot {
             id: perScreen
             required property ShellScreen modelData
 
-            LazyLoader { active: Theme.style === "hud"; HudBar { screen: perScreen.modelData } }
-            LazyLoader { active: Theme.style === "hud"; HudDesk { screen: perScreen.modelData } }
-            LazyLoader { active: Theme.style === "gazee"; GazeeBar { screen: perScreen.modelData } }
-            LazyLoader { active: Theme.style === "gazee"; GazeeDesk { screen: perScreen.modelData } }
-            LazyLoader { active: Theme.style === "agency"; AgencyBar { screen: perScreen.modelData } }
-            LazyLoader { active: Theme.style === "agency"; AgencyDesk { screen: perScreen.modelData } }
-            LazyLoader { active: Theme.style === "agency" && Theme.t.wallpaper?.center === "live"; AgencyCore { screen: perScreen.modelData } }
+            component Part: LazyLoader {
+                onItemChanged: if (item) item.screen = perScreen.modelData
+            }
+
+            Part { active: Theme.style === "hud"; source: "HudBar.qml" }
+            Part { active: Theme.style === "hud"; source: "HudDesk.qml" }
+            Part { active: Theme.style === "gazee"; source: "GazeeBar.qml" }
+            Part { active: Theme.style === "gazee"; source: "GazeeDesk.qml" }
+            Part { active: Theme.style === "agency"; source: "AgencyBar.qml" }
+            Part { active: Theme.style === "agency"; source: "AgencyDesk.qml" }
+            Part { active: Theme.style === "agency" && Theme.t.core !== undefined; source: "AgencyCore.qml" }
         }
     }
 

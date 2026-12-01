@@ -134,7 +134,7 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 |---|---|---|
 | **DARK** | 計器盤（HUD）。黒地にオレンジ 1 色、細い線、四角い角。上に細いバー（すべる下線のワークスペース、秒の線、CPU・MEM・VOL の計器）、デスクトップに大きな時刻と 60 の目盛り | 計器盤のステンシル（3 色の型をテーマの色で塗る） |
 | **LIGHT** | 明るい計器盤。紙のような地に墨色、濃いオレンジ | DARK と同じ型を使い回す（API を呼ばない） |
-| **SECURED** | 紺のベルベットに金の縁取り。SF だけどお堅い、機関の端末。上に金縁の銘板と台形の見出しのバー。中央の金の紋章の内側が計器で、時計・秒の目盛り・CPU／メモリ／ディスクの円弧メーター。左下の「SYSTEM STATUS」にネットワーク・カーネル・稼働時間など。下地はベルベットの画像（同梱）、窓は金のグラデーションの枠と青い光の影 | 紺地に金の浮き彫り |
+| **SECURED** | 紺のベルベットに金の縁取り。SF だけどお堅い、機関の端末。上に金縁の銘板と台形の見出しのバー。中央の金の紋章はシェルが描き、帯には本物の情報（ホスト・利用者・IP・カーネル・テーマ）が回り、内側は時計・秒の目盛り・CPU／メモリ／ディスクの円弧メーター。紋章を押すとシステムモニター（btop）。左下の「SYSTEM STATUS」にネットワーク・カーネル・稼働時間など。壁紙はただのベルベット（同梱の画像）、窓は金のグラデーションの枠と青い光の影 | 紺地に金の浮き彫り |
 | **GAZEE** | 90 年代のデスクトップ。青い机に灰色の立体的な窓、黄色い札、硬い影、はずむ動き。下に立体ボタンのタスクバー（今の窓は Gemini のアイコン付き）、右上に「Clock」の窓（針の時計） | フルカラーの立体アイコン |
 
 ### 切り替える
@@ -165,12 +165,12 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 - `style`: `hud`（計器盤）・`gazee`（立体の窓）・`agency`（金縁の銘板。SECURED）。バーとデスクトップの部品はこの作りで決まる
 - `frame`: 窓の枠の色（`active` に色を並べるとグラデーション、`angle`、`inactive`、影を `glow` にしたときの光の色 `glow`）
 - `bar.title`: `agency` の中央の見出し
+- `core`: `agency` の紋章（シェルが描く）。`cy`・`r`（位置と大きさ。画面の高さに対する割合）、`ring`（帯の文字。`auto` で本物の情報）、`click`（押したときに開くコマンド）
 - `colors`: 地・台・文字・線・アクセントなど
 - `shape`: 角の丸み・枠の太さ・すき間
 - `effects`: 影（`none`・`soft`・`hard`・`glow`）、ぼかし、動き（`snappy`・`smooth`・`bouncy`）
-- `wallpaper.kind`: `hud`・`desk`・`seal`（紋章。`ring` に帯の文字）・`gradient`・`image`（`path` に画像）
-  - `seal` の `center` を `live` にすると、紋章の内側を Quickshell の計器（時計とメーター）にします。紋章の位置と大きさは `seal`（`cy`・`r`、画面の高さに対する割合）
-  - `seal` の `base` は同梱の `velvet.jpg`（`assets/wallpapers/`）、`~/.config/theta/wallpapers/` の画像、または `velvet`（ベルベットを生成）。`base` に好きな画像を指定すると、それを下地にして紋章を重ねます。`grade`（`colors` に暗→明の色、`amount` に 0〜1）で、明暗と粒を残したまま色だけテーマに寄せられます
+- `wallpaper.kind`: `hud`・`desk`・`velvet`・`seal`（紋章ごと壁紙に描く）・`gradient`・`image`（`path` に画像）
+  - `velvet` はベルベットだけの壁紙。`base` は同梱の `velvet.jpg`（`assets/wallpapers/`）、`~/.config/theta/wallpapers/` の画像、または `velvet`（ベルベットを生成）。`base` に好きな画像を指定すると、それを下地にして紋章を重ねます。`grade`（`colors` に暗→明の色、`amount` に 0〜1）で、明暗と粒を残したまま色だけテーマに寄せられます
 - `icons`: `mode` が `tone3`（3 色の型＋`family`: hud・pixel・round・line）か `full`（`prompt` に画風を英語で）
 
 ## キー操作（Super = Windows キー / Mac の Command）
@@ -196,6 +196,7 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 
 - 色・角・影・動き・壁紙は、上の「テーマを増やす」のとおり JSON で
 - バーやデスクトップの部品は `shell/` の QML。`HudBar.qml`・`HudDesk.qml`（計器盤）、`GazeeBar.qml`・`GazeeDesk.qml`（GAZEE）、`AgencyBar.qml`・`AgencyDesk.qml`・`AgencyCore.qml`（SECURED。中央の計器は AgencyCore、角を切った板は `Chamfer.qml`）。新しい作りを足すときは同じように 2 つ作り、`shell.qml` で `style` に結びつける
+- 部品は `shell.qml` からファイル名で 1 つずつ読み込むので、どれかに誤りがあってもほかは動き続けます（誤りは `qs log` で見られます）
 - 色などは `Theme.qml` が `~/.local/state/theta/shell.json` から読みます。試すときは `qs -p shell` で手元のフォルダから起動できます
 - ランチャー・ターミナル・通知などの書き出しは `pkgs/theta-theme/theta_theme.py` の `render_*`
 - VM ではぼかし (blur) を自動でオフにしています（`theta.isVM`）

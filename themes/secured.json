@@ -78,8 +78,7 @@
     "title": "THETA SECURED SYSTEM"
   },
   "wallpaper": {
-    "kind": "seal",
-    "ring": "THETA SECURED NETWORK  ·  THETA TECHNOLOGY  ·  ",
+    "kind": "velvet",
     "base": "velvet.jpg",
     "grade": {
       "colors": [
@@ -89,16 +88,21 @@
         "#2456A8"
       ],
       "amount": 0.85
-    },
-    "center": "live",
-    "seal": {
-      "cy": 0.52,
-      "r": 0.33
     }
   },
   "icons": {
     "mode": "full",
     "base": "Papirus-Dark",
     "prompt": "Redraw this app icon as a premium embossed emblem for a formal, high-security government agency desktop: the app's main motif as a polished gold metal symbol with a subtle bevel, fine engraved edges and soft warm highlights, centered on a deep navy blue velvet background with a faint cool blue glow behind the symbol. Serious and elegant, sci-fi but restrained."
+  },
+  "core": {
+    "cy": 0.52,
+    "r": 0.33,
+    "ring": "auto",
+    "click": [
+      "kitty",
+      "-e",
+      "btop"
+    ]
   }
 }

@@ -80,7 +80,7 @@ PanelWindow {
         }
         Rectangle { width: parent.width; height: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3) }
         Text {
-            text: "THEME " + Theme.label + "   ·   CLEARANCE: LOCAL"
+            text: "THEME " + Theme.label + "   ·   紋章を押すとシステムモニター"
             color: Theme.faint
             font { family: Theme.mono; pixelSize: 11 }
         }
