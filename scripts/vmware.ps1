@@ -32,7 +32,18 @@ $vdisk = Join-Path $vmwDir "vmware-vdiskmanager.exe"
 
 $dir = Join-Path $vmRoot $name
 $vmx = Join-Path $dir "$name.vmx"
-if (Test-Path $vmx) { throw "もう $vmx があります。作り直すなら VMware で削除するか、`$ThetaName を変えてください" }
+
+function Test-Running { $list = & $vmrun -T ws list; return ($list -contains (Resolve-Path $vmx).Path) }
+
+if (Test-Path $vmx) {
+    if (Test-Running) { throw "VM「$name」が動いています。止めてからもう一度実行してください" }
+    Write-Host "`n前に作った VM「$name」があります：$dir" -ForegroundColor Yellow
+    $ans = Read-Host "消して作り直しますか？（中身も消えます） [y/N]"
+    if ($ans -notmatch '^[yY]') { throw "やめました。別の名前で作るなら `$ThetaName = ""theta2"" を決めてから実行してください" }
+    & $vmrun -T ws deleteVM $vmx 2>$null | Out-Null
+    if (Test-Path $dir) { Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue }
+    if (Test-Path $dir) { throw "消せませんでした。VMware のタブで「$name」を閉じてから、もう一度実行してください" }
+}
 
 # ── ISO
 if (-not (Test-Path $iso)) {
@@ -67,6 +78,20 @@ numvcpus = "$cpus"
 cpuid.coresPerSocket = "$cpus"
 mks.enable3d = "TRUE"
 svga.graphicsMemoryKB = "8388608"
+pciBridge0.present = "TRUE"
+pciBridge4.present = "TRUE"
+pciBridge4.virtualDev = "pcieRootPort"
+pciBridge4.functions = "8"
+pciBridge5.present = "TRUE"
+pciBridge5.virtualDev = "pcieRootPort"
+pciBridge5.functions = "8"
+pciBridge6.present = "TRUE"
+pciBridge6.virtualDev = "pcieRootPort"
+pciBridge6.functions = "8"
+pciBridge7.present = "TRUE"
+pciBridge7.virtualDev = "pcieRootPort"
+pciBridge7.functions = "8"
+vmci0.present = "TRUE"
 nvme0.present = "TRUE"
 nvme0:0.present = "TRUE"
 nvme0:0.fileName = "$name.vmdk"
@@ -91,7 +116,13 @@ Write-Utf8 $vmx $vmxText
 
 # ── 起動して、VM の画面で 2 行打ってもらう
 Say "VM を起動します"
-& $vmrun -T ws start $vmx gui | Out-Null
+$out = & $vmrun -T ws start $vmx gui 2>&1
+$ok = $false
+for ($i = 0; $i -lt 15; $i++) { if (Test-Running) { $ok = $true; break }; Start-Sleep -Seconds 2 }
+if (-not $ok) {
+    Write-Host ($out | Out-String) -ForegroundColor Red
+    throw "VM が起動しませんでした。VMware に出ているエラーの内容を教えてください"
+}
 
 Write-Host ""
 Write-Host "VM の画面に nixos@nixos:~$ と出たら、画面をクリックして次の 2 行を打ってください：" -ForegroundColor Cyan
@@ -102,16 +133,14 @@ Write-Host ""
 Write-Host "（1 行目で日本語キーボードの配列になります。英語キーボードなら 1 行目は不要）" -ForegroundColor DarkGray
 Write-Host "インストールが終わると VM の電源が自動で切れます。このウィンドウはそのまま待っていてください。" -ForegroundColor Cyan
 
-# ── 電源が切れるのを待つ
-$vmxFull = (Resolve-Path $vmx).Path
-Start-Sleep -Seconds 30
-while ((& $vmrun -T ws list) -contains $vmxFull) { Start-Sleep -Seconds 10 }
+# ── 電源が切れるのを待つ（インストールの最後に自動で切れる）
+while (Test-Running) { Start-Sleep -Seconds 10 }
 
 # ── ISO を外して起動し直す
 Say "インストールが終わりました。ISO を外して起動し直します"
 $vmxText = [IO.File]::ReadAllText($vmx) -replace '(?m)^sata0:1\.startConnected = .*$', 'sata0:1.startConnected = "FALSE"'
 Write-Utf8 $vmx $vmxText
-& $vmrun -T ws start $vmx gui | Out-Null
+& $vmrun -T ws start $vmx gui 2>&1 | Out-Null
 
 Write-Host ""
 Write-Host "ログイン：ユーザー kiwi / パスワード theta（F3 でセッションを選べます。Hyprland を選択）" -ForegroundColor Cyan

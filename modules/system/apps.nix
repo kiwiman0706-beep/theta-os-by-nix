@@ -11,7 +11,14 @@ in
     browser
     pkgs.waydroid-helper   # Waydroid の設定と拡張（ARM 用アプリのための libndk／libhoudini、GApps など）
     pkgs.theta-android     # theta-android setup / apk / show
+    pkgs.artcraft          # ArtCraft Launcher（PhotoCraft・WordCraft・DeckCraft・GridCraft…）を最新で
   ];
+
+  # ── AppImage をそのまま動かす（ArtCraft の各アプリは AppImage で入る）
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
 
   # ── Chrome：既定のブラウザにし、theta-theme が作るテーマ（拡張機能）を読ませる
   # Chrome は /usr/share/google-chrome/extensions の JSON を見て、外部の拡張機能を入れる

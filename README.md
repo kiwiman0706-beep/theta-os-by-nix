@@ -4,6 +4,7 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 
 - 見た目: **Hyprland** + **Quickshell**（バーとデスクトップの部品を QML で自作）+ Rofi + Kitty。**テーマはその場で切り替え**（`Super + T`）、アプリのアイコンは **Gemini で描き直し**（下の「テーマ」）
 - 日本語: `ja_JP.UTF-8`、Noto CJK フォント、**fcitx5 + Mozc**（半角/全角 または Ctrl+Space で切替）
+- Office・クリエイティブ: **ArtCraft** の Craft アプリ（PhotoCraft・WordCraft・DeckCraft・GridCraft・VectorCraft など）。アプリ一覧の「ArtCraft」を開くと、ランチャーが最新版を取ってきて、各アプリを入れたり更新したりできる（AppImage でそのまま動く）
 - ブラウザ: **Google Chrome**（ARM の UTM では Chromium）。今のテーマに合わせた Chrome のテーマを `theta-theme` が自動で作って入れる
 - Android: **Waydroid**（APK はダブルクリックか `theta-android apk`）
 - ゲーム: **Steam + Proton**（GE 版も）
@@ -62,6 +63,8 @@ VM の画面に `nixos@nixos:~$` と出たら、画面をクリックして 2 �
 sudo loadkeys jp106
 curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/scripts/install.sh | sudo sh
 ```
+
+（前に作りかけた VM が残っているときは、作り直すか聞かれます。`y` で消して作り直します）
 
 あとは自動です：空のディスクを探してパーティションを作り、この VM 用のハードウェア設定を作って `theta-vmware` をインストールし、設定一式を `~/theta-os-by-nix` に置いて電源を切ります。PowerShell が ISO を外して起動し直します。
 
@@ -244,6 +247,12 @@ theta-android show           # Android の画面を全部出す
 ```
 
 - x86 の PC では ARM 用のアプリがそのままでは動かないことがあります。アプリ一覧の「Waydroid Helper」の拡張機能から **libndk**（AMD の CPU）か **libhoudini**（Intel の CPU）を入れてください。Google Play が要るなら同じ所から GApps も入れられます
+
+### ArtCraft（Office・クリエイティブ）
+
+- アプリ一覧の **ArtCraft**（または `artcraft`）で ArtCraft Launcher が開きます。起動のたびに GitHub の最新版を確かめ、新しければ落として SHA-256 を確かめてから入れ替えます（`~/.local/share/artcraft/`）
+- ランチャーから PhotoCraft・WordCraft などを入れると AppImage で入り、NixOS の AppImage 対応（`programs.appimage.binfmt`）でそのまま動きます
+- まだ **early alpha**（初期の試作段階）です。仕事で確実に使う文書には、しばらく別のアプリも併用するのが安全です
 
 ### Steam と Proton
 

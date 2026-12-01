@@ -23,6 +23,7 @@
         theta-fonts = final.callPackage ./pkgs/theta-fonts.nix { };
         theta-theme = final.callPackage ./pkgs/theta-theme { };
         theta-android = final.callPackage ./pkgs/theta-android { };
+        artcraft = final.callPackage ./pkgs/artcraft { };
       };
 
       mkHost = { name, system }:
