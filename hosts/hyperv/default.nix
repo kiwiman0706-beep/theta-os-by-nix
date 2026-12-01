@@ -25,13 +25,11 @@
     # Theta の予備セッション（Hyprland の代わり）
     set $mod Mod4
     input type:keyboard xkb_layout jp
-    default_border pixel 2
-    gaps inner 8
-    gaps outer 12
     bindsym $mod+Return exec kitty || foot
     bindsym $mod+d exec rofi -show drun
     bindsym $mod+t exec theta-theme menu
     bindsym $mod+q kill
+    include ~/.local/state/theta/current/sway.conf
     exec theta-theme boot
     exec fcitx5 -d -r
   '';

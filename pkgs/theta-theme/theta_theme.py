@@ -788,6 +788,395 @@ def make_preview(t: dict, wallpaper: Image.Image) -> Image.Image:
     return img
 
 
+# ---------------------------------------------------------------- アプリの色（VS Code・fcitx5・端末の道具・mpv など）
+
+
+def ansi(t: dict, i: int) -> str:
+    a = t["terminal"].get("ansi") or []
+    return a[i] if i < len(a) else t["colors"]["fg"]
+
+
+def render_vscode_colors(t: dict) -> dict:
+    """VS Code の workbench.colorCustomizations と editor.tokenColorCustomizations。"""
+    c = t["colors"]
+    gold, bg, panel, raised, fg, muted, faint, line = (c["accent"], c["bg"], c["panel"], c["raised"],
+                                                       c["fg"], c["muted"], c["faint"], c["line"])
+    on = c["onAccent"]
+    wb = {
+        "editor.background": bg, "editor.foreground": fg,
+        "editorLineNumber.foreground": faint, "editorLineNumber.activeForeground": gold,
+        "editorCursor.foreground": gold, "editor.selectionBackground": mix(bg, gold, 0.28),
+        "editor.lineHighlightBackground": mix(bg, fg, 0.05), "editorIndentGuide.background1": mix(bg, fg, 0.08),
+        "editorWhitespace.foreground": mix(bg, fg, 0.15), "editorBracketMatch.border": gold,
+        "editorGroupHeader.tabsBackground": panel, "editorGroup.border": line,
+        "tab.activeBackground": bg, "tab.activeForeground": fg, "tab.activeBorderTop": gold,
+        "tab.inactiveBackground": panel, "tab.inactiveForeground": muted, "tab.border": panel,
+        "sideBar.background": panel, "sideBar.foreground": fg, "sideBarTitle.foreground": gold,
+        "sideBarSectionHeader.background": raised, "sideBarSectionHeader.foreground": gold,
+        "activityBar.background": mix(bg, "#000000", 0.2), "activityBar.foreground": gold,
+        "activityBar.inactiveForeground": faint, "activityBarBadge.background": gold, "activityBarBadge.foreground": on,
+        "activityBar.activeBorder": gold,
+        "titleBar.activeBackground": mix(bg, "#000000", 0.2), "titleBar.activeForeground": gold,
+        "titleBar.inactiveBackground": mix(bg, "#000000", 0.3), "titleBar.inactiveForeground": faint,
+        "statusBar.background": raised, "statusBar.foreground": fg, "statusBar.border": line,
+        "statusBarItem.remoteBackground": gold, "statusBarItem.remoteForeground": on,
+        "panel.background": panel, "panel.border": line, "panelTitle.activeForeground": gold, "panelTitle.activeBorder": gold,
+        "terminal.background": t["terminal"]["background"], "terminal.foreground": t["terminal"]["foreground"],
+        "terminalCursor.foreground": t["terminal"]["cursor"],
+        "input.background": bg, "input.border": line, "input.foreground": fg, "focusBorder": gold,
+        "button.background": gold, "button.foreground": on, "button.hoverBackground": mix(gold, "#FFFFFF", 0.15),
+        "badge.background": gold, "badge.foreground": on,
+        "list.activeSelectionBackground": raised, "list.activeSelectionForeground": gold,
+        "list.hoverBackground": mix(panel, fg, 0.06), "list.inactiveSelectionBackground": mix(panel, fg, 0.08),
+        "list.highlightForeground": gold,
+        "dropdown.background": panel, "dropdown.border": line, "menu.background": panel, "menu.foreground": fg,
+        "menu.selectionBackground": raised, "menu.selectionForeground": gold,
+        "quickInput.background": panel, "widget.shadow": "#00000080", "editorWidget.background": panel,
+        "scrollbarSlider.background": mix(bg, fg, 0.12) + "80", "progressBar.background": gold,
+        "textLink.foreground": gold, "textLink.activeForeground": c["highlight"],
+        "gitDecoration.modifiedResourceForeground": c["accent2"], "gitDecoration.untrackedResourceForeground": ansi(t, 2),
+        "gitDecoration.deletedResourceForeground": c["launch"],
+    }
+    tokens = {"textMateRules": [
+        {"scope": ["comment", "punctuation.definition.comment"], "settings": {"foreground": faint, "fontStyle": "italic"}},
+        {"scope": ["keyword", "storage", "storage.type"], "settings": {"foreground": gold}},
+        {"scope": ["string", "string.quoted"], "settings": {"foreground": ansi(t, 2)}},
+        {"scope": ["constant.numeric", "constant.language", "constant.character"], "settings": {"foreground": ansi(t, 3)}},
+        {"scope": ["entity.name.function", "support.function"], "settings": {"foreground": c["accent2"]}},
+        {"scope": ["entity.name.type", "entity.name.class", "support.type", "support.class"], "settings": {"foreground": ansi(t, 6)}},
+        {"scope": ["variable", "variable.other"], "settings": {"foreground": fg}},
+        {"scope": ["variable.parameter"], "settings": {"foreground": muted}},
+        {"scope": ["entity.name.tag"], "settings": {"foreground": gold}},
+        {"scope": ["entity.other.attribute-name"], "settings": {"foreground": c["accent2"]}},
+        {"scope": ["invalid"], "settings": {"foreground": c["launch"]}},
+    ]}
+    return {"workbench.colorCustomizations": wb, "editor.tokenColorCustomizations": tokens,
+            "editor.fontFamily": f"'{t['fonts']['terminal']}', 'Noto Sans Mono CJK JP', monospace",
+            "workbench.colorTheme": "Default Dark Modern" if t["mode"] == "dark" else "Default Light Modern"}
+
+
+def strip_jsonc(text: str) -> str:
+    """VS Code の settings.json（JSONC）のコメントと末尾のカンマを外す。文字列の中は触らない。"""
+    out, i, n, in_str = [], 0, len(text), False
+    while i < n:
+        ch = text[i]
+        if in_str:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1]); i += 2; continue
+            if ch == '"':
+                in_str = False
+            i += 1
+        elif ch == '"':
+            in_str = True; out.append(ch); i += 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i); i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2); i = n if j < 0 else j + 2
+        else:
+            out.append(ch); i += 1
+    s = "".join(out)
+    import re
+    return re.sub(r",(\s*[}\]])", r"\1", s)
+
+
+def apply_vscode(t: dict) -> None:
+    """VS Code（と Code - OSS／VSCodium）の settings.json に色を書き込む。ほかの設定は残す。開いていても即反映。"""
+    for d in ("Code", "Code - OSS", "VSCodium"):
+        p = HOME / ".config" / d / "User" / "settings.json"
+        if d != "Code" and not p.parent.exists():
+            continue
+        try:
+            cur = json.loads(strip_jsonc(p.read_text())) if p.exists() and p.read_text().strip() else {}
+        except (OSError, json.JSONDecodeError):
+            print(f"{p} を読めないので VS Code の色は変えません", file=sys.stderr)
+            continue
+        cur.update(render_vscode_colors(t))
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".theta.tmp")
+        tmp.write_text(json.dumps(cur, ensure_ascii=False, indent=2))
+        tmp.replace(p)
+
+
+def render_fcitx5(t: dict) -> str:
+    """日本語入力（fcitx5）の候補ウィンドウ。画像を使わず色だけで描く。"""
+    c = t["colors"]
+    gazee = t["style"] == "gazee"
+    border = c["line"] if gazee else c["accent"]
+    hi_bg = c["accent2"] if gazee else c["accent"]
+    hi_fg = "#FFFFFF" if gazee else c["onAccent"]
+    return f"""[Metadata]
+Name=Theta
+Version=1
+Author=theta-theme
+Description=Theta OS {t['label']}
+ScaleWithDPI=True
+
+[InputPanel]
+NormalColor={c['fg']}
+HighlightCandidateColor={hi_fg}
+HighlightColor={hi_fg}
+HighlightBackgroundColor={hi_bg}
+Spacing=4
+
+[InputPanel/TextMargin]
+Left=8
+Right=8
+Top=6
+Bottom=6
+
+[InputPanel/Background]
+Color={c['panel']}
+BorderColor={border}
+BorderWidth={3 if gazee else 2}
+
+[InputPanel/Background/Margin]
+Left=3
+Right=3
+Top=3
+Bottom=3
+
+[InputPanel/Highlight]
+Color={hi_bg}
+
+[InputPanel/Highlight/Margin]
+Left=8
+Right=8
+Top=5
+Bottom=5
+
+[Menu]
+NormalColor={c['fg']}
+HighlightCandidateColor={hi_fg}
+Spacing=3
+
+[Menu/Background]
+Color={c['panel']}
+BorderColor={border}
+BorderWidth=2
+
+[Menu/Background/Margin]
+Left=2
+Right=2
+Top=2
+Bottom=2
+
+[Menu/Highlight]
+Color={hi_bg}
+
+[Menu/Separator]
+Color={c['line']}
+
+[Menu/TextMargin]
+Left=8
+Right=8
+Top=5
+Bottom=5
+"""
+
+
+def render_starship(t: dict) -> str:
+    """プロンプト（starship）。色はテーマから。"""
+    c = t["colors"]
+    gold, fg, muted = c["accent"], c["fg"], c["muted"]
+    return f"""# theta-theme: {t['name']}
+add_newline = false
+format = "$username$hostname$directory$git_branch$git_status$nix_shell$cmd_duration$line_break$character"
+
+[character]
+success_symbol = "[θ](bold {gold})"
+error_symbol = "[θ](bold {c['launch']})"
+
+[directory]
+style = "bold {c['accent2']}"
+truncation_length = 4
+
+[git_branch]
+symbol = " "
+style = "{gold}"
+
+[git_status]
+style = "{c['launch']}"
+
+[nix_shell]
+symbol = " "
+style = "{muted}"
+format = "[$symbol$state]($style) "
+
+[cmd_duration]
+style = "{muted}"
+format = "[$duration]($style) "
+
+[username]
+style_user = "{fg}"
+format = "[$user]($style)"
+
+[hostname]
+style = "{gold}"
+format = "[@$hostname]($style) "
+"""
+
+
+def render_fzf(t: dict) -> str:
+    c = t["colors"]
+    return (f"--color=bg+:{c['raised']},bg:-1,fg:{c['fg']},fg+:{c['highlight']},hl:{c['accent']},hl+:{c['accent']}"
+            f",info:{c['muted']},prompt:{c['accent']},pointer:{c['accent']},marker:{c['accent2']},spinner:{c['accent']}"
+            f",header:{c['accent2']},border:{c['line']},gutter:-1\n--border=rounded --prompt='θ ' --pointer='▶'\n")
+
+
+def render_btop(t: dict) -> str:
+    c = t["colors"]
+    return f"""# theta-theme: {t['name']}
+theme[main_bg]="{c['bg']}"
+theme[main_fg]="{c['fg']}"
+theme[title]="{c['accent']}"
+theme[hi_fg]="{c['accent']}"
+theme[selected_bg]="{c['raised']}"
+theme[selected_fg]="{c['highlight']}"
+theme[inactive_fg]="{c['faint']}"
+theme[graph_text]="{c['muted']}"
+theme[meter_bg]="{c['raised']}"
+theme[proc_misc]="{c['accent2']}"
+theme[cpu_box]="{c['accent']}"
+theme[mem_box]="{c['accent']}"
+theme[net_box]="{c['accent']}"
+theme[proc_box]="{c['accent']}"
+theme[div_line]="{c['line']}"
+theme[temp_start]="{c['accent2']}"
+theme[temp_mid]="{c['accent']}"
+theme[temp_end]="{c['launch']}"
+theme[cpu_start]="{c['accent2']}"
+theme[cpu_mid]="{c['accent']}"
+theme[cpu_end]="{c['launch']}"
+theme[free_start]="{c['accent2']}"
+theme[free_mid]="{c['accent']}"
+theme[free_end]="{c['highlight']}"
+theme[cached_start]="{c['accent2']}"
+theme[cached_mid]="{c['accent']}"
+theme[cached_end]="{c['highlight']}"
+theme[available_start]="{c['accent2']}"
+theme[available_mid]="{c['accent']}"
+theme[available_end]="{c['highlight']}"
+theme[used_start]="{c['accent2']}"
+theme[used_mid]="{c['accent']}"
+theme[used_end]="{c['launch']}"
+theme[download_start]="{c['accent2']}"
+theme[download_mid]="{c['accent']}"
+theme[download_end]="{c['highlight']}"
+theme[upload_start]="{c['accent2']}"
+theme[upload_mid]="{c['accent']}"
+theme[upload_end]="{c['highlight']}"
+theme[process_start]="{c['accent2']}"
+theme[process_mid]="{c['accent']}"
+theme[process_end]="{c['launch']}"
+"""
+
+
+def render_vim(t: dict) -> str:
+    """vim の配色（GUI 色で。termguicolors を有効にして使う）。"""
+    c = t["colors"]
+    bg = t["terminal"]["background"]
+    groups = {
+        "Normal": (c["fg"], bg, ""), "LineNr": (c["faint"], bg, ""), "CursorLineNr": (c["accent"], bg, "bold"),
+        "CursorLine": ("NONE", mix(bg, c["fg"], 0.05), "NONE"), "Visual": ("NONE", mix(bg, c["accent"], 0.28), ""),
+        "Comment": (c["faint"], "NONE", "italic"), "Statement": (c["accent"], "NONE", ""), "Keyword": (c["accent"], "NONE", ""),
+        "String": (ansi(t, 2), "NONE", ""), "Constant": (ansi(t, 3), "NONE", ""), "Number": (ansi(t, 3), "NONE", ""),
+        "Function": (c["accent2"], "NONE", ""), "Identifier": (c["fg"], "NONE", ""), "Type": (ansi(t, 6), "NONE", ""),
+        "PreProc": (c["accent2"], "NONE", ""), "Special": (c["accent"], "NONE", ""), "Error": (c["launch"], "NONE", "bold"),
+        "Todo": (c["onAccent"], c["accent"], "bold"), "Search": (c["onAccent"], c["accent"], ""),
+        "IncSearch": (c["onAccent"], c["highlight"], ""), "MatchParen": (c["accent"], "NONE", "bold,underline"),
+        "StatusLine": (c["onAccent"], c["accent"], "bold"), "StatusLineNC": (c["muted"], c["raised"], "NONE"),
+        "VertSplit": (c["line"], bg, "NONE"), "Pmenu": (c["fg"], c["panel"], ""), "PmenuSel": (c["onAccent"], c["accent"], ""),
+        "TabLine": (c["muted"], c["panel"], "NONE"), "TabLineSel": (c["onAccent"], c["accent"], "bold"),
+        "TabLineFill": ("NONE", c["panel"], "NONE"), "NonText": (mix(bg, c["fg"], 0.2), "NONE", ""),
+        "SignColumn": ("NONE", bg, ""), "Directory": (c["accent2"], "NONE", ""), "Title": (c["accent"], "NONE", "bold"),
+        "DiffAdd": ("NONE", mix(bg, ansi(t, 2), 0.25), ""), "DiffDelete": ("NONE", mix(bg, c["launch"], 0.25), ""),
+        "DiffChange": ("NONE", mix(bg, c["accent2"], 0.2), ""),
+    }
+    out = [f'" theta-theme: {t["name"]}', "hi clear", "if exists('syntax_on') | syntax reset | endif",
+           "set termguicolors", f"set background={'dark' if t['mode'] == 'dark' else 'light'}", "let g:colors_name = 'theta'"]
+    for g, (fgc, bgc, attr) in groups.items():
+        line = f"hi {g} guifg={fgc} guibg={bgc}"
+        if attr:
+            line += f" gui={attr} cterm={attr}"
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def render_mpv(t: dict) -> str:
+    c = t["colors"]
+    return (f"# theta-theme: {t['name']}\nosd-font='{t['fonts']['display']}'\nosd-font-size=40\n"
+            f"osd-color='{c['fg']}'\nosd-border-color='{c['bg']}'\nosd-border-size=2\nosd-bar-align-y=0.9\n"
+            f"osd-back-color='#00000000'\nbackground-color='{c['bg']}'\n")
+
+
+def render_imv(t: dict) -> str:
+    c = t["colors"]
+    return (f"# theta-theme: {t['name']}\n[options]\nbackground={hx(c['bg'])}\noverlay_font={t['fonts']['mono']}:12\n"
+            f"overlay_text_color={hx(c['fg'])}\noverlay_background_color={hx(c['panel'])}\noverlay_background_alpha=cc\n")
+
+
+def render_foot(t: dict) -> str:
+    term = t["terminal"]
+    names = [f"regular{i}" for i in range(8)] + [f"bright{i}" for i in range(8)]
+    lines = [f"# theta-theme: {t['name']}", "[main]", f"font={t['fonts']['terminal']}:size=12", "pad=12x12",
+             "[colors-dark]", f"background={hx(term['background'])}", f"foreground={hx(term['foreground'])}",
+             f"selection-background={hx(term['selection_background'])}", f"selection-foreground={hx(term['selection_foreground'])}",
+             f"cursor={hx(term['background'])} {hx(term['cursor'])}"]
+    lines += [f"{n}={hx(v)}" for n, v in zip(names, term.get("ansi", []))]
+    return "\n".join(lines) + "\n"
+
+
+def render_sway(t: dict) -> str:
+    """予備の Sway セッション（Hyper-V など）の窓の色と壁紙。"""
+    c = t["colors"]
+    act = c["line"] if t["style"] == "gazee" else c["accent"]
+    return (f"# theta-theme: {t['name']}\n"
+            f"client.focused {act} {c['raised']} {c['fg']} {c['accent2']} {act}\n"
+            f"client.focused_inactive {c['line']} {c['panel']} {c['muted']} {c['line']} {c['line']}\n"
+            f"client.unfocused {c['line']} {c['panel']} {c['faint']} {c['line']} {c['line']}\n"
+            f"client.urgent {c['launch']} {c['launch']} {c['fg']} {c['launch']} {c['launch']}\n"
+            f"default_border pixel {max(1, t['shape']['border'])}\n"
+            f"gaps inner {t['shape']['gaps_in'] * 2}\ngaps outer {t['shape']['gaps_out']}\n")
+
+
+def accent_name(t: dict) -> str:
+    """GNOME の「アクセントカラー」（名前で選ぶ）に一番近いもの。libadwaita のアプリが使う。"""
+    table = {"blue": "#3584E4", "teal": "#2190A4", "green": "#3A944A", "yellow": "#C88800", "orange": "#ED5B00",
+             "red": "#E62D42", "pink": "#D56199", "purple": "#9141AC", "slate": "#6F8396"}
+    a = rgb(t["colors"]["accent"])
+    return min(table, key=lambda k: sum((x - y) ** 2 for x, y in zip(a, rgb(table[k]))))
+
+
+def write_app_themes(t: dict, out: Path) -> None:
+    """各アプリ用の書き出し（current の中に置き、アプリの設定から読む）。"""
+    (out / "fcitx5-theme.conf").write_text(render_fcitx5(t))
+    (out / "starship.toml").write_text(render_starship(t))
+    (out / "fzf.opts").write_text(render_fzf(t))
+    (out / "btop.theme").write_text(render_btop(t))
+    (out / "vim.vim").write_text(render_vim(t))
+    (out / "mpv.conf").write_text(render_mpv(t))
+    (out / "imv.conf").write_text(render_imv(t))
+    (out / "foot.ini").write_text(render_foot(t))
+    (out / "sway.conf").write_text(render_sway(t))
+
+
+def apply_app_themes(t: dict, out: Path) -> None:
+    """書き出しをアプリに渡し、読み直せるものは読み直させる。"""
+    # fcitx5 はテーマのフォルダから読むので、そこへ置いてから読み直させる
+    fdir = DATA / "fcitx5" / "themes" / "theta"
+    fdir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(out / "fcitx5-theme.conf", fdir / "theme.conf")
+    run("fcitx5-remote", "-r")
+    # btop はテーマを名前で探す（~/.config/btop/themes/<名前>.theme）
+    bdir = HOME / ".config" / "btop" / "themes"
+    bdir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(out / "btop.theme", bdir / "theta.theme")
+    apply_vscode(t)
+    run("gsettings", "set", "org.gnome.desktop.interface", "accent-color", accent_name(t))
+    run("swaymsg", "reload")
+
+
 # ---------------------------------------------------------------- Chrome のテーマ（拡張機能）
 
 
@@ -1010,6 +1399,7 @@ def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     (out / "mako.conf").write_text(render_mako(t))
     (out / "gtk.css").write_text(render_gtk_css(t))
     (out / "hyprlock.conf").write_text(render_hyprlock(t, out / "wallpaper.png"))
+    write_app_themes(t, out)
     (out / "theme.json").write_text(json.dumps(t, ensure_ascii=False, indent=2))
     if t.get("core"):
         make_map(t, width=size[0]).save(out / "map.png")
@@ -1098,6 +1488,7 @@ def apply(name: str, reload: bool = True, transition: bool = True) -> None:
     (STATE / "theme").write_text(name)
     write_shell_state(t, out)
     write_chrome_theme(t, out)
+    apply_app_themes(t, out)
     if not reload:
         return
     # 動いているものに読み直させる

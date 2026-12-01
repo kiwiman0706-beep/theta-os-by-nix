@@ -12,6 +12,8 @@
         "--time --remember --remember-session --asterisks"
         "--sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
         "--greeting 'Theta OS'"
+        # 16 色で、金（yellow）と紺（blue）寄りに
+        "--theme 'border=yellow;title=yellow;greet=white;time=yellow;prompt=yellow;input=white;action=blue;button=yellow;container=black'"
       ];
     };
   };

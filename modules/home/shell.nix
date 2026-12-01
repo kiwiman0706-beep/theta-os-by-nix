@@ -1,4 +1,7 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
+let
+  cur = "${config.xdg.stateHome}/theta/current";
+in
 {
   programs.zsh = {
     enable = true;
@@ -13,13 +16,12 @@
     };
   };
 
+  # プロンプト・fzf の色は theta-theme が今のテーマで書き出したものを読む
   programs.starship = {
     enable = true;
-    settings = {
-      add_newline = false;
-      character = { success_symbol = "[θ](bold cyan)"; error_symbol = "[θ](bold red)"; };
-    };
+    configPath = "${cur}/starship.toml";
   };
+  home.sessionVariables.FZF_DEFAULT_OPTS_FILE = "${cur}/fzf.opts";
 
   programs.git = {
     enable = true;
@@ -27,8 +29,26 @@
   };
 
   programs.eza.enable = true;
-  programs.bat.enable = true;
+  programs.bat = {
+    enable = true;
+    config.theme = "ansi"; # ターミナル（＝テーマ）の 16 色に従う
+  };
   programs.fzf.enable = true;
   programs.zoxide.enable = true;
-  programs.btop.enable = true;
+  programs.btop = {
+    enable = true;
+    settings.color_theme = "theta"; # theta-theme が ~/.config/btop/themes/theta.theme に書く
+  };
+
+  # vim：テーマの配色を読む
+  home.file.".vimrc".text = ''
+    syntax on
+    set number
+    set cursorline
+    set laststatus=2
+    set encoding=utf-8
+    if filereadable(expand("${cur}/vim.vim"))
+      execute "source " . fnameescape(expand("${cur}/vim.vim"))
+    endif
+  '';
 }
