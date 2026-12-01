@@ -1468,8 +1468,23 @@ def shell_reload() -> bool:
 
 
 def start_shell() -> None:
-    if not shell_reload():
-        spawn("qs", "-p", SHELL_DIR)
+    """バー（Quickshell）を起動する。数秒たっても応答しなければ、ソフトウェア描画で起動し直す
+    （VM などで 3D の描画がうまく使えないとき用）。"""
+    if shell_reload():
+        return
+    spawn("qs", "-p", SHELL_DIR)
+    for _ in range(16):
+        time.sleep(0.5)
+        if shell_reload():
+            return
+    run("pkill", "-f", f"qs -p {SHELL_DIR}")
+    env = dict(os.environ, QT_QUICK_BACKEND="software", QSG_RHI_BACKEND="software", LIBGL_ALWAYS_SOFTWARE="1")
+    try:
+        subprocess.Popen(["qs", "-p", SHELL_DIR], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except OSError:
+        return
+    run("notify-send", "-a", "Theta", "バー", "3D の描画が使えないため、ソフトウェア描画でバーを起動しました")
 
 
 def apply(name: str, reload: bool = True, transition: bool = True) -> None:

@@ -14,7 +14,8 @@ in
 
     settings = {
       "$mod" = "SUPER";
-      "$term" = "kitty";
+      # kitty が起動できない（3D の描画が使えない VM など）ときは、3D を使わない foot を開く
+      "$term" = "kitty || foot";
       "$menu" = "rofi -show drun";
       "$files" = "nautilus";
 

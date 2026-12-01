@@ -48,5 +48,5 @@ in
     platformTheme.name = "gtk3";
   };
 
-  home.packages = with pkgs; [ mako libnotify ];
+  home.packages = with pkgs; [ mako libnotify foot ];
 }
