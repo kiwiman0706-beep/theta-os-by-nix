@@ -124,6 +124,8 @@ git add -A && git commit -m "vbox: 実機の hardware-configuration を反映" &
 
 ## テーマ
 
+![SECURED](docs/secured.png)
+
 ![DARK・LIGHT・GAZEE](docs/shell.png)
 
 Theta Home Hatch のテーマを移植しています。**ビルドも再起動も要らず**、その場で全体が切り替わります。
@@ -132,6 +134,7 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 |---|---|---|
 | **DARK** | 計器盤（HUD）。黒地にオレンジ 1 色、細い線、四角い角。上に細いバー（すべる下線のワークスペース、秒の線、CPU・MEM・VOL の計器）、デスクトップに大きな時刻と 60 の目盛り | 計器盤のステンシル（3 色の型をテーマの色で塗る） |
 | **LIGHT** | 明るい計器盤。紙のような地に墨色、濃いオレンジ | DARK と同じ型を使い回す（API を呼ばない） |
+| **SECURED** | 紺のベルベットに金の縁取り。SF だけどお堅い、機関の端末。上に金縁の銘板と台形の見出しのバー、左下に実データの「SYSTEM STATUS」、壁紙は金の紋章（ビルド時に生成）、窓は金のグラデーションの枠と青い光の影 | 紺地に金の浮き彫り |
 | **GAZEE** | 90 年代のデスクトップ。青い机に灰色の立体的な窓、黄色い札、硬い影、はずむ動き。下に立体ボタンのタスクバー（今の窓は Gemini のアイコン付き）、右上に「Clock」の窓（針の時計） | フルカラーの立体アイコン |
 
 ### 切り替える
@@ -159,11 +162,13 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 `~/.config/theta/themes/<名前>.json` に置くだけで一覧に出ます（ビルド不要）。`themes/dark.json` を写して色を変えるのが早いです。みんなに配るなら、このリポジトリの `themes/` に足して push してください。
 
 主な項目:
-- `style`: `hud`（計器盤の作り）か `gazee`（立体の窓の作り）。バーとデスクトップの部品はこの作りで決まる
+- `style`: `hud`（計器盤）・`gazee`（立体の窓）・`agency`（金縁の銘板。SECURED）。バーとデスクトップの部品はこの作りで決まる
+- `frame`: 窓の枠の色（`active` に色を並べるとグラデーション、`angle`、`inactive`、影を `glow` にしたときの光の色 `glow`）
+- `bar.title`: `agency` の中央の見出し
 - `colors`: 地・台・文字・線・アクセントなど
 - `shape`: 角の丸み・枠の太さ・すき間
-- `effects`: 影（`none`・`soft`・`hard`）、ぼかし、動き（`snappy`・`smooth`・`bouncy`）
-- `wallpaper.kind`: `hud`・`desk`・`gradient`・`image`（`path` に画像）
+- `effects`: 影（`none`・`soft`・`hard`・`glow`）、ぼかし、動き（`snappy`・`smooth`・`bouncy`）
+- `wallpaper.kind`: `hud`・`desk`・`seal`（紋章。`ring` に帯の文字）・`gradient`・`image`（`path` に画像）
 - `icons`: `mode` が `tone3`（3 色の型＋`family`: hud・pixel・round・line）か `full`（`prompt` に画風を英語で）
 
 ## キー操作（Super = Windows キー / Mac の Command）
@@ -188,7 +193,7 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 ## 見た目をいじるには
 
 - 色・角・影・動き・壁紙は、上の「テーマを増やす」のとおり JSON で
-- バーやデスクトップの部品は `shell/` の QML。`HudBar.qml`・`HudDesk.qml`（計器盤）、`GazeeBar.qml`・`GazeeDesk.qml`（GAZEE）。新しい作りを足すときは同じように 2 つ作り、`shell.qml` で `style` に結びつける
+- バーやデスクトップの部品は `shell/` の QML。`HudBar.qml`・`HudDesk.qml`（計器盤）、`GazeeBar.qml`・`GazeeDesk.qml`（GAZEE）、`AgencyBar.qml`・`AgencyDesk.qml`（SECURED、角を切った板は `Chamfer.qml`）。新しい作りを足すときは同じように 2 つ作り、`shell.qml` で `style` に結びつける
 - 色などは `Theme.qml` が `~/.local/state/theta/shell.json` から読みます。試すときは `qs -p shell` で手元のフォルダから起動できます
 - ランチャー・ターミナル・通知などの書き出しは `pkgs/theta-theme/theta_theme.py` の `render_*`
 - VM ではぼかし (blur) を自動でオフにしています（`theta.isVM`）

@@ -193,6 +193,13 @@ def render_hyprland(t: dict) -> str:
     else:
         active = hypr(c["accent"])
         inactive = hypr(c["line"])
+    fr = t.get("frame") or {}
+    if fr.get("active"):
+        # テーマで枠の色を決める（複数色ならグラデーション）
+        cols = fr["active"] if isinstance(fr["active"], list) else [fr["active"]]
+        active = " ".join(hypr(x) for x in cols) + (f" {fr.get('angle', 45)}deg" if len(cols) > 1 else "")
+    if fr.get("inactive"):
+        inactive = hypr(fr["inactive"])
     shadow = e["shadow"]
     blur = e["blur"] and not IS_VM
     lines = [
@@ -222,6 +229,16 @@ def render_hyprland(t: dict) -> str:
             "        sharp = true",
             "        offset = 6 6",
             f"        color = {hypr('#000000', '59')}",
+        ]
+    elif shadow == "glow":
+        # 窓の後ろに色の光（SECURED の青い光）
+        lines += [
+            "        range = 28",
+            "        render_power = 2",
+            "        sharp = false",
+            "        offset = 0 0",
+            f"        color = {hypr(fr.get('glow', c['accent2']), '77')}",
+            f"        color_inactive = {hypr('#000000', '66')}",
         ]
     else:
         lines += [
@@ -274,7 +291,7 @@ def render_kitty(t: dict) -> str:
 
 def render_rofi(t: dict) -> str:
     c, f = t["colors"], t["fonts"]
-    label = "アプリ" if t["style"] == "gazee" else "RUN"
+    label = {"gazee": "アプリ", "agency": "SECURE LAUNCH"}.get(t["style"], "RUN")
     head = (f'/* theta-theme: {t["name"]} */\n'
             f'configuration {{ icon-theme: "{icon_theme_name(t)}"; show-icons: true; }}\n'
             f'textbox-label {{ str: "{label}"; expand: false; }}\n')
@@ -291,6 +308,19 @@ element-icon {{ size: 56px; horizontal-align: 0.5; }}
 element-text {{ horizontal-align: 0.5; vertical-align: 0.5; }}
 element selected {{ background-color: {c['accent2']}; }}
 element selected element-text {{ text-color: #FFFFFF; }}
+"""
+    if t["style"] == "agency":
+        return head + f"""* {{ font: "{f['ui']} 12"; background-color: transparent; text-color: {c['fg']}; }}
+window {{ width: 680px; background-color: {c['bg']}EE; border: 2px; border-color: {c['accent']}; border-radius: 3px; padding: 4px; }}
+mainbox {{ children: [ inputbar, listview ]; spacing: 0; border: 1px; border-color: {c['line']}; }}
+inputbar {{ children: [ textbox-label, entry ]; padding: 12px 16px; spacing: 16px; background-color: {c['panel']}; border: 0 0 1px 0; border-color: {c['accent']}; }}
+textbox-label {{ text-color: {c['accent']}; font: "{f['display']} 17"; vertical-align: 0.5; }}
+entry {{ placeholder: "アプリ・ファイルを検索"; placeholder-color: {c['faint']}; vertical-align: 0.5; }}
+listview {{ lines: 8; padding: 6px 0; fixed-height: false; }}
+element {{ padding: 7px 16px; spacing: 14px; border: 0 0 0 3px; border-color: transparent; }}
+element-icon {{ size: 36px; }}
+element selected {{ background-color: {c['raised']}; border-color: {c['accent']}; }}
+element selected element-text {{ text-color: {c['highlight']}; }}
 """
     return head + f"""* {{ font: "{f['mono']} 13"; background-color: transparent; text-color: {c['fg']}; }}
 window {{ width: 620px; background-color: {c['bg']}; border: 1px; border-color: {c['accent']}; border-radius: 0; padding: 0; }}
@@ -375,7 +405,7 @@ shape {{
     valign = center
 }}
 label {{
-    text = {'ログイン' if gazee else 'THETA // LOCKED'}
+    text = {'ログイン' if gazee else 'AUTHORIZATION REQUIRED' if t['style'] == 'agency' else 'THETA // LOCKED'}
     color = {hypr(c['onAccent'] if gazee else c['accent'])}
     font_family = {f['display']}
     font_size = 14
@@ -437,6 +467,143 @@ def screen_size() -> tuple[int, int]:
         return 2560, 1440
 
 
+def gradient_lut(stops: list[str]) -> list[int]:
+    """色の段（上から下）を 256 段の表にする。Image.point でグレーを色に置き換える。"""
+    cols = [rgb(x) for x in stops]
+    lut = [[], [], []]
+    for i in range(256):
+        k = i / 255 * (len(cols) - 1)
+        j = min(int(k), len(cols) - 2)
+        f = k - j
+        for ch in range(3):
+            lut[ch].append(round(cols[j][ch] + (cols[j + 1][ch] - cols[j][ch]) * f))
+    return lut[0] + lut[1] + lut[2]
+
+
+def gold_layer(size: tuple[int, int], top: int, height: int) -> Image.Image:
+    """上が明るく下が濃い金。top〜top+height に一回りの明暗がのる。"""
+    w, h = size
+    g = Image.linear_gradient("L").resize((1, max(height, 2)))
+    full = Image.new("L", (1, h), 0)
+    full.paste(g, (0, max(0, top)))
+    lut = gradient_lut(["#FFF4C4", "#E9C979", "#B8923A", "#7A5A20", "#C9A24A", "#F2D98E"])
+    return Image.merge("RGB", [full.point(lut[i * 256:(i + 1) * 256]) for i in range(3)]).resize(size)
+
+
+def paste_gold(img: Image.Image, mask: Image.Image, box_top: int, box_h: int, shadow: int) -> None:
+    """mask の形を金で塗る（下に影、縁に細い暗線）。"""
+    if shadow:
+        sh = mask.filter(ImageFilter.GaussianBlur(shadow))
+        img.paste((0, 0, 0), (shadow // 2, shadow), sh.point(lambda v: v * 0.75))
+    edge = mask.filter(ImageFilter.MaxFilter(3))
+    img.paste((40, 28, 8), (0, 0), edge)
+    img.paste(gold_layer(img.size, box_top, box_h), (0, 0), mask)
+
+
+def make_seal(t: dict, size: tuple[int, int]) -> Image.Image:
+    """紺のベルベットに金の紋章（SECURED）。"""
+    import math
+    c = t["colors"]
+    w, h = size
+    u = h / 1080
+    # ベルベット：中央が明るい紺、端は深い紺。細かいノイズで起毛、斜めの光沢
+    y0 = int(h * 0.175)
+    rad = Image.radial_gradient("L").resize((w, h + 2 * y0)).crop((0, y0, w, y0 + h))
+    base = Image.merge("RGB", [rad.point(gradient_lut(["#163A7A", "#0C2152", "#071330", "#030A1C"])[i * 256:(i + 1) * 256])
+                               for i in range(3)])
+    noise = Image.effect_noise((w // 2, h // 2), 38).resize((w, h)).filter(ImageFilter.GaussianBlur(0.6))
+    base = Image.blend(base, Image.merge("RGB", [noise.point(lambda v: v * 0.35)] * 3), 0.06)
+    sheen = Image.new("L", size, 0)
+    ImageDraw.Draw(sheen).polygon([(w * 0.05, h), (w * 0.35, 0), (w * 0.55, 0), (w * 0.25, h)], fill=26)
+    base.paste((120, 160, 230), (0, 0), sheen.filter(ImageFilter.GaussianBlur(120 * u)))
+    img = base
+    d = ImageDraw.Draw(img)
+    cx, cy = w / 2, h * 0.52
+    R = h * 0.33
+
+    # 青い光の輪（紋章の周り）
+    glow = Image.new("L", size, 0)
+    gd = ImageDraw.Draw(glow)
+    for k, a in [(1.32, 70), (1.18, 90), (1.08, 120)]:
+        r = R * k
+        gd.ellipse([cx - r, cy - r, cx + r, cy + r], outline=a, width=max(1, int(2 * u)))
+    img.paste(rgb(c["accent2"]), (0, 0), glow.filter(ImageFilter.GaussianBlur(3 * u)))
+    img.paste(rgb("#BFE3FF"), (0, 0), glow.point(lambda v: v // 2))
+    # 輪の上の小さな菱形の目印
+    for ang in range(0, 360, 45):
+        r = R * 1.18
+        x, y = cx + r * math.cos(math.radians(ang)), cy + r * math.sin(math.radians(ang))
+        q = 6 * u
+        d.polygon([(x, y - q), (x + q, y), (x, y + q), (x - q, y)], fill=rgb(c["accent2"]))
+
+    # 外輪のギザギザ（ロゼット）
+    mask = Image.new("L", size, 0)
+    md = ImageDraw.Draw(mask)
+    n = 72
+    pts = []
+    for i in range(n * 2):
+        r = R if i % 2 == 0 else R * 0.955
+        a = math.pi * i / n
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    md.polygon(pts, fill=255)
+    paste_gold(img, mask, int(cy - R), int(2 * R), int(18 * u))
+
+    # 文字の帯（濃紺）と金の細線
+    d = ImageDraw.Draw(img)
+    r1, r2 = R * 0.91, R * 0.70
+    d.ellipse([cx - r1, cy - r1, cx + r1, cy + r1], fill=rgb("#0A1838"))
+    for r in (r1 - 6 * u, r2 + 5 * u):
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=rgb(c["accent"]), width=max(1, int(3 * u)))
+
+    # 帯に沿った文字
+    ring = (t["wallpaper"].get("ring") or "THETA  ·  ").upper()
+    fnt = font("oswald-semibold", int(R * 0.115))
+    tmask = Image.new("L", size, 0)
+    rt = (r1 + r2) / 2
+    total = sum(fnt.getlength(ch) for ch in ring) * 1.08
+    circ = 2 * math.pi * rt
+    reps = max(1, round(circ / total))
+    text = ring * reps
+    scale = circ / (sum(fnt.getlength(ch) for ch in text) * 1.08)
+    ang = -90.0
+    for ch in text:
+        cw = fnt.getlength(ch) * 1.08 * scale
+        mid = ang + math.degrees(cw / 2 / rt)
+        if ch.strip():
+            gl = Image.new("L", (int(R * 0.2), int(R * 0.2)), 0)
+            ImageDraw.Draw(gl).text((gl.width / 2, gl.height / 2), ch, font=fnt, fill=255, anchor="mm")
+            gl = gl.rotate(-(mid + 90), resample=Image.BICUBIC)
+            x = cx + rt * math.cos(math.radians(mid)) - gl.width / 2
+            y = cy + rt * math.sin(math.radians(mid)) - gl.height / 2
+            tmask.paste(gl, (int(x), int(y)), gl)
+        ang += math.degrees(cw / rt)
+    paste_gold(img, tmask, int(cy - R), int(2 * R), 0)
+
+    # 内盤：深い青の円と同心円の光
+    disk = Image.new("L", size, 0)
+    r = r2 - 4 * u
+    ImageDraw.Draw(disk).ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
+    inner = Image.radial_gradient("L").resize((int(2 * r), int(2 * r)))
+    inner = Image.merge("RGB", [inner.point(gradient_lut(["#2C6FC0", "#123A80", "#0A1E4A", "#06122E"])[i * 256:(i + 1) * 256])
+                                for i in range(3)])
+    layer = Image.new("RGB", size)
+    layer.paste(inner, (int(cx - r), int(cy - r)))
+    img.paste(layer, (0, 0), disk)
+    rings = Image.new("L", size, 0)
+    rd = ImageDraw.Draw(rings)
+    for k in range(6, 0, -1):
+        rr = r * k / 6.6
+        rd.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=60 + k * 12, width=max(1, int(1.5 * u)))
+    img.paste(rgb("#7CC2F2"), (0, 0), rings.filter(ImageFilter.GaussianBlur(1.2 * u)))
+
+    # 中央の θ と THETA
+    cm = Image.new("L", size, 0)
+    ImageDraw.Draw(cm).text((cx, cy - r * 0.16), "θ", font=font("theta-bold", int(r * 1.05)), fill=255, anchor="mm")
+    ImageDraw.Draw(cm).text((cx, cy + r * 0.58), "THETA", font=font("oswald-semibold", int(r * 0.30)), fill=255, anchor="mm")
+    paste_gold(img, cm, int(cy - r * 0.8), int(r * 1.7), int(14 * u))
+    return img
+
+
 def make_wallpaper(t: dict, size: tuple[int, int]) -> Image.Image:
     c = t["colors"]
     w, h = size
@@ -471,6 +638,8 @@ def make_wallpaper(t: dict, size: tuple[int, int]) -> Image.Image:
             ww = (40 + (i * 37) % 160) * u
             d.rectangle([w - m - ww, ys + i * 14 * u, w - m, ys + i * 14 * u + 4 * u],
                         fill=rgb(mix(c["bg"], c["accent"], 0.25 if i % 3 else 0.6)))
+    elif kind == "seal":
+        return make_seal(t, size)
     elif kind == "desk":
         # 青い机：ごく薄い市松でブラウン管の気配、中央に大きな θ のロゴ
         dark = rgb(mix(c["bg"], "#000000", 0.035))

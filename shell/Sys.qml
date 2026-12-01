@@ -10,6 +10,10 @@ Singleton {
     readonly property date now: clock.date
     property int cpu: 0
     property int mem: 0
+    property int disk: 0
+    property string uptime: "--"
+    property string host: ""
+    readonly property string user: Quickshell.env("USER") ?? ""
     property var prev: null
 
     SystemClock {
@@ -19,7 +23,7 @@ Singleton {
 
     Process {
         id: proc
-        command: ["cat", "/proc/stat", "/proc/meminfo"]
+        command: ["sh", "-c", "cat /proc/stat /proc/meminfo; echo UPTIME $(cut -d' ' -f1 /proc/uptime); echo HOST $(cat /proc/sys/kernel/hostname); df -P / | tail -1"]
         stdout: StdioCollector {
             onStreamFinished: root.parse(text)
         }
@@ -52,6 +56,18 @@ Singleton {
         };
         const total = get("MemTotal"), avail = get("MemAvailable");
         if (total > 0) mem = Math.round(100 * (total - avail) / total);
+        for (const l of lines) {
+            if (l.startsWith("UPTIME ")) {
+                const sec = Math.floor(Number(l.split(" ")[1]));
+                const dd = Math.floor(sec / 86400), hh = Math.floor(sec % 86400 / 3600), mm = Math.floor(sec % 3600 / 60);
+                uptime = (dd > 0 ? dd + "d " : "") + pad(hh) + ":" + pad(mm);
+            } else if (l.startsWith("HOST ")) {
+                host = l.slice(5).trim();
+            } else if (/\s\/$/.test(l.trim())) {
+                const pct = l.trim().split(/\s+/)[4];
+                if (pct) disk = parseInt(pct);
+            }
+        }
     }
 
     function pad(n) { return (n < 10 ? "0" : "") + n; }
