@@ -20,6 +20,7 @@ ShellRoot {
             LazyLoader { active: Theme.style === "gazee"; GazeeDesk { screen: perScreen.modelData } }
             LazyLoader { active: Theme.style === "agency"; AgencyBar { screen: perScreen.modelData } }
             LazyLoader { active: Theme.style === "agency"; AgencyDesk { screen: perScreen.modelData } }
+            LazyLoader { active: Theme.style === "agency" && Theme.t.wallpaper?.center === "live"; AgencyCore { screen: perScreen.modelData } }
         }
     }
 

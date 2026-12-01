@@ -7,7 +7,7 @@ stdenvNoCC.mkDerivation {
   version = "0.1.0";
   src = lib.fileset.toSource {
     root = ../..;
-    fileset = lib.fileset.unions [ ./theta_theme.py ../../themes ../../shell ];
+    fileset = lib.fileset.unions [ ./theta_theme.py ../../themes ../../shell ../../assets/wallpapers ];
   };
   nativeBuildInputs = [ makeWrapper ];
   installPhase = ''
@@ -15,10 +15,12 @@ stdenvNoCC.mkDerivation {
     cp pkgs/theta-theme/theta_theme.py $out/lib/theta/
     cp -r themes $out/share/theta/themes
     cp -r shell $out/share/theta/shell
+    mkdir -p $out/share/theta/assets && cp -r assets/wallpapers $out/share/theta/assets/wallpapers
     makeWrapper ${python}/bin/python3 $out/bin/theta-theme \
       --add-flags "-I $out/lib/theta/theta_theme.py" \
       --set THETA_THEMES_DIR $out/share/theta/themes \
       --set THETA_SHELL_DIR $out/share/theta/shell \
+      --set THETA_ASSETS_DIR $out/share/theta/assets \
       --set THETA_FONTS_DIR ${theta-fonts}/share/fonts/truetype \
       --set THETA_GLYPH_DIR ${dejavu_fonts}/share/fonts/truetype \
       --suffix PATH : ${lib.makeBinPath [ quickshell rofi awww mako libnotify librsvg glib procps ]}

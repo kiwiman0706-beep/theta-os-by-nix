@@ -13,6 +13,8 @@ Singleton {
     property int disk: 0
     property string uptime: "--"
     property string host: ""
+    property string kernel: ""
+    property string net: ""
     readonly property string user: Quickshell.env("USER") ?? ""
     property var prev: null
 
@@ -23,7 +25,7 @@ Singleton {
 
     Process {
         id: proc
-        command: ["sh", "-c", "cat /proc/stat /proc/meminfo; echo UPTIME $(cut -d' ' -f1 /proc/uptime); echo HOST $(cat /proc/sys/kernel/hostname); df -P / | tail -1"]
+        command: ["sh", "-c", "cat /proc/stat /proc/meminfo; echo UPTIME $(cut -d' ' -f1 /proc/uptime); echo HOST $(cat /proc/sys/kernel/hostname); echo KERNEL $(cat /proc/sys/kernel/osrelease); echo NET $(ip -4 -o addr show scope global 2>/dev/null | awk '{print $2, $4; exit}'); df -P / | tail -1"]
         stdout: StdioCollector {
             onStreamFinished: root.parse(text)
         }
@@ -61,6 +63,10 @@ Singleton {
                 const sec = Math.floor(Number(l.split(" ")[1]));
                 const dd = Math.floor(sec / 86400), hh = Math.floor(sec % 86400 / 3600), mm = Math.floor(sec % 3600 / 60);
                 uptime = (dd > 0 ? dd + "d " : "") + pad(hh) + ":" + pad(mm);
+            } else if (l.startsWith("KERNEL ")) {
+                kernel = l.slice(7).trim();
+            } else if (l.startsWith("NET")) {
+                net = l.slice(3).trim();
             } else if (l.startsWith("HOST ")) {
                 host = l.slice(5).trim();
             } else if (/\s\/$/.test(l.trim())) {

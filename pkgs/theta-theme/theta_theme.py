@@ -33,7 +33,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "theta"
@@ -42,6 +42,7 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "theta"
 DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
 BUILTIN = Path(os.environ.get("THETA_THEMES_DIR", Path(__file__).resolve().parent.parent / "themes"))
 FONTS_DIR = os.environ.get("THETA_FONTS_DIR", "")
+ASSETS_DIR = Path(os.environ.get("THETA_ASSETS_DIR", Path(__file__).resolve().parents[2] / "assets"))
 IS_VM = os.environ.get("THETA_VM") == "1"
 DEFAULT_THEME = "dark"
 
@@ -500,21 +501,76 @@ def paste_gold(img: Image.Image, mask: Image.Image, box_top: int, box_h: int, sh
     img.paste(gold_layer(img.size, box_top, box_h), (0, 0), mask)
 
 
-def photo_base(wp: dict, size: tuple[int, int]) -> Image.Image:
-    """好きな画像を下地にする。grade を指定すると、明暗と粒はそのままに色だけテーマの色へ寄せる。
-    wallpaper: { "base": "~/画像.jpg", "grade": { "colors": ["#暗", ..., "#明"], "amount": 0.0〜1.0 } }"""
+def find_wallpaper(name: str) -> Path | None:
+    """壁紙の画像を探す：絶対パス・~、~/.config/theta/wallpapers、同梱の assets/wallpapers の順。"""
+    p = Path(os.path.expanduser(name))
+    if p.is_absolute():
+        return p if p.exists() else None
+    for d in (CONFIG / "wallpapers", ASSETS_DIR / "wallpapers"):
+        if (d / name).exists():
+            return d / name
+    return None
+
+
+def fit(img: Image.Image, size: tuple[int, int]) -> Image.Image:
     w, h = size
-    img = Image.open(os.path.expanduser(wp["base"])).convert("RGB")
     k = max(w / img.width, h / img.height)
     img = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
-    img = img.crop(((img.width - w) // 2, (img.height - h) // 2, (img.width - w) // 2 + w, (img.height - h) // 2 + h))
-    g = wp.get("grade")
-    if g:
-        lum = img.convert("L")
-        lut = gradient_lut(g.get("colors", ["#020814", "#071330", "#0C2152", "#1A4590"]))
-        mapped = Image.merge("RGB", [lum.point(lut[i * 256:(i + 1) * 256]) for i in range(3)])
-        img = Image.blend(img, mapped, float(g.get("amount", 1.0)))
-    return img
+    x, y = (img.width - w) // 2, (img.height - h) // 2
+    return img.crop((x, y, x + w, y + h))
+
+
+def grade(img: Image.Image, g: dict) -> Image.Image:
+    """明暗と粒はそのままに、色だけテーマの色（暗→明）へ寄せる。"""
+    lum = img.convert("L")
+    lut = gradient_lut(g.get("colors", ["#020814", "#071330", "#0C2152", "#1A4590"]))
+    mapped = Image.merge("RGB", [lum.point(lut[i * 256:(i + 1) * 256]) for i in range(3)])
+    return Image.blend(img.convert("RGB"), mapped, float(g.get("amount", 1.0)))
+
+
+def velvet(size: tuple[int, int], colors: list[str], seed: int = 7) -> Image.Image:
+    """ベルベットの下地を生成：片寄った柔らかい光、雲のようなムラ、強い周辺減光、粗い粒。"""
+    import random
+    random.seed(seed)
+    w, h = size
+    # 光と減光：左上寄りの中心から、横長に広がって端で沈む
+    cx, cy, sx, sy = 0.36, 0.40, 0.62, 0.58
+    sw, sh = 320, max(2, round(320 * h / w))
+    small = Image.new("L", (sw, sh))
+    px = small.load()
+    for yy in range(sh):
+        for xx in range(sw):
+            dd = (((xx / sw - cx) / sx) ** 2 + ((yy / sh - cy) / sy) ** 2) ** 0.5
+            px[xx, yy] = int(255 * max(0.0, 1 - dd) ** 1.35)
+    lum = small.resize(size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(h * 0.01))
+    # ムラ：粗いノイズを何段か重ね、光に掛ける（明るい所ほどムラが見える）
+    clouds = Image.new("L", size, 128)
+    for div, wgt in ((160, 0.65), (60, 0.35)):
+        n = Image.effect_noise((max(2, w // div), max(2, h // div)), 60).resize(size, Image.BICUBIC)
+        n = n.filter(ImageFilter.GaussianBlur(h / div * 2.5))
+        clouds = Image.blend(clouds, n, wgt)
+    mod = clouds.point(lambda v: max(0, min(255, int(215 + (v - 128) * 1.1))))
+    lum = ImageChops.multiply(lum, mod).point(lambda v: min(255, int(v * 1.2)))
+    # 粒：少し大きめの粒を作って、細かい粒と混ぜる
+    g1 = Image.effect_noise((int(w / 1.6), int(h / 1.6)), 70).resize(size, Image.NEAREST).filter(ImageFilter.GaussianBlur(0.7))
+    g2 = Image.effect_noise(size, 50)
+    grain = Image.blend(g1, g2, 0.5)
+    lum = Image.blend(lum, grain, 0.14)
+    # 色：暗→明の段で塗る
+    lut = gradient_lut(colors)
+    return Image.merge("RGB", [lum.point(lut[i * 256:(i + 1) * 256]) for i in range(3)])
+
+
+def wallpaper_base(t: dict, size: tuple[int, int]) -> Image.Image:
+    """紋章の下地。base に画像があればそれ（grade で色を寄せる）、なければベルベットを生成。"""
+    wp = t["wallpaper"]
+    g = wp.get("grade") or {}
+    colors = g.get("colors", ["#020610", "#06112A", "#0D2350", "#1F4A8A", "#4F7DB8"])
+    src = find_wallpaper(wp["base"]) if wp.get("base") and wp["base"] != "velvet" else None
+    if src:
+        img = fit(Image.open(src).convert("RGB"), size)
+        return grade(img, g) if g else img
+    return velvet(size, colors)
 
 
 def make_seal(t: dict, size: tuple[int, int]) -> Image.Image:
@@ -523,22 +579,13 @@ def make_seal(t: dict, size: tuple[int, int]) -> Image.Image:
     c = t["colors"]
     w, h = size
     u = h / 1080
-    # ベルベット：中央が明るい紺、端は深い紺。細かいノイズで起毛、斜めの光沢
-    y0 = int(h * 0.175)
-    rad = Image.radial_gradient("L").resize((w, h + 2 * y0)).crop((0, y0, w, y0 + h))
-    base = Image.merge("RGB", [rad.point(gradient_lut(["#163A7A", "#0C2152", "#071330", "#030A1C"])[i * 256:(i + 1) * 256])
-                               for i in range(3)])
-    noise = Image.effect_noise((w // 2, h // 2), 38).resize((w, h)).filter(ImageFilter.GaussianBlur(0.6))
-    base = Image.blend(base, Image.merge("RGB", [noise.point(lambda v: v * 0.35)] * 3), 0.06)
-    sheen = Image.new("L", size, 0)
-    ImageDraw.Draw(sheen).polygon([(w * 0.05, h), (w * 0.35, 0), (w * 0.55, 0), (w * 0.25, h)], fill=26)
-    base.paste((120, 160, 230), (0, 0), sheen.filter(ImageFilter.GaussianBlur(120 * u)))
-    if t["wallpaper"].get("base"):
-        base = photo_base(t["wallpaper"], size)
+    base = wallpaper_base(t, size)
     img = base
     d = ImageDraw.Draw(img)
-    cx, cy = w / 2, h * 0.52
-    R = h * 0.33
+    geo = t["wallpaper"].get("seal") or {}
+    live = t["wallpaper"].get("center") == "live"  # 内側は Quickshell が計器を描く
+    cx, cy = w / 2, h * float(geo.get("cy", 0.52))
+    R = h * float(geo.get("r", 0.33))
 
     # 青い光の輪（紋章の周り）
     glow = Image.new("L", size, 0)
@@ -608,6 +655,10 @@ def make_seal(t: dict, size: tuple[int, int]) -> Image.Image:
     layer = Image.new("RGB", size)
     layer.paste(inner, (int(cx - r), int(cy - r)))
     img.paste(layer, (0, 0), disk)
+    if live:
+        # 計器の文字が読めるよう、内盤を少し沈める
+        img.paste((2, 8, 24), (0, 0), disk.point(lambda v: v * 0.45))
+        return img
     rings = Image.new("L", size, 0)
     rd = ImageDraw.Draw(rings)
     for k in range(6, 0, -1):
@@ -781,7 +832,7 @@ SHELL_DIR = os.environ.get("THETA_SHELL_DIR", str(Path(__file__).resolve().paren
 
 def write_shell_state(t: dict, out: Path) -> None:
     """Quickshell が読むテーマ。置き換えずに中身を書き換える（ファイルの見張りが外れないように）。"""
-    data = json.dumps(dict(t, render=str(out), wallpaper=str(out / "wallpaper.png")), ensure_ascii=False)
+    data = json.dumps(dict(t, render=str(out), wallpaper_path=str(out / "wallpaper.png")), ensure_ascii=False)
     p = STATE / "shell.json"
     with open(p, "w", encoding="utf-8") as f:
         f.write(data)

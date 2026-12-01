@@ -5,28 +5,97 @@
   "mode": "dark",
   "style": "agency",
   "colors": {
-    "bg": "#071330", "panel": "#0B1A3D", "raised": "#12264F",
-    "fg": "#EEE6CF", "muted": "#AEB7CC", "faint": "#7884A3", "line": "#6E5A2E",
-    "accent": "#D9B45A", "onAccent": "#071330", "accent2": "#4FA8E8", "accent3": "#B8923A",
-    "launch": "#E06A4F", "highlight": "#F6E3A1", "shade": "#8A6A2A"
+    "bg": "#071330",
+    "panel": "#0B1A3D",
+    "raised": "#12264F",
+    "fg": "#EEE6CF",
+    "muted": "#AEB7CC",
+    "faint": "#7884A3",
+    "line": "#6E5A2E",
+    "accent": "#D9B45A",
+    "onAccent": "#071330",
+    "accent2": "#4FA8E8",
+    "accent3": "#B8923A",
+    "launch": "#E06A4F",
+    "highlight": "#F6E3A1",
+    "shade": "#8A6A2A"
   },
   "terminal": {
-    "background": "#071330", "foreground": "#EEE6CF", "cursor": "#D9B45A",
-    "selection_background": "#D9B45A", "selection_foreground": "#071330",
-    "ansi": ["#0B1A3D", "#E06A4F", "#7FBF8E", "#D9B45A", "#4FA8E8", "#B58BE0", "#5CC6D0", "#AEB7CC",
-             "#2A3B66", "#F08A70", "#9DD8AA", "#F6E3A1", "#7CC2F2", "#CDA8F0", "#86DDE4", "#EEE6CF"]
+    "background": "#071330",
+    "foreground": "#EEE6CF",
+    "cursor": "#D9B45A",
+    "selection_background": "#D9B45A",
+    "selection_foreground": "#071330",
+    "ansi": [
+      "#0B1A3D",
+      "#E06A4F",
+      "#7FBF8E",
+      "#D9B45A",
+      "#4FA8E8",
+      "#B58BE0",
+      "#5CC6D0",
+      "#AEB7CC",
+      "#2A3B66",
+      "#F08A70",
+      "#9DD8AA",
+      "#F6E3A1",
+      "#7CC2F2",
+      "#CDA8F0",
+      "#86DDE4",
+      "#EEE6CF"
+    ]
   },
-  "fonts": { "display": "Oswald", "mono": "JetBrainsMono Nerd Font", "ui": "Noto Sans CJK JP", "terminal": "JetBrainsMono Nerd Font" },
-  "shape": { "radius": 3, "border": 2, "gaps_in": 6, "gaps_out": 16 },
-  "effects": { "shadow": "glow", "blur": true, "inactive_opacity": 0.94, "animation": "smooth" },
+  "fonts": {
+    "display": "Oswald",
+    "mono": "JetBrainsMono Nerd Font",
+    "ui": "Noto Sans CJK JP",
+    "terminal": "JetBrainsMono Nerd Font"
+  },
+  "shape": {
+    "radius": 3,
+    "border": 2,
+    "gaps_in": 6,
+    "gaps_out": 16
+  },
+  "effects": {
+    "shadow": "glow",
+    "blur": true,
+    "inactive_opacity": 0.94,
+    "animation": "smooth"
+  },
   "frame": {
-    "active": ["#F6E3A1", "#D9B45A", "#8A6A2A"],
+    "active": [
+      "#F6E3A1",
+      "#D9B45A",
+      "#8A6A2A"
+    ],
     "angle": 90,
     "inactive": "#2A3B66",
     "glow": "#1E64B4"
   },
-  "bar": { "position": "top", "title": "THETA SECURED SYSTEM" },
-  "wallpaper": { "kind": "seal", "ring": "THETA SECURED NETWORK  ·  THETA TECHNOLOGY  ·  " },
+  "bar": {
+    "position": "top",
+    "title": "THETA SECURED SYSTEM"
+  },
+  "wallpaper": {
+    "kind": "seal",
+    "ring": "THETA SECURED NETWORK  ·  THETA TECHNOLOGY  ·  ",
+    "base": "velvet.jpg",
+    "grade": {
+      "colors": [
+        "#020814",
+        "#071330",
+        "#0E2860",
+        "#2456A8"
+      ],
+      "amount": 0.85
+    },
+    "center": "live",
+    "seal": {
+      "cy": 0.52,
+      "r": 0.33
+    }
+  },
   "icons": {
     "mode": "full",
     "base": "Papirus-Dark",
