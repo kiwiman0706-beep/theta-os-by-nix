@@ -42,7 +42,7 @@ PanelWindow {
         onLoaded: { try { wm.home = JSON.parse(text()); } catch (e) {} }
     }
 
-    // ── 都市（theme の core.cities）と現地時刻（TZ=… date で OS に聞く）
+    // ── 都市（theme の core.cities）と現地時刻（TZ=… date で OS に聞く。NixOS ではタイムゾーンの置き場所 TZDIR を渡さないと全部 UTC になる）
     readonly property var cities: cfg.cities ?? [
         { name: "東京", en: "TOKYO", tz: "Asia/Tokyo", lat: 35.68, lon: 139.77 },
         { name: "ニューヨーク", en: "NEW YORK", tz: "America/New_York", lat: 40.71, lon: -74.01 },
@@ -51,7 +51,7 @@ PanelWindow {
     property var cityTimes: ({})
     Process {
         id: tzProc
-        command: ["sh", "-c", wm.cities.map(c => "printf '%s|' '" + c.tz + "'; TZ='" + c.tz + "' date '+%H:%M|%w|%z|%m/%d'").join("; ")]
+        command: ["sh", "-c", "export TZDIR=${TZDIR:-/etc/zoneinfo}; " + wm.cities.map(c => "printf '%s|' '" + c.tz + "'; TZ='" + c.tz + "' date '+%H:%M|%w|%z|%m/%d'").join("; ")]
         stdout: StdioCollector {
             onStreamFinished: {
                 const out = {};
@@ -163,15 +163,15 @@ PanelWindow {
         width: 1; height: wm.mapH * 0.76
         gradient: Gradient {
             GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 0.2; color: Qt.rgba(1, 1, 1, 0.28) }
-            GradientStop { position: 0.8; color: Qt.rgba(1, 1, 1, 0.28) }
+            GradientStop { position: 0.2; color: Qt.rgba(1, 1, 1, 0.18) }
+            GradientStop { position: 0.8; color: Qt.rgba(1, 1, 1, 0.18) }
             GradientStop { position: 1; color: "transparent" }
         }
         Text {
             x: -width - 6 * wm.u; y: wm.mapH * 0.08
             text: "0:00"
-            color: Qt.rgba(1, 1, 1, 0.55)
-            font { family: Theme.mono; pixelSize: 12 * wm.u }
+            color: Qt.rgba(1, 1, 1, 0.4)
+            font { family: Theme.mono; pixelSize: 11 * wm.u }
         }
     }
 
@@ -189,7 +189,7 @@ PanelWindow {
                 const ax = wm.x(a[0] === 180 ? 179.999 : a[0]), ay = wm.y(a[1]);
                 const bx = wm.x(b[0] === 180 ? 179.999 : b[0]), by = wm.y(b[1]);
                 const fr = ((ay + by) / 2 - wm.mapY) / wm.mapH;
-                ctx.strokeStyle = Qt.rgba(wm.gold.r, wm.gold.g, wm.gold.b, 0.75 * wm.fadeAt(Math.max(0, Math.min(1, fr))));
+                ctx.strokeStyle = Qt.rgba(wm.gold.r, wm.gold.g, wm.gold.b, 0.5 * wm.fadeAt(Math.max(0, Math.min(1, fr))));
                 ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
             }
         }
@@ -205,20 +205,20 @@ PanelWindow {
         Text {
             id: westLabel
             text: "◀ " + Qt.formatDateTime(parent.west, "MM/dd") + " " + wm.daysEn[parent.west.getDay()]
-            color: wm.gold; style: Text.Outline; styleColor: "#000814"
-            font { family: Theme.mono; pixelSize: 13 * wm.u }
+            color: Qt.rgba(wm.gold.r, wm.gold.g, wm.gold.b, 0.65)
+            font { family: Theme.mono; pixelSize: 12 * wm.u }
         }
         Text {
             text: Qt.formatDateTime(parent.east, "MM/dd") + " " + wm.daysEn[parent.east.getDay()] + " ▶"
-            color: Theme.muted; style: Text.Outline; styleColor: "#000814"
-            font { family: Theme.mono; pixelSize: 13 * wm.u }
+            color: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.65)
+            font { family: Theme.mono; pixelSize: 12 * wm.u }
         }
     }
     Text {
         x: wm.x(180) + 8 * wm.u; y: wm.y(-38)
         text: "INTERNATIONAL DATE LINE"
-        color: Qt.rgba(wm.gold.r, wm.gold.g, wm.gold.b, 0.8)
-        font { family: Theme.mono; pixelSize: 11 * wm.u; letterSpacing: 2 }
+        color: Qt.rgba(wm.gold.r, wm.gold.g, wm.gold.b, 0.45)
+        font { family: Theme.mono; pixelSize: 10 * wm.u; letterSpacing: 2 }
     }
 
     // ── 太陽の真下の地点
@@ -243,68 +243,30 @@ PanelWindow {
                 width: (isHome ? 11 : 7) * wm.u; height: width
                 rotation: isHome ? 45 : 0
                 radius: isHome ? 0 : width / 2
-                color: isHome ? Theme.highlight : wm.gold
+                color: isHome ? Theme.highlight : Qt.rgba(wm.gold.r, wm.gold.g, wm.gold.b, 0.75)
                 border { width: 1; color: "#000000" }
             }
             Text {
                 x: (modelData.dx ?? 9) * wm.u
                 y: (modelData.dy ?? -9) * wm.u - height / 2
                 text: modelData.en + "  " + (tm ? tm.time : "--:--")
-                color: isHome ? Theme.highlight : Theme.fg
-                style: Text.Outline; styleColor: "#000814"
-                font { family: Theme.mono; pixelSize: 13 * wm.u }
+                color: isHome ? Qt.rgba(Theme.highlight.r, Theme.highlight.g, Theme.highlight.b, 0.85) : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.6)
+                font { family: Theme.mono; pixelSize: 12 * wm.u; letterSpacing: 1 }
             }
         }
     }
 
-    // ── 左上：見出しと UTC・日の出・日の入り（枠なし）
+    // ── 左上：UTC と、自分の場所の日の出・日の入り（見出しは置かず、控えめに）
     Column {
-        x: 30; y: 76
-        spacing: 4
-        Row {
-            spacing: 10
-            Text { text: "WORLD STATUS"; color: wm.gold; font { family: Theme.display; pixelSize: 22; letterSpacing: 2 } }
-            Text { text: "GLOBAL TIME & DAYLIGHT"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
-        }
-        Rectangle { width: 300; height: 1; gradient: Gradient { orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: wm.gold } GradientStop { position: 1; color: "transparent" } } }
+        x: 30; y: 72
+        spacing: 3
         Text {
-            text: "UTC " + Qt.formatDateTime(new Date(Sys.now.getTime() + Sys.now.getTimezoneOffset() * 60000), "yyyy.MM.dd  HH:mm:ss")
-            color: Theme.fg; font { family: Theme.mono; pixelSize: 14 }
+            text: "UTC " + Qt.formatDateTime(new Date(Sys.now.getTime() + Sys.now.getTimezoneOffset() * 60000), "yyyy.MM.dd  HH:mm")
+            color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.7); font { family: Theme.mono; pixelSize: 13; letterSpacing: 1 }
         }
         Text {
             text: (wm.home.en ?? wm.home.name).toUpperCase() + "   ·   " + wm.sunTimes()
-            color: Theme.muted; font { family: Theme.mono; pixelSize: 13; letterSpacing: 1 }
-        }
-    }
-
-    // ── 右下：都市の時計（枠なし、上に金の細線だけ）
-    Row {
-        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 30; bottomMargin: 30 }
-        spacing: 14 * wm.u
-        Repeater {
-            model: wm.cities
-            delegate: Column {
-                required property var modelData
-                readonly property var tm: wm.cityTimes[modelData.tz]
-                readonly property var homeTm: wm.cityTimes[wm.home.tz ?? wm.cities[0].tz]
-                readonly property real diff: tm && homeTm ? wm.offHours(tm.off) - wm.offHours(homeTm.off) : 0
-                width: 112 * wm.u
-                spacing: 2 * wm.u
-                Rectangle { width: parent.width; height: 1; color: Qt.rgba(wm.gold.r, wm.gold.g, wm.gold.b, diff === 0 ? 0.9 : 0.45) }
-                Text { text: modelData.en ?? modelData.name; color: Theme.muted; font { family: Theme.mono; pixelSize: 12 * wm.u; letterSpacing: 2 } }
-                Text {
-                    text: tm ? tm.time : "--:--"
-                    color: diff === 0 ? Theme.highlight : Theme.fg
-                    style: Text.Raised; styleColor: "#000814"
-                    font { family: Theme.display; pixelSize: 30 * wm.u; letterSpacing: 1 }
-                }
-                Text {
-                    text: tm ? tm.date + " " + wm.daysEn[tm.wday] + "  " + (diff === 0 ? "±0h" : (diff > 0 ? "+" : "") + diff + "h") : ""
-                    color: diff === 0 ? wm.gold : Theme.faint
-                    font { family: Theme.mono; pixelSize: 11 * wm.u }
-                }
-            }
+            color: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.7); font { family: Theme.mono; pixelSize: 12; letterSpacing: 1 }
         }
     }
 }

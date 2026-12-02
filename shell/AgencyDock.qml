@@ -1,0 +1,239 @@
+import QtQuick
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Widgets
+import Quickshell.Hyprland
+
+// SECURED の下のバー。上のバーと対になる形（中央が上へ張り出す）で画面を挟む。
+//   左　：ワークスペース … 今どこにいて、どこに窓があるか
+//   中央：ドック … よく使うアプリ（ピン留め）と、開いているアプリ。開いているものには下に印
+//         押す＝その窓へ（同じアプリが複数なら順に）／開いていなければ起動。中クリック＝もう 1 つ起動
+//         右クリック＝ピン留めの付け外し（~/.config/theta/dock.json に保存）
+//   右　：常駐アプリ（入力方式・ネットワーク・Tailscale など）と通知（押す＝最後の通知を出し直す／右クリック＝通知を止める）
+PanelWindow {
+    id: dock
+    anchors { bottom: true; left: true; right: true }
+    implicitHeight: 58
+    exclusiveZone: 46
+    color: "transparent"
+    WlrLayershell.namespace: "theta-dock"
+
+    readonly property color gold: Theme.accent
+    readonly property color goldDim: Qt.rgba(gold.r, gold.g, gold.b, 0.45)
+    readonly property int band: 44
+    readonly property int iconSize: 30
+    readonly property int cell: 44
+    readonly property real tw: Math.max(Ui.tabW * 0.6, items.length * cell + 40)
+    readonly property real x0: (width - tw) / 2
+    readonly property real top: height - band   // 帯の上端
+
+    // ── ピン留め
+    readonly property var defaultPins: ["google-chrome", "kitty", "org.gnome.Nautilus", "code", "steam"]
+    property var pins: defaultPins
+    FileView {
+        id: pinFile
+        path: (Quickshell.env("HOME") ?? "") + "/.config/theta/dock.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { const p = JSON.parse(text()); if (Array.isArray(p.pins)) dock.pins = p.pins; } catch (e) {} }
+    }
+    function togglePin(id) {
+        const p = pins.slice();
+        const i = p.indexOf(id);
+        if (i >= 0) p.splice(i, 1); else p.push(id);
+        pins = p;
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"', "sh", pinFile.path, JSON.stringify({ pins: p }, null, 2)]);
+    }
+
+    // ── 並べるもの：ピン留め（順番どおり）＋開いているがピン留めしていないアプリ
+    function keyOf(s) { return (s || "").toLowerCase().replace(/\.desktop$/, ""); }
+    function matches(e, appId) {
+        const a = keyOf(appId);
+        return a !== "" && (keyOf(e.id) === a || keyOf(e.startupClass) === a || keyOf(e.id).endsWith("." + a));
+    }
+    readonly property var items: {
+        const apps = DesktopEntries.applications.values; // 変化を追うため
+        const wins = ToplevelManager.toplevels.values;
+        const out = [];
+        for (const id of pins) {
+            const e = DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id);
+            if (!e) continue;
+            out.push({ id: id, entry: e, pinned: true, wins: wins.filter(w => matches(e, w.appId)) });
+        }
+        for (const w of wins) {
+            if (out.some(it => it.wins.includes(w))) continue;
+            const e = DesktopEntries.heuristicLookup(w.appId);
+            const id = e ? e.id : w.appId;
+            const it = out.find(o => o.id === id);
+            if (it) it.wins.push(w);
+            else out.push({ id: id, entry: e, pinned: false, wins: [w] });
+        }
+        return out;
+    }
+
+    // ── 帯と、中央の張り出し
+    Rectangle {
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: dock.band
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.rgba(0.04, 0.10, 0.24, 0.90) }
+            GradientStop { position: 1; color: Qt.rgba(0.02, 0.05, 0.13, 0.96) }
+        }
+    }
+    Shape {
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: Qt.rgba(0.04, 0.10, 0.24, 0.96)
+            strokeColor: dock.gold
+            strokeWidth: 1.5
+            startX: 0; startY: dock.top
+            PathLine { x: dock.x0 - Ui.slope; y: dock.top }
+            PathLine { x: dock.x0; y: dock.top - 10 }
+            PathLine { x: dock.x0 + dock.tw; y: dock.top - 10 }
+            PathLine { x: dock.x0 + dock.tw + Ui.slope; y: dock.top }
+            PathLine { x: dock.width; y: dock.top }
+        }
+    }
+
+    // ── 左：ワークスペース
+    readonly property int focusedWs: Hyprland.focusedWorkspace?.id ?? 1
+    readonly property var occupied: Hyprland.workspaces.values.filter(w => w.toplevels.values.length > 0).map(w => w.id)
+    readonly property var wsIds: {
+        const ids = [1, 2, 3, 4, 5];
+        for (const w of Hyprland.workspaces.values)
+            if (w.id > 0 && !ids.includes(w.id)) ids.push(w.id);
+        return ids.sort((a, b) => a - b);
+    }
+    Row {
+        anchors { left: parent.left; leftMargin: 14; bottom: parent.bottom; bottomMargin: 10 }
+        spacing: 5
+        Repeater {
+            model: dock.wsIds
+            delegate: MouseArea {
+                required property int modelData
+                readonly property bool cur: modelData === dock.focusedWs
+                readonly property bool used: dock.occupied.includes(modelData)
+                width: 28; height: 24
+                onClicked: Hyprland.dispatch("workspace " + modelData)
+                onWheel: w => Hyprland.dispatch("workspace " + (w.angleDelta.y > 0 ? "e-1" : "e+1"))
+                Chamfer {
+                    anchors.fill: parent; cut: 6
+                    fill: parent.cur ? dock.gold : "transparent"
+                    stroke: parent.cur ? dock.gold : dock.goldDim
+                    strokeWidth: 1
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: modelData
+                    color: parent.cur ? Theme.onAccent : parent.used ? Theme.fg : Theme.faint
+                    font { family: Theme.display; pixelSize: 14 }
+                }
+                // 窓のあるワークスペースには下に小さな印
+                Rectangle {
+                    visible: parent.used && !parent.cur
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 3 }
+                    width: 8; height: 2; color: dock.gold
+                }
+            }
+        }
+    }
+
+    // ── 中央：ドック
+    Row {
+        id: icons
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
+        Repeater {
+            model: dock.items
+            delegate: MouseArea {
+                id: cellArea
+                required property var modelData
+                readonly property bool running: modelData.wins.length > 0
+                readonly property bool active: modelData.wins.some(w => w.activated)
+                readonly property string iconPath: modelData.entry ? Quickshell.iconPath(modelData.entry.icon, true) : ""
+                width: dock.cell; height: dock.cell
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                onClicked: mouse => {
+                    const it = modelData;
+                    if (mouse.button === Qt.RightButton) { if (it.entry) dock.togglePin(it.id); return; }
+                    if (mouse.button === Qt.MiddleButton || it.wins.length === 0) { if (it.entry) it.entry.execute(); return; }
+                    // 開いている窓へ。すでにその窓にいるなら、同じアプリの次の窓へ
+                    const i = it.wins.findIndex(w => w.activated);
+                    it.wins[(i + 1) % it.wins.length].activate();
+                }
+                Rectangle {
+                    anchors.fill: parent; anchors.margins: 2
+                    color: cellArea.containsMouse ? Qt.rgba(dock.gold.r, dock.gold.g, dock.gold.b, 0.12) : "transparent"
+                }
+                IconImage {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: -2
+                    implicitSize: dock.iconSize
+                    visible: cellArea.iconPath !== ""
+                    source: cellArea.iconPath
+                    scale: cellArea.containsMouse ? 1.12 : 1
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    visible: cellArea.iconPath === ""
+                    text: (modelData.entry ? modelData.entry.name : modelData.id).slice(0, 2).toUpperCase()
+                    color: dock.gold
+                    font { family: Theme.display; pixelSize: 16 }
+                }
+                // 開いている印（今の窓なら長く明るく）。窓が複数なら点を並べる
+                Row {
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
+                    spacing: 3
+                    visible: cellArea.running
+                    Repeater {
+                        model: Math.min(3, cellArea.modelData.wins.length)
+                        delegate: Rectangle {
+                            width: cellArea.active ? 12 : 4; height: 2
+                            color: cellArea.active ? dock.gold : dock.goldDim
+                        }
+                    }
+                }
+                // 名前（触れている間だけ、張り出しの上に）
+                Text {
+                    visible: cellArea.containsMouse
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: 8 }
+                    text: (modelData.entry ? modelData.entry.name : modelData.id) + (modelData.pinned ? "" : "  ·  RIGHT-CLICK TO PIN")
+                    color: Theme.fg
+                    style: Text.Outline; styleColor: "#000814"
+                    font { family: Theme.mono; pixelSize: 12; letterSpacing: 1 }
+                }
+            }
+        }
+    }
+
+    // ── 右：常駐アプリと通知
+    Row {
+        anchors { right: parent.right; rightMargin: 16; bottom: parent.bottom; bottomMargin: 13 }
+        spacing: 14
+        Tray { anchors.verticalCenter: parent.verticalCenter; window: dock; size: 18 }
+        Rectangle { width: 1; height: 20; color: dock.goldDim; anchors.verticalCenter: parent.verticalCenter }
+        MouseArea {
+            id: bell
+            property bool quiet: false
+            width: 20; height: 20
+            anchors.verticalCenter: parent.verticalCenter
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    quiet = !quiet;
+                    Quickshell.execDetached(["makoctl", "mode", quiet ? "-a" : "-r", "do-not-disturb"]);
+                } else Quickshell.execDetached(["makoctl", "restore"]);
+            }
+            Text {
+                anchors.centerIn: parent
+                text: bell.quiet ? "󰂛" : "󰂚"
+                color: bell.quiet ? Theme.faint : dock.gold
+                font { family: "JetBrainsMono Nerd Font"; pixelSize: 17 }
+            }
+        }
+    }
+}

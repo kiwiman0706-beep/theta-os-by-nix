@@ -89,6 +89,7 @@ in
       bind = [
         "$mod, Return, exec, $term"
         "$mod, D, exec, $menu"
+        "$mod, Space, exec, ${sw}theta-theme search" # 上のバーの検索（SECURED 以外は rofi）
         "$mod, E, exec, $files"
         "$mod, Q, killactive"
         "$mod SHIFT, E, exit"

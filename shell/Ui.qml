@@ -1,0 +1,41 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+
+// SECURED のバーから開く板（検索・システムメニュー・状態の詳細）の開け閉めと、共通の寸法・操作。
+// 一度に開くのは 1 つだけ。どの画面で開いたかも覚えて、その画面にだけ出す。
+Singleton {
+    id: ui
+    property string open: ""      // "search" | "menu" | "status" | ""
+    property string screenName: ""
+
+    // 上のバー中央の出っ張り（検索）の寸法。バーと検索の板で同じ形を描くので、ここで揃える
+    readonly property int tabW: 520
+    readonly property int slope: 26
+    readonly property int band: 46
+    readonly property int tabH: 56
+
+    function toggle(name, screen) {
+        if (open === name) { open = ""; return; }
+        screenName = screen ? screen.name : (Hyprland.focusedMonitor?.name ?? "");
+        open = name;
+    }
+    function close() { open = ""; }
+    function isOpen(name, screen) {
+        return open === name && (screenName === "" || !screen || screen.name === screenName);
+    }
+
+    // 電源・セッションなどの操作。システムメニューと検索の両方で使う（keys は検索用の言い換え）
+    readonly property var actions: [
+        { id: "lock",     en: "LOCK SCREEN",   glyph: "󰌾", keys: "lock ロック 画面ロック",            cmd: ["loginctl", "lock-session"] },
+        { id: "logout",   en: "LOG OUT",       glyph: "󰍃", keys: "logout sign out exit ログアウト",    cmd: ["hyprctl", "dispatch", "exit"] },
+        { id: "reboot",   en: "RESTART",       glyph: "󰜉", keys: "restart reboot 再起動",             cmd: ["systemctl", "reboot"] },
+        { id: "poweroff", en: "SHUT DOWN",     glyph: "󰐥", keys: "shutdown power off 電源 シャットダウン", cmd: ["systemctl", "poweroff"] },
+        { id: "theme",    en: "CHANGE THEME",  glyph: "󰏘", keys: "theme テーマ 見た目",                cmd: ["theta-theme", "menu"] },
+        { id: "monitor",  en: "SYSTEM MONITOR", glyph: "󰍛", keys: "monitor btop process タスク プロセス", cmd: ["kitty", "-e", "btop"] },
+        { id: "sound",    en: "SOUND SETTINGS", glyph: "󰕾", keys: "sound audio volume 音量 サウンド",   cmd: ["pavucontrol"] },
+        { id: "network",  en: "NETWORK SETTINGS", glyph: "󰛳", keys: "network wifi ネットワーク 無線",   cmd: ["nm-connection-editor"] }
+    ]
+    function run(cmd) { close(); Quickshell.execDetached(cmd); }
+}

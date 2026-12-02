@@ -10,6 +10,7 @@
     papirus-icon-theme  # Gemini でまだ描いていないアイコンの代わり
     bibata-cursors
     hyprlock
+    fd                  # 上のバーの検索で、ファイルを名前で探す
   ];
 
   programs.dconf.enable = true; # gsettings でダーク／ライト・アイコンを切り替える

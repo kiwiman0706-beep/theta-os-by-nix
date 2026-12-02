@@ -370,6 +370,10 @@ icon-path=/run/current-system/sw/share/icons/{t['icons']['base']}
 [urgency=high]
 border-color={c['launch'] if gazee else c['accent']}
 default-timeout=0
+
+# 下のバーのベルを右クリック：通知を止める（届いた通知は残り、ベルを押せば出し直せる）
+[mode=do-not-disturb]
+invisible=1
 """
 
 
@@ -1497,6 +1501,14 @@ def shell_reload() -> bool:
         return False
 
 
+def search() -> None:
+    """Super+Space。SECURED では上のバーの検索を開く。検索のないテーマ（またはシェルが動いていない）ときは rofi"""
+    r = subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "search"],
+                       capture_output=True, text=True)
+    if r.returncode != 0 or r.stdout.strip() != "true":
+        spawn("rofi", "-show", "drun")
+
+
 def start_shell() -> None:
     """バー（Quickshell）を起動する。数秒たっても応答しなければ、ソフトウェア描画で起動し直す
     （VM などで 3D の描画がうまく使えないとき用）。"""
@@ -1940,6 +1952,7 @@ def main() -> None:
     p.add_argument("--no-reload", action="store_true")
     sub.add_parser("boot")
     sub.add_parser("menu")
+    sub.add_parser("search")
     sub.add_parser("key")
     p = sub.add_parser("core")
     p.add_argument("mode", choices=["seal", "map"])
@@ -1969,6 +1982,8 @@ def main() -> None:
         boot()
     elif a.cmd == "menu":
         menu()
+    elif a.cmd == "search":
+        search()
     elif a.cmd == "core":
         set_core(a.mode)
     elif a.cmd == "key":

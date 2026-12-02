@@ -25,7 +25,7 @@ ShellRoot {
             Part { active: Theme.style === "gazee"; source: "GazeeBar.qml" }
             Part { active: Theme.style === "gazee"; source: "GazeeDesk.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyBar.qml" }
-            Part { active: Theme.style === "agency"; source: "AgencyDesk.qml" }
+            Part { active: Theme.style === "agency"; source: "AgencyDock.qml" }
             Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode !== "map"; source: "AgencyCore.qml" }
             Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode === "map"; source: "AgencyMap.qml" }
         }
@@ -36,5 +36,11 @@ ShellRoot {
         target: "theta"
         function reload(): void { Theme.reload(); }
         function current(): string { return Theme.name; }
+        // Super+Space（theta-theme search）：上のバーの検索を開く。検索のないテーマでは false を返す
+        function search(): bool {
+            if (Theme.style !== "agency") return false;
+            Ui.toggle("search", null);
+            return true;
+        }
     }
 }

@@ -5,7 +5,10 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.UPower
 
-// SECURED：紺に金。左に銘板、中央に台形の見出し、右に計器と時計。
+// SECURED の上のバー。飾りの文字は置かず、どの部分も押せば役に立つものにする。
+//   左　：θ の銘板 … システムメニュー（ロック・ログアウト・再起動・電源・テーマ）。右クリックでテーマ一覧
+//   中央：出っ張り … 検索。クリックか Super+Space で、下へ伸びて結果が出る
+//   右　：状態と時計 … ふだんは要点だけ。クリックで詳細
 PanelWindow {
     id: bar
     anchors { top: true; left: true; right: true }
@@ -14,190 +17,180 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "theta-bar"
 
-    readonly property int focusedWs: Hyprland.focusedWorkspace?.id ?? 1
-    readonly property var wsIds: {
-        const ids = [1, 2, 3, 4, 5];
-        for (const w of Hyprland.workspaces.values)
-            if (w.id > 0 && !ids.includes(w.id)) ids.push(w.id);
-        return ids.sort((a, b) => a - b);
-    }
-    readonly property var occupied: Hyprland.workspaces.values.map(w => w.id)
-    readonly property string title: ToplevelManager.activeToplevel?.title ?? ""
-    readonly property string headline: Theme.t.bar?.title ?? "THETA SECURED SYSTEM"
     readonly property color gold: Theme.accent
     readonly property color goldDim: Qt.rgba(gold.r, gold.g, gold.b, 0.45)
+    readonly property real x0: (width - Ui.tabW) / 2
 
-    // 帯の地（上は濃く、下へ薄く）と金の線
+    // 帯の地（上は濃く、下へ薄く）
     Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 46
+        height: Ui.band
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.rgba(0.02, 0.05, 0.13, 0.96) }
             GradientStop { position: 1; color: Qt.rgba(0.04, 0.10, 0.24, 0.90) }
         }
     }
 
-    // 中央の台形（見出し）と、その両側に伸びる金の線
+    // 中央の出っ張りと、その両側に伸びる金の線
     Shape {
-        id: tab
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
-        readonly property real tw: titleText.implicitWidth + 120
-        readonly property real x0: (bar.width - tw) / 2
         ShapePath {
             fillColor: Qt.rgba(0.04, 0.10, 0.24, 0.96)
             strokeColor: bar.gold
             strokeWidth: 1.5
-            startX: 0; startY: 46
-            PathLine { x: tab.x0 - 26; y: 46 }
-            PathLine { x: tab.x0; y: 56 }
-            PathLine { x: tab.x0 + tab.tw; y: 56 }
-            PathLine { x: tab.x0 + tab.tw + 26; y: 46 }
-            PathLine { x: bar.width; y: 46 }
-        }
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: bar.goldDim
-            strokeWidth: 1
-            startX: tab.x0 - 18; startY: 4
-            PathLine { x: tab.x0 + 6; y: 4 }
-            PathMove { x: tab.x0 + tab.tw - 6; y: 4 }
-            PathLine { x: tab.x0 + tab.tw + 18; y: 4 }
-        }
-    }
-    Text {
-        id: titleText
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 8 }
-        text: bar.headline
-        color: bar.gold
-        font { family: Theme.display; pixelSize: 26; letterSpacing: 2 }
-        style: Text.Raised
-        styleColor: "#000000"
-    }
-
-    // ── 左：銘板・ワークスペース・今の窓
-    Row {
-        anchors { left: parent.left; leftMargin: 8; top: parent.top; topMargin: 5 }
-        spacing: 12
-
-        MouseArea {
-            width: plateRow.width + 34; height: 36
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            hoverEnabled: true
-            onClicked: mouse => Quickshell.execDetached(mouse.button === Qt.RightButton
-                ? ["theta-theme", "menu"] : ["rofi", "-show", "drun"])
-            Chamfer {
-                anchors.fill: parent; cut: 9; double: true
-                fill: parent.containsMouse ? Qt.rgba(0.85, 0.7, 0.35, 0.12) : Qt.rgba(0.03, 0.08, 0.2, 0.9)
-            }
-            Row {
-                id: plateRow
-                anchors.centerIn: parent
-                spacing: 8
-                Text { text: "θ"; color: bar.gold; font { family: "DejaVu Sans"; pixelSize: 22; bold: true } anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "THETA"; color: bar.gold; font { family: Theme.display; pixelSize: 24; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
-            }
-        }
-
-        Row {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 5
-            Repeater {
-                model: bar.wsIds
-                delegate: MouseArea {
-                    required property int modelData
-                    readonly property bool cur: modelData === bar.focusedWs
-                    width: 26; height: 24
-                    onClicked: Hyprland.dispatch("workspace " + modelData)
-                    Chamfer {
-                        anchors.fill: parent; cut: 6
-                        fill: parent.cur ? bar.gold : "transparent"
-                        stroke: parent.cur ? bar.gold : bar.goldDim
-                        strokeWidth: 1
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData
-                        color: parent.cur ? Theme.onAccent : bar.occupied.includes(modelData) ? Theme.fg : Theme.faint
-                        font { family: Theme.display; pixelSize: 14 }
-                    }
-                }
-            }
-        }
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, Math.min(implicitWidth, bar.width / 2 - titleText.implicitWidth / 2 - 420))
-            elide: Text.ElideRight
-            text: bar.title
-            color: Theme.muted
-            font { family: Theme.ui; pixelSize: 13 }
+            startX: 0; startY: Ui.band
+            PathLine { x: bar.x0 - Ui.slope; y: Ui.band }
+            PathLine { x: bar.x0; y: Ui.tabH }
+            PathLine { x: bar.x0 + Ui.tabW; y: Ui.tabH }
+            PathLine { x: bar.x0 + Ui.tabW + Ui.slope; y: Ui.band }
+            PathLine { x: bar.width; y: Ui.band }
         }
     }
 
-    // ── 右：計器・常駐・時計（銘板の中）
+    // ── 中央：検索の入口
     MouseArea {
-        id: rightPlate
+        id: searchHit
+        x: bar.x0; y: 6; width: Ui.tabW; height: Ui.tabH - 10
+        hoverEnabled: true
+        visible: !Ui.isOpen("search", bar.screen)
+        onClicked: Ui.toggle("search", bar.screen)
+        readonly property color tint: containsMouse ? bar.gold : bar.goldDim
+        Row {
+            anchors { left: parent.left; leftMargin: 26; verticalCenter: parent.verticalCenter }
+            spacing: 12
+            Text { text: "󰍉"; color: searchHit.tint; font { family: "JetBrainsMono Nerd Font"; pixelSize: 20 } anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "SEARCH"; color: searchHit.tint; font { family: Theme.display; pixelSize: 20; letterSpacing: 3 } anchors.verticalCenter: parent.verticalCenter }
+        }
+        Text {
+            anchors { right: parent.right; rightMargin: 26; verticalCenter: parent.verticalCenter }
+            text: "SUPER + SPACE"
+            color: Theme.faint
+            font { family: Theme.mono; pixelSize: 11; letterSpacing: 1 }
+        }
+    }
+
+    // ── 左：θ の銘板（システムメニュー）
+    MouseArea {
+        id: plate
+        anchors { left: parent.left; leftMargin: 8; top: parent.top; topMargin: 5 }
+        width: plateRow.width + 34; height: 36
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        hoverEnabled: true
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) Ui.run(["theta-theme", "menu"]);
+            else Ui.toggle("menu", bar.screen);
+        }
+        Chamfer {
+            anchors.fill: parent; cut: 9; double: true
+            fill: parent.containsMouse || Ui.isOpen("menu", bar.screen) ? Qt.rgba(0.85, 0.7, 0.35, 0.14) : Qt.rgba(0.03, 0.08, 0.2, 0.9)
+        }
+        Row {
+            id: plateRow
+            anchors.centerIn: parent
+            spacing: 8
+            Text { text: "θ"; color: bar.gold; font { family: "DejaVu Sans"; pixelSize: 22; bold: true } anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "THETA"; color: bar.gold; font { family: Theme.display; pixelSize: 24; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
+        }
+    }
+
+    // ── 右：状態と時計
+    MouseArea {
+        id: statusPlate
         anchors { right: parent.right; rightMargin: 8; top: parent.top; topMargin: 5 }
         width: rightRow.width + 32; height: 36
-        Chamfer { anchors.fill: parent; cut: 9; double: true; fill: Qt.rgba(0.03, 0.08, 0.2, 0.9) }
+        hoverEnabled: true
+        onClicked: Ui.toggle("status", bar.screen)
+        Chamfer {
+            anchors.fill: parent; cut: 9; double: true
+            fill: parent.containsMouse || Ui.isOpen("status", bar.screen) ? Qt.rgba(0.85, 0.7, 0.35, 0.14) : Qt.rgba(0.03, 0.08, 0.2, 0.9)
+        }
 
         component Meter: Row {
             id: m
             property string label
             property real value
-            spacing: 6
+            spacing: 5
             anchors.verticalCenter: parent.verticalCenter
-            Text { text: m.label; color: Theme.fg; font { family: Theme.mono; pixelSize: 12; letterSpacing: 1 } anchors.verticalCenter: parent.verticalCenter }
+            Text { text: m.label; color: m.value > 0.85 ? Theme.launch : Theme.muted; font { family: Theme.mono; pixelSize: 11; letterSpacing: 1 } anchors.verticalCenter: parent.verticalCenter }
             Item {
-                width: 58; height: 6
+                width: 34; height: 5
                 anchors.verticalCenter: parent.verticalCenter
-                Rectangle { anchors.fill: parent; color: Qt.rgba(1, 1, 1, 0.08); border { width: 1; color: Qt.rgba(1, 1, 1, 0.12) } }
+                Rectangle { anchors.fill: parent; color: Qt.rgba(1, 1, 1, 0.08) }
                 Rectangle {
                     width: parent.width * Math.max(0, Math.min(1, m.value)); height: parent.height
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: "#1E64B4" }
-                        GradientStop { position: 1; color: Theme.accent2 }
-                    }
+                    color: m.value > 0.85 ? Theme.launch : Theme.accent2
                     Behavior on width { NumberAnimation { duration: 400 } }
                 }
             }
+        }
+        component Dot: Row {
+            id: d
+            property string label
+            property bool on
+            spacing: 4
+            anchors.verticalCenter: parent.verticalCenter
+            Rectangle {
+                width: 7; height: 7; radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                color: d.on ? "#7FBF8E" : "transparent"
+                border { width: 1; color: d.on ? "#7FBF8E" : Theme.faint }
+            }
+            Text { text: d.label; color: d.on ? Theme.muted : Theme.faint; font { family: Theme.mono; pixelSize: 11; letterSpacing: 1 } anchors.verticalCenter: parent.verticalCenter }
         }
 
         Row {
             id: rightRow
             anchors.centerIn: parent
-            spacing: 16
+            spacing: 14
             Meter { label: "CPU"; value: Sys.cpu / 100 }
             Meter { label: "MEM"; value: Sys.mem / 100 }
+            Dot { label: "NET"; on: Sys.net !== "" }
+            Dot { label: "VPN"; on: Sys.tailnet !== "" }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Audio.volume >= 0
-                text: (Audio.muted ? "󰝟 " : " ") + Audio.volume
-                color: Theme.fg
+                text: (Audio.muted ? "󰝟 " : "󰕾 ") + Audio.volume
+                color: Audio.muted ? Theme.faint : Theme.fg
                 font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: Quickshell.execDetached(["pavucontrol"])
+                    onClicked: Audio.toggleMute()
                     onWheel: w => Audio.step(w.angleDelta.y > 0 ? 0.05 : -0.05)
                 }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: UPower.displayDevice.isLaptopBattery
-                text: " " + Math.round(UPower.displayDevice.percentage * 100) + "%"
-                color: Theme.fg
+                text: (UPower.onBattery ? "󰁹 " : "󰂄 ") + Math.round(UPower.displayDevice.percentage * 100) + "%"
+                color: UPower.displayDevice.percentage < 0.15 ? Theme.launch : Theme.fg
                 font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
             }
-            Tray { anchors.verticalCenter: parent.verticalCenter; window: bar }
             Rectangle { width: 1; height: 24; color: bar.goldDim; anchors.verticalCenter: parent.verticalCenter }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatDateTime(Sys.now, "HH:mm:ss")
+                text: Qt.formatDateTime(Sys.now, "MM.dd") + " " + ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][Sys.now.getDay()]
+                color: Theme.muted
+                font { family: Theme.mono; pixelSize: 12; letterSpacing: 1 }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(Sys.now, "HH:mm")
                 color: bar.gold
                 font { family: Theme.display; pixelSize: 24; letterSpacing: 1 }
             }
         }
+    }
+
+    // ── バーから開く板
+    AgencySearch { id: search; screen: bar.screen; screenName: bar.screen?.name ?? "" }
+    AgencyMenu { id: menu; bar: bar; anchorItem: plate }
+    AgencyStatus { id: status; bar: bar; anchorItem: statusPlate }
+
+    // 板の外を押したら閉じる（バー自身は含めるので、同じボタンでの開け閉めがそのまま効く）
+    HyprlandFocusGrab {
+        active: Ui.open !== "" && Ui.screenName === (bar.screen?.name ?? "")
+        windows: [bar, search, menu, status]
+        onCleared: Ui.close()
     }
 }
