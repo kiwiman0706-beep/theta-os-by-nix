@@ -108,6 +108,8 @@ def fill_defaults(t: dict) -> dict:
     e.setdefault("inactive_opacity", 1.0)
     e.setdefault("animation", "smooth")
     t.setdefault("style", "hud")
+    # 「ガラス」：ターミナル・メニュー・通知・シェルの板の地を、この色の半透明にする（無ければ不透明のまま）
+    t.setdefault("glass", None)
     t.setdefault("bar", {}).setdefault("position", "top")
     t.setdefault("wallpaper", {}).setdefault("kind", "solid")
     i = t.setdefault("icons", {})
@@ -137,6 +139,17 @@ def rgb(h: str) -> tuple[int, int, int]:
 def hx(h: str) -> str:
     """'#AABBCC' -> 'AABBCC'"""
     return h.lstrip("#")[:6].lower()
+
+
+def glass(t: dict, fallback: str) -> tuple[str, float]:
+    """地の色と不透明度。テーマに glass があればその色の半透明、無ければ fallback の不透明。"""
+    g = t.get("glass")
+    return (g["color"], float(g.get("alpha", 0.78))) if g else (fallback, 1.0)
+
+
+def aa(alpha: float) -> str:
+    """不透明度を #RRGGBBAA の AA に"""
+    return f"{round(alpha * 255):02X}"
 
 
 def hypr(h: str, alpha: str = "ff") -> str:
@@ -289,14 +302,14 @@ def render_kitty(t: dict) -> str:
     out = [
         f"# theta-theme: {t['name']}",
         f"font_family {f['terminal']}",
-        f"background {term['background']}",
+        f"background {glass(t, term['background'])[0]}",
         f"foreground {term['foreground']}",
         f"cursor {term['cursor']}",
         f"selection_background {term['selection_background']}",
         f"selection_foreground {term['selection_foreground']}",
         f"active_border_color {t['colors']['accent']}",
         f"url_color {t['colors']['accent']}",
-        "background_opacity 1.0",
+        f"background_opacity {glass(t, term['background'])[1]}",
         f"window_padding_width {14 if t['style'] == 'gazee' else 10}",
     ]
     for i, col in enumerate(term.get("ansi", [])[:16]):
@@ -326,15 +339,15 @@ element selected element-text {{ text-color: #FFFFFF; }}
 """
     if t["style"] == "agency":
         return head + f"""* {{ font: "{f['ui']} 12"; background-color: transparent; text-color: {c['fg']}; }}
-window {{ width: 680px; background-color: {c['bg']}EE; border: 2px; border-color: {c['accent']}; border-radius: 3px; padding: 4px; }}
+window {{ width: 680px; background-color: {glass(t, c['bg'])[0]}{aa(glass(t, c['bg'])[1]) if t.get('glass') else 'EE'}; border: 2px; border-color: {c['accent']}; border-radius: 3px; padding: 4px; }}
 mainbox {{ children: [ inputbar, listview ]; spacing: 0; border: 1px; border-color: {c['line']}; }}
-inputbar {{ children: [ textbox-label, entry ]; padding: 12px 16px; spacing: 16px; background-color: {c['panel']}; border: 0 0 1px 0; border-color: {c['accent']}; }}
+inputbar {{ children: [ textbox-label, entry ]; padding: 12px 16px; spacing: 16px; background-color: {'#FFFFFF0A' if t.get('glass') else c['panel']}; border: 0 0 1px 0; border-color: {c['accent']}; }}
 textbox-label {{ text-color: {c['accent']}; font: "{f['display']} 17"; vertical-align: 0.5; }}
 entry {{ placeholder: "アプリ・ファイルを検索"; placeholder-color: {c['faint']}; vertical-align: 0.5; }}
 listview {{ lines: 8; padding: 6px 0; fixed-height: false; }}
 element {{ padding: 7px 16px; spacing: 14px; border: 0 0 0 3px; border-color: transparent; }}
 element-icon {{ size: 36px; }}
-element selected {{ background-color: {c['raised']}; border-color: {c['accent']}; }}
+element selected {{ background-color: {c['accent'] + '2E' if t.get('glass') else c['raised']}; border-color: {c['accent']}; }}
 element selected element-text {{ text-color: {c['highlight']}; }}
 """
     return head + f"""* {{ font: "{f['mono']} 13"; background-color: transparent; text-color: {c['fg']}; }}
@@ -356,7 +369,7 @@ def render_mako(t: dict) -> str:
     gazee = t["style"] == "gazee"
     return f"""# theta-theme: {t['name']}
 font={f['ui'] if gazee else f['mono']} 11
-background-color={c['panel']}
+background-color={glass(t, c['panel'])[0]}{aa(glass(t, c['panel'])[1])}
 text-color={c['fg']}
 border-color={c['line'] if gazee else c['accent']}
 border-size={3 if gazee else 1}
@@ -1138,7 +1151,8 @@ def render_foot(t: dict) -> str:
     term = t["terminal"]
     names = [f"regular{i}" for i in range(8)] + [f"bright{i}" for i in range(8)]
     lines = [f"# theta-theme: {t['name']}", "[main]", f"font={t['fonts']['terminal']}:size=12", "pad=12x12",
-             "[colors-dark]", f"background={hx(term['background'])}", f"foreground={hx(term['foreground'])}",
+             "[colors-dark]", f"background={hx(glass(t, term['background'])[0])}", f"alpha={glass(t, term['background'])[1]}",
+             f"foreground={hx(term['foreground'])}",
              f"selection-background={hx(term['selection_background'])}", f"selection-foreground={hx(term['selection_foreground'])}",
              f"cursor={hx(term['background'])} {hx(term['cursor'])}"]
     lines += [f"{n}={hx(v)}" for n, v in zip(names, term.get("ansi", []))]

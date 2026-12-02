@@ -63,6 +63,10 @@
     "inactive_opacity": 0.94,
     "animation": "secured"
   },
+  "glass": {
+    "color": "#000000",
+    "alpha": 0.78
+  },
   "frame": {
     "active": [
       "#6E5420",

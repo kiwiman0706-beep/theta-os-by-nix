@@ -36,6 +36,10 @@ Singleton {
     property color launch: c.launch ?? accent3
     property color highlight: c.highlight ?? "#FFFFFF"
     property color shade: c.shade ?? "#9A9A9A"
+    // 板（メニュー・検索の結果・状態の詳細）の地。テーマに glass があれば、その色の半透明
+    readonly property var g: t.glass ?? null
+    property color glass: g ? "#" + ("0" + Math.round((g.alpha ?? 0.78) * 255).toString(16)).slice(-2) + String(g.color).slice(1)
+                            : Qt.rgba(0.02, 0.06, 0.16, 0.97)
 
 
     readonly property string display: f.display ?? "Oswald"

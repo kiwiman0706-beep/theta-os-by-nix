@@ -17,7 +17,7 @@ PopupWindow {
 
     readonly property color good: "#7FBF8E"
 
-    Chamfer { anchors.fill: parent; cut: 14; double: true; fill: Qt.rgba(0.02, 0.06, 0.16, 0.97) }
+    Chamfer { anchors.fill: parent; cut: 14; double: true; fill: Theme.glass }
 
     Column {
         id: col

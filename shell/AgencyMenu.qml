@@ -15,7 +15,7 @@ PopupWindow {
     implicitHeight: col.implicitHeight + 24
     color: "transparent"
 
-    Chamfer { anchors.fill: parent; cut: 12; double: true; fill: Qt.rgba(0.02, 0.06, 0.16, 0.97) }
+    Chamfer { anchors.fill: parent; cut: 12; double: true; fill: Theme.glass }
 
     Column {
         id: col

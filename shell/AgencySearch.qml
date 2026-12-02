@@ -217,7 +217,7 @@ PanelWindow {
             Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
             visible: list.count > 0
 
-            Chamfer { anchors.fill: parent; cut: 12; tl: false; tr: false; double: true; fill: Qt.rgba(0.02, 0.06, 0.16, 0.97) }
+            Chamfer { anchors.fill: parent; cut: 12; tl: false; tr: false; double: true; fill: Theme.glass }
 
             Column {
                 x: 8; y: 8
