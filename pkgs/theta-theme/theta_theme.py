@@ -1180,6 +1180,66 @@ def accent_name(t: dict) -> str:
     return min(table, key=lambda k: sum((x - y) ** 2 for x, y in zip(a, rgb(table[k]))))
 
 
+def render_yazi(t: dict) -> str:
+    """ファイラー Yazi の配色（~/.config/yazi/theme.toml から current/yazi.toml を指す）"""
+    c, a = t["colors"], t["terminal"].get("ansi", [])
+    ac = c["accent2"] if t["style"] == "gazee" else c["accent"]
+    on = c["onAccent"]
+    ansi = lambda i, d: a[i] if len(a) > i else d
+    q = lambda **kw: "{ " + ", ".join(f'{k} = "{v}"' if isinstance(v, str) else f"{k} = {str(v).lower()}" for k, v in kw.items()) + " }"
+    return f"""# theta-theme: {t['name']}
+[mgr]
+cwd = {q(fg=ac, bold=True)}
+find_keyword  = {q(fg=ac, bold=True, underline=True)}
+find_position = {q(fg=c['highlight'], bold=True)}
+marker_copied   = {q(fg=ansi(2, ac), bg=ansi(2, ac))}
+marker_cut      = {q(fg=ansi(1, ac), bg=ansi(1, ac))}
+marker_marked   = {q(fg=ansi(6, ac), bg=ansi(6, ac))}
+marker_selected = {q(fg=ac, bg=ac)}
+count_copied   = {q(fg=on, bg=ansi(2, ac))}
+count_cut      = {q(fg=on, bg=ansi(1, ac))}
+count_selected = {q(fg=on, bg=ac)}
+border_style  = {q(fg=c['line'])}
+
+[tabs]
+active   = {q(fg=on, bg=ac, bold=True)}
+inactive = {q(fg=c['muted'])}
+
+[mode]
+normal_main = {q(fg=on, bg=ac, bold=True)}
+normal_alt  = {q(fg=ac)}
+select_main = {q(fg=on, bg=ansi(6, ac), bold=True)}
+select_alt  = {q(fg=ansi(6, ac))}
+unset_main  = {q(fg=on, bg=ansi(1, ac), bold=True)}
+unset_alt   = {q(fg=ansi(1, ac))}
+
+[indicator]
+parent  = {q(fg=on, bg=c['muted'])}
+current = {q(fg=on, bg=ac, bold=True)}
+preview = {q(underline=True)}
+
+[status]
+perm_sep   = {q(fg=c['faint'])}
+perm_type  = {q(fg=ac)}
+perm_read  = {q(fg=ansi(3, ac))}
+perm_write = {q(fg=ansi(1, ac))}
+perm_exec  = {q(fg=ansi(2, ac))}
+progress_label  = {q(bold=True)}
+progress_normal = {q(fg=ac)}
+progress_error  = {q(fg=ansi(1, ac))}
+
+[filetype]
+rules = [
+  {{ mime = "**/image/*", fg = "{ansi(6, ac)}" }},
+  {{ mime = "**/{{audio,video}}/*", fg = "{ansi(5, ac)}" }},
+  {{ mime = "**/application/{{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma}}", fg = "{ansi(1, ac)}" }},
+  {{ mime = "**/application/{{pdf,doc,rtf}}", fg = "{ansi(3, ac)}" }},
+  {{ url = "*", is = "exec", fg = "{ansi(2, ac)}" }},
+  {{ url = "*/", fg = "{ac}", bold = true }},
+]
+"""
+
+
 def write_app_themes(t: dict, out: Path) -> None:
     """各アプリ用の書き出し（current の中に置き、アプリの設定から読む）。"""
     (out / "fcitx5-theme.conf").write_text(render_fcitx5(t))
@@ -1190,6 +1250,7 @@ def write_app_themes(t: dict, out: Path) -> None:
     (out / "mpv.conf").write_text(render_mpv(t))
     (out / "imv.conf").write_text(render_imv(t))
     (out / "foot.ini").write_text(render_foot(t))
+    (out / "yazi.toml").write_text(render_yazi(t))
     (out / "sway.conf").write_text(render_sway(t))
 
 

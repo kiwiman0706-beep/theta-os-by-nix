@@ -34,7 +34,7 @@ Singleton {
         { id: "poweroff", en: "SHUT DOWN",     glyph: "󰐥", keys: "shutdown power off 電源 シャットダウン", cmd: ["systemctl", "poweroff"] },
         { id: "theme",    en: "CHANGE THEME",  glyph: "󰏘", keys: "theme テーマ 見た目",                cmd: ["theta-theme", "menu"] },
         { id: "monitor",  en: "SYSTEM MONITOR", glyph: "󰍛", keys: "monitor btop process タスク プロセス", cmd: ["kitty", "-e", "btop"] },
-        { id: "sound",    en: "SOUND SETTINGS", glyph: "󰕾", keys: "sound audio volume 音量 サウンド",   cmd: ["pavucontrol"] },
+        { id: "sound",    en: "SOUND SETTINGS", glyph: "󰕾", keys: "sound audio volume 音量 サウンド",   cmd: ["pwvucontrol"] },
         { id: "network",  en: "NETWORK SETTINGS", glyph: "󰛳", keys: "network wifi ネットワーク 無線",   cmd: ["nm-connection-editor"] }
     ]
     function run(cmd) { close(); Quickshell.execDetached(cmd); }

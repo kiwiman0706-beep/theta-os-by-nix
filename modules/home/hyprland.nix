@@ -37,7 +37,9 @@ in
       # kitty が起動できない（3D の描画が使えない VM など）ときは、3D を使わない foot を開く
       "$term" = "${sw}kitty || ${sw}foot";
       "$menu" = "${sw}rofi -show drun";
-      "$files" = "${sw}nautilus";
+      # ふだんのファイラーは Yazi（Kitty の中で）。Nautilus は Super+Ctrl+E（ネットワークの共有フォルダなど）
+      "$files" = "${sw}kitty --class theta-files -e yazi || ${sw}foot --app-id theta-files yazi";
+      "$gfiles" = "${sw}nautilus";
 
       monitor = [ ",preferred,auto,1" ];
 
@@ -82,7 +84,7 @@ in
       cursor.no_hardware_cursors = isVM;
 
       windowrule = [
-        "float on, match:class ^(pavucontrol|nm-connection-editor|org.gnome.Nautilus)$"
+        "float on, match:class ^(com.saivert.pwvucontrol|nm-connection-editor|org.gnome.Nautilus)$"
         "float on, match:title ^(Picture-in-Picture)$"
       ];
 
@@ -91,6 +93,7 @@ in
         "$mod, D, exec, $menu"
         "$mod, Space, exec, ${sw}theta-theme search" # 上のバーの検索（SECURED 以外は rofi）
         "$mod, E, exec, $files"
+        "$mod CTRL, E, exec, $gfiles"
         "$mod, Q, killactive"
         "$mod SHIFT, E, exit"
         "$mod, V, togglefloating"
@@ -100,7 +103,8 @@ in
         "$mod CTRL, L, exec, hyprlock"
         "$mod, T, exec, ${sw}theta-theme menu" # テーマを選ぶ
         "$mod SHIFT, V, exec, cliphist list | rofi -dmenu | cliphist decode | wl-copy"
-        ", Print, exec, grim -g \"$(slurp)\" - | wl-copy"
+        # 範囲を選んで、書き込み画面（satty）へ。Enter でコピー、Ctrl+S で ~/Pictures/Screenshots に保存
+        ", Print, exec, mkdir -p ~/Pictures/Screenshots && grim -g \"$(slurp)\" - | ${sw}satty -f - -o ~/Pictures/Screenshots/%Y%m%d-%H%M%S.png --copy-command wl-copy --early-exit --actions-on-enter save-to-clipboard"
         "SHIFT, Print, exec, grim - | wl-copy"
 
         "$mod, left, movefocus, l"

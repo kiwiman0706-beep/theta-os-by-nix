@@ -125,7 +125,7 @@ PanelWindow {
                 font { family: "JetBrainsMono Nerd Font"; pixelSize: 15 }
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: Quickshell.execDetached(["pavucontrol"])
+                    onClicked: Quickshell.execDetached(["pwvucontrol"])
                     onWheel: w => Audio.step(w.angleDelta.y > 0 ? 0.05 : -0.05)
                 }
             }

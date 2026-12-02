@@ -37,7 +37,8 @@ in
   environment.systemPackages = with pkgs; [
     nautilus
     grim slurp wl-clipboard cliphist
-    brightnessctl playerctl pavucontrol
+    brightnessctl playerctl
+    pwvucontrol         # 音の出入り（PipeWire 用に作られた GTK4 の新しい音量設定）
     networkmanagerapplet
   ];
 }

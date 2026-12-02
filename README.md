@@ -261,6 +261,7 @@ Theta Home Hatch のテーマを移植しています。**ビルドも再起動�
 | Qt のアプリ | GTK の色に合わせる | 開き直す |
 | Chrome | 下の「Chrome のテーマ」 | 開き直す |
 | 動画・画像 | mpv の画面表示、imv の背景と文字 | 開き直す |
+| ファイラー (Yazi) | 全体の配色 | 開き直す |
 | ログイン画面 | Quickshell で今のテーマのまま（壁紙・色・作り）。起動できないときだけ文字のログイン画面に戻る | 次のログイン |
 
 変わらないもの：Steam（見た目を変えるには非公式の改造が必要）、ArtCraft の各アプリ（独自の描画）、Android の中（Waydroid）。
@@ -337,6 +338,23 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
   - `velvet` はベルベットだけの壁紙。`base` は同梱の `velvet.jpg`（`assets/wallpapers/`）、`~/.config/theta/wallpapers/` の画像、または `velvet`（ベルベットを生成）。`base` に好きな画像を指定すると、それを下地にして紋章を重ねます。`grade`（`colors` に暗→明の色、`amount` に 0〜1）で、明暗と粒を残したまま色だけテーマに寄せられます
 - `icons`: `mode` が `tone3`（3 色の型＋`family`: hud・pixel・round・line）か `full`（`prompt` に画風を英語で）
 
+## ふだん使うソフト
+
+| 用途 | ソフト | ひとこと |
+|---|---|---|
+| ファイラー | **Yazi**（`Super + E`、フォルダを開くときも） | ターミナルで動く速いファイラー。画像・動画・PDF のプレビュー、テーマの配色。端末で `y` と打つと開き、閉じたときのフォルダに移る |
+| ファイラー（裏方） | Nautilus（`Super + Ctrl + E`） | ネットワークの共有フォルダ・USB・ほかのアプリの「ファイルを開く」画面 |
+| 画像 | Loupe | GTK4 の画像ビューア |
+| PDF | Papers | GTK4 の文書ビューア |
+| 動画・音楽 | mpv | |
+| 音量の設定 | pwvucontrol | PipeWire 用の新しい音量設定 |
+| スクリーンショット | grim + slurp + satty | 範囲を選んで、矢印や文字を書き込める |
+| ブラウザ | Google Chrome | テーマに合わせた Chrome のテーマ入り |
+| Office・クリエイティブ | ArtCraft（PhotoCraft・WordCraft など） | |
+| 開発 | VS Code・Vim・Claude Code・Gemini CLI・Codex | |
+
+Yazi のおもなキー：Enter 開く ／ ←→ 上下の階層 ／ Space 選ぶ ／ y コピー・x 切り取り・p 貼り付け ／ d ゴミ箱 ／ a 新規（最後に `/` でフォルダ）／ r 名前の変更 ／ `/` 絞り込み ／ z 最近のフォルダへ ／ . 隠しファイル ／ t 新しいタブ ／ O 開くアプリを選ぶ ／ ~ ヘルプ ／ q 終わる
+
 ## キー操作（Super = Windows キー / Mac の Command）
 
 | キー | 動作 |
@@ -344,7 +362,8 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 | Super + Enter | ターミナル (Kitty) |
 | Super + Space | 検索（SECURED の上のバー。ほかのテーマでは Rofi） |
 | Super + D | アプリランチャー (Rofi) |
-| Super + E | ファイル (Nautilus) |
+| Super + E | ファイラー (Yazi。Kitty の中で) |
+| Super + Ctrl + E | ファイラー (Nautilus。ネットワークの共有フォルダ・USB など) |
 | Super + Q | ウィンドウを閉じる |
 | Super + F | 全画面 |
 | Super + V | フローティング切替 |
@@ -354,7 +373,8 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 | Super + T | テーマを選ぶ |
 | Super + Ctrl + L | 画面ロック |
 | Super + Shift + V | クリップボード履歴 |
-| Print / Shift + Print | 範囲スクショ / 全画面スクショ（クリップボードへ） |
+| Print | 範囲スクショ → 書き込み画面（satty。Enter でコピー、Ctrl+S で ~/Pictures/Screenshots に保存） |
+| Shift + Print | 全画面スクショ（クリップボードへ） |
 | Super + Shift + E | ログアウト |
 
 ## 見た目をいじるには

@@ -40,6 +40,9 @@ in
     "x-scheme-handler/http" = browserDesktop;
     "x-scheme-handler/https" = browserDesktop;
     "application/vnd.android.package-archive" = "theta-android-install.desktop";
+    "inode/directory" = "theta-files.desktop";     # フォルダは Yazi で開く
+    "application/pdf" = "org.gnome.Papers.desktop";
+  } // lib.genAttrs (map (x: "image/" + x) [ "png" "jpeg" "gif" "webp" "bmp" "tiff" "svg+xml" "avif" "heic" ]) (_: "org.gnome.Loupe.desktop") // {
   };
 
   # ── AI：Claude・ChatGPT・Gemini（と Theta Hatch の Web 版）

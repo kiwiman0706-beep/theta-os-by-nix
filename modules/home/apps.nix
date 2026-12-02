@@ -1,5 +1,6 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, osConfig, ... }:
 let
+  isVM = osConfig.theta.isVM or false;
   cur = "${config.xdg.stateHome}/theta/current";
 in
 {
@@ -48,5 +49,49 @@ in
     platformTheme.name = "gtk3";
   };
 
-  home.packages = with pkgs; [ mako libnotify foot ];
+  home.packages = with pkgs; [ mako libnotify foot ripgrep ];
+
+  # ── ファイラー Yazi（ふだん使い）。Super+E、フォルダを開くとき、検索のフォルダもこれ
+  #   キー：Enter 開く ／ ←→ 上下の階層 ／ Space 選ぶ ／ y コピー・x 切り取り・p 貼り付け ／ d ゴミ箱
+  #         a 新規（名前の最後に / でフォルダ）／ r 名前の変更 ／ / 絞り込み ／ z 最近のフォルダへ（zoxide）
+  #         . 隠しファイル ／ t 新しいタブ ／ O 開くアプリを選ぶ ／ ~ ヘルプ ／ q 終わる
+  #   端末で y と打つと Yazi が開き、終えたときのフォルダに移る
+  programs.yazi = {
+    enable = true;
+    enableZshIntegration = true;
+    shellWrapperName = "y";
+    settings = {
+      mgr = {
+        ratio = [ 1 3 4 ];
+        sort_by = "natural";       # file2 が file10 より前に来る
+        sort_dir_first = true;
+        linemode = "size";
+        show_hidden = false;
+        show_symlink = true;
+      };
+      preview = {
+        max_width = 1200;
+        max_height = 1400;
+      };
+      opener = {
+        edit = [
+          { run = "\${EDITOR:-vim} %s"; block = true; desc = "Vim"; for = "unix"; }
+          { run = "code %s"; orphan = true; desc = "VS Code"; for = "unix"; }
+        ];
+      };
+    };
+  };
+  # 配色は今のテーマ（theta-theme が書き出す）
+  xdg.configFile."yazi/theme.toml".source = config.lib.file.mkOutOfStoreSymlink "${cur}/yazi.toml";
+
+  # フォルダを開く（ほかのアプリ・検索から）ときの入口
+  xdg.desktopEntries.theta-files = {
+    name = "Files";
+    genericName = "File Manager (Yazi)";
+    exec = "${lib.optionalString isVM "env LIBGL_ALWAYS_SOFTWARE=1 "}kitty --class theta-files -e yazi %f";
+    icon = "system-file-manager";
+    terminal = false;
+    categories = [ "System" "FileTools" "FileManager" ];
+    mimeType = [ "inode/directory" ];
+  };
 }

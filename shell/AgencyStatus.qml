@@ -101,7 +101,7 @@ PopupWindow {
             spacing: 8
             Button { label: "PROCESSES"; cmd: ["kitty", "-e", "btop"] }
             Button { label: "NETWORK"; cmd: ["nm-connection-editor"] }
-            Button { label: "SOUND"; cmd: ["pavucontrol"] }
+            Button { label: "SOUND"; cmd: ["pwvucontrol"] }
         }
     }
 }

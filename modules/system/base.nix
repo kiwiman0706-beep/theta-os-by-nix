@@ -44,7 +44,7 @@
   security.rtkit.enable = true;
 
   environment.systemPackages = with pkgs; [
-    curl wget unzip p7zip htop btop fastfetch tree
+    curl wget unzip p7zip btop fastfetch tree
   ];
 
   system.stateVersion = "26.05";

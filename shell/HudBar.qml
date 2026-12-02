@@ -150,7 +150,7 @@ PanelWindow {
             value: Audio.volume < 0 ? "--" : Audio.muted ? "MUTE" : Sys.pad(Audio.volume)
             MouseArea {
                 anchors.fill: parent
-                onClicked: Quickshell.execDetached(["pavucontrol"])
+                onClicked: Quickshell.execDetached(["pwvucontrol"])
                 onWheel: w => Audio.step(w.angleDelta.y > 0 ? 0.05 : -0.05)
             }
         }
