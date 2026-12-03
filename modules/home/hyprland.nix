@@ -1,6 +1,7 @@
 { config, lib, pkgs, osConfig, ... }:
 let
   isVM = osConfig.theta.isVM or false;
+  panel = osConfig.theta.panel or null;
   # VM では、アプリが 3D（vmwgfx など）で作った画像を Hyprland が受け取れず、
   # 「wl_surface.attach に不正な引数」で切断されることがある（kitty・Quickshell が落ちる）。
   # Hyprland 自身には効かせず（効かせると Hyprland が起動できない）、ここから起動するアプリだけを
@@ -41,7 +42,10 @@ in
       "$files" = "${sw}kitty --class theta-files -e yazi || ${sw}foot --app-id theta-files yazi";
       "$gfiles" = "${sw}nautilus";
 
-      monitor = [ ",preferred,auto,1" ];
+      # 内蔵の画面を回す・拡大する機種（theta.panel）は、その画面だけ合わせる。つないだ外の画面はそのまま
+      monitor = lib.optionals (panel != null) (map (o:
+        "${o},preferred,auto,${toString panel.scale},transform,${toString panel.transform}") panel.outputs)
+        ++ [ ",preferred,auto,1" ];
 
       exec-once = [
         "${sw}theta-theme boot" # 壁紙・バー・通知をテーマに合わせて起動
@@ -61,10 +65,12 @@ in
       ];
 
       input = {
-        kb_layout = "jp"; # US 配列なら "us"
+        kb_layout = osConfig.theta.keyboard or "jp"; # ホストの theta.keyboard
         follow_mouse = 1;
         sensitivity = 0;
         touchpad.natural_scroll = true;
+        # タッチパネルも画面と同じ向きに
+        touchdevice.transform = if panel != null then panel.transform else 0;
       };
 
       general = {

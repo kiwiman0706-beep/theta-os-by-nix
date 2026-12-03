@@ -20,6 +20,7 @@ PanelWindow {
     readonly property color gold: Theme.accent
     readonly property color goldDim: Qt.rgba(gold.r, gold.g, gold.b, 0.45)
     readonly property real x0: (width - Ui.tabW) / 2
+    Binding { target: Ui; property: "narrow"; value: bar.width > 0 && bar.width < 1600 }
 
     // 帯の地（上は濃く、下へ薄く）
     Rectangle {
@@ -64,6 +65,7 @@ PanelWindow {
         }
         Text {
             anchors { right: parent.right; rightMargin: 26; verticalCenter: parent.verticalCenter }
+            visible: !Ui.narrow
             text: "SUPER + SPACE"
             color: Theme.faint
             font { family: Theme.mono; pixelSize: 11; letterSpacing: 1 }
@@ -145,8 +147,9 @@ PanelWindow {
             spacing: 14
             Meter { label: "CPU"; value: Sys.cpu / 100 }
             Meter { label: "MEM"; value: Sys.mem / 100 }
-            Dot { label: "NET"; on: Sys.net !== "" }
-            Dot { label: "VPN"; on: Sys.tailnet !== "" }
+            // 狭い画面では、つながり具合と日付は詳細（押すと開く）だけに出す
+            Dot { visible: !Ui.narrow; label: "NET"; on: Sys.net !== "" }
+            Dot { visible: !Ui.narrow; label: "VPN"; on: Sys.tailnet !== "" }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Audio.volume >= 0
@@ -169,6 +172,7 @@ PanelWindow {
             Rectangle { width: 1; height: 24; color: bar.goldDim; anchors.verticalCenter: parent.verticalCenter }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !Ui.narrow
                 text: Qt.formatDateTime(Sys.now, "MM.dd") + " " + ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][Sys.now.getDay()]
                 color: Theme.muted
                 font { family: Theme.mono; pixelSize: 12; letterSpacing: 1 }

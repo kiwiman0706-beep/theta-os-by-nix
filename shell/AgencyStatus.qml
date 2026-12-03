@@ -84,6 +84,7 @@ PopupWindow {
             value: Sys.tailnet !== "" ? "● " + Sys.tailnet : "○ DISCONNECTED"
             tint: Sys.tailnet !== "" ? pop.good : Theme.faint
         }
+        Line { key: "DATE"; value: Qt.formatDateTime(Sys.now, "yyyy.MM.dd  dddd") }
         Line { key: "HOST"; value: Sys.host + "  /  " + Sys.user }
         Line { key: "KERNEL"; value: Sys.kernel }
         Line { key: "UPTIME"; value: Sys.uptime }

@@ -11,7 +11,9 @@ Singleton {
     property string screenName: ""
 
     // 上のバー中央の出っ張り（検索）の寸法。バーと検索の板で同じ形を描くので、ここで揃える
-    readonly property int tabW: 520
+    // 狭い画面（論理の幅が 1600 未満。GPD Pocket など）では、出っ張りを細くし、バーの表示を詰める
+    property bool narrow: false
+    readonly property int tabW: narrow ? 400 : 520
     readonly property int slope: 26
     readonly property int band: 46
     readonly property int tabH: 56

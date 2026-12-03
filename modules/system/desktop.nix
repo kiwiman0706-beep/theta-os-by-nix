@@ -1,4 +1,4 @@
-{ pkgs, config, vars, ... }:
+{ pkgs, lib, config, vars, ... }:
 let
   # 予備の文字のログイン画面（グラフィカルなログイン画面が起動できなかったとき）
   tuigreet = builtins.concatStringsSep " " [
@@ -18,7 +18,11 @@ in
     enable = true;
     settings.default_session = {
       user = "greeter";
-      command = "env THETA_SESSIONS_DIR=${config.services.displayManager.sessionData.desktops}/share/wayland-sessions ${pkgs.theta-greeter}/bin/theta-greeter ${tuigreet}";
+      command = "env THETA_SESSIONS_DIR=${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
+        + " XKB_DEFAULT_LAYOUT=${config.theta.keyboard}"
+        + lib.optionalString (config.theta.panel != null) (let p = config.theta.panel; in
+            " THETA_OUTPUTS=${lib.concatStringsSep "," p.outputs} THETA_TRANSFORM=${toString (p.transform * 90)} THETA_SCALE=${toString p.scale}")
+        + " ${pkgs.theta-greeter}/bin/theta-greeter ${tuigreet}";
     };
   };
   # theta-theme がログイン画面用のテーマと壁紙を置く場所（ログイン画面はホームを読めない）

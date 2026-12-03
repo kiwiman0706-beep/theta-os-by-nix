@@ -24,6 +24,7 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 | `theta-hyperv` | Windows + Hyper-V（3D なし。予備に Sway） | x86_64 |
 | `theta-vbox` | Windows + VirtualBox | x86_64 |
 | `theta-utm` | Mac (Apple Silicon) + UTM | aarch64 |
+| `theta-gpd` | GPD Pocket 2（7 インチ。画面の向き・1.5 倍・US 配列・省電力） | x86_64 |
 | `theta-pc` | 将来の実機 PC | x86_64 |
 
 ホスト名 `theta`・ユーザー名 `kiwi` は `flake.nix` の `vars` で変えられます。
@@ -75,6 +76,26 @@ curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/
 - 中身のあるディスクには手を付けません（消すのは空のディスクだけ。消す前に 10 秒待ちます）
 - VM の名前や大きさを変えるなら、先に `$ThetaName = "theta2"; $ThetaMemGB = 16` のように決めてから貼ります
 - スクリプトの中身：[`scripts/vmware.ps1`](scripts/vmware.ps1)、[`scripts/install.sh`](scripts/install.sh)
+
+## GPD Pocket 2 に入れる
+
+**中の Windows は消えます。** 必要なファイルは先に別の場所へ。
+
+1. Windows などで、[NixOS の ISO](https://nixos.org/download/#nixos-iso)（**Graphical ISO**。無線 LAN の設定が楽）を USB メモリに書き込む（Rufus なら「DD イメージ」で）
+2. Pocket 2 に USB メモリを挿し、電源を入れてすぐ **Fn + F7**（起動するものを選ぶ画面）→ USB メモリを選ぶ
+3. 起動したら、右上から **Wi-Fi につなぐ**。ターミナル（Console）を開いて：
+
+```sh
+curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/scripts/install.sh | sudo THETA_HOST=theta-gpd THETA_FORCE=1 sh
+```
+
+4. 終わると電源が切れます。USB メモリを抜いて電源を入れる
+
+- インストール先は内蔵の eMMC を自動で選びます（起動に使っている USB メモリは除く）。`THETA_FORCE=1` は「中身のあるディスクでも消してよい」の意味です。消す前に 10 秒待つので、その間に Ctrl + C でやめられます
+- **画面が上下逆さまに映ったら**：`hosts/gpd/default.nix` の `transform = 1;` を `3` にして `rebuild`
+- 文字が大きすぎ・小さすぎなら、同じファイルの `scale`（1.25〜2）
+- 電池の持ちを優先するときは `powerprofilesctl set power-saver`
+- 無線 LAN は、ログイン後に下のバー右のネットワークのアイコンから
 
 ## インストール手順（仮想マシン・手作業）
 

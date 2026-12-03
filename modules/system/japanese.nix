@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   i18n.defaultLocale = "ja_JP.UTF-8";
   i18n.extraLocaleSettings.LC_MESSAGES = "ja_JP.UTF-8";
@@ -15,17 +15,17 @@
         GroupOrder."0" = "Default";
         "Groups/0" = {
           Name = "Default";
-          "Default Layout" = "jp";
+          "Default Layout" = config.theta.keyboard;
           DefaultIM = "mozc";
         };
-        "Groups/0/Items/0".Name = "keyboard-jp";
+        "Groups/0/Items/0".Name = "keyboard-${config.theta.keyboard}";
         "Groups/0/Items/1".Name = "mozc";
       };
     };
   };
 
-  # TTY のキー配列 (JIS)。US 配列なら "us" に
-  console.keyMap = "jp106";
+  # TTY のキー配列（theta.keyboard。JIS か US）
+  console.keyMap = if config.theta.keyboard == "jp" then "jp106" else "us";
 
   fonts = {
     packages = with pkgs; [

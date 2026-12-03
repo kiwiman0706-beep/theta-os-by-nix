@@ -71,6 +71,8 @@
         theta-hyperv = mkHost { name = "theta-hyperv"; system = "x86_64-linux"; };
         # Mac (Apple Silicon) + UTM
         theta-utm = mkHost { name = "theta-utm"; system = "aarch64-linux"; };
+        # GPD Pocket 2（7 インチ・Core m3・US 配列）
+        theta-gpd = mkHost { name = "theta-gpd"; system = "x86_64-linux"; };
         # 将来の実機 PC
         theta-pc = mkHost { name = "theta-pc"; system = "x86_64-linux"; };
       };

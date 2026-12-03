@@ -24,7 +24,10 @@ die() { printf '\n\033[1;31m!! %s\033[0m\n' "$*" >&2; exit 1; }
 if [ -n "${THETA_DISK:-}" ]; then
     DISK="$THETA_DISK"
 else
-    DISK=$(lsblk -dpno NAME,TYPE,RM | awk '$2 == "disk" && $3 == "0" { print $1 }' | grep -vE 'loop|zram|sr' | head -n 1)
+    # 起動に使っている USB メモリ（取り外しできないと名乗るものもある）と、eMMC のおまけの領域（boot0・rpmb）は除く
+    LIVE=$(lsblk -no PKNAME "$(findmnt -no SOURCE /iso 2>/dev/null || true)" 2>/dev/null | head -n 1)
+    DISK=$(lsblk -dpno NAME,TYPE,RM | awk '$2 == "disk" && $3 == "0" { print $1 }' \
+        | grep -vE 'loop|zram|sr|mmcblk[0-9]+(boot|rpmb)' | grep -vx "/dev/${LIVE:-none}" | head -n 1)
 fi
 [ -n "$DISK" ] && [ -b "$DISK" ] || die "インストール先のディスクが見つかりません"
 case "$DISK" in
