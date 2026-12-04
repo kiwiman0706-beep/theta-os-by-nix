@@ -4,7 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
-// 左右の端のタブ（HomeHatch のように）。上下のバーの間に細い帯を置き、タブを縦に並べる。
+// 左右の端のタブ（HomeHatch のように）。上下のバーの間の端に、タブだけを縦に並べる（帯は描かない）。
 // 押すと、その側からドロワーが滑り出る。もう一度押す・外を押す・Esc で閉じる。
 PanelWindow {
     id: rail
@@ -23,17 +23,7 @@ PanelWindow {
     readonly property color gold: Theme.accent
     readonly property color goldDim: Qt.rgba(gold.r, gold.g, gold.b, 0.45)
 
-    // 帯（内側の端に金の細線）
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: rail.isLeft ? Qt.rgba(0.02, 0.05, 0.13, 0.92) : Qt.rgba(0.04, 0.10, 0.24, 0.80) }
-            GradientStop { position: 1; color: rail.isLeft ? Qt.rgba(0.04, 0.10, 0.24, 0.80) : Qt.rgba(0.02, 0.05, 0.13, 0.92) }
-        }
-        Rectangle { width: 1; height: parent.height; x: rail.isLeft ? parent.width - 1 : 0; color: rail.goldDim }
-    }
-
+    // 帯は描かない（背景の地図やベルベットの上に、タブだけが並ぶ）。場所は確保しておき、窓がタブに重ならないようにする
     // 帯の何もないところ：右クリックでタブを足す・取り込むなど
     MouseArea {
         anchors.fill: parent

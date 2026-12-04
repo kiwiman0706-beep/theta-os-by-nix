@@ -10,7 +10,7 @@ import Quickshell.Hyprland
 //   左　：START（全アプリ）と、ワークスペース … 今どこにいて、どこに窓があるか
 //   中央：ドック … よく使うアプリ（ピン留め）と、開いているアプリ。開いているものには下に印
 //         押す＝その窓へ（同じアプリが複数なら順に）／開いていなければ起動。中クリック＝もう 1 つ起動
-//         右クリック＝ピン留めの付け外し（~/.config/theta/dock.json に保存）
+//         右クリック＝メニュー（閉じる・ピン留めの付け外し・もう 1 つ開く）。ピン留めは ~/.config/theta/dock.json
 //   右　：通知のベル（押す＝一覧／右クリック＝通知を止める。届いた数を出す）。常駐アプリは上のバーの右へ移した
 PanelWindow {
     id: dock
@@ -181,7 +181,7 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                 onClicked: mouse => {
                     const it = modelData;
-                    if (mouse.button === Qt.RightButton) { if (it.entry) dock.togglePin(it.id); return; }
+                    if (mouse.button === Qt.RightButton) { dock.openMenu(it, cellArea); return; }
                     if (mouse.button === Qt.MiddleButton || it.wins.length === 0) { if (it.entry) it.entry.execute(); return; }
                     // 開いている窓へ。すでにその窓にいるなら、同じアプリの次の窓へ
                     const i = it.wins.findIndex(w => w.activated);
@@ -224,7 +224,7 @@ PanelWindow {
                 Text {
                     visible: cellArea.containsMouse
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: 8 }
-                    text: (modelData.entry ? modelData.entry.name : modelData.id) + (modelData.pinned ? "" : "  ·  RIGHT-CLICK TO PIN")
+                    text: (modelData.entry ? modelData.entry.name : modelData.id) + "  ·  RIGHT-CLICK FOR MENU"
                     color: Theme.fg
                     style: Text.Outline; styleColor: "#000814"
                     font { family: Theme.mono; pixelSize: 12; letterSpacing: 1 }
@@ -263,6 +263,87 @@ PanelWindow {
     }
 
     // ── 開くもの
+    // ── アイコンの右クリックのメニュー（閉じる・ピン留め・もう 1 つ開く）
+    property var menuItem: null
+    function openMenu(it, cell) {
+        Ui.close();
+        const p = cell.mapToItem(null, cell.width / 2, 0);
+        dockMenu.cx = p.x;
+        menuItem = it;
+    }
+    PanelWindow {
+        id: dockMenu
+        property real cx: 0
+        screen: dock.screen
+        visible: dock.menuItem !== null
+        anchors { bottom: true; left: true }
+        margins { bottom: dock.band + 14; left: Math.max(8, cx - implicitWidth / 2) }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "theta-dock-menu"
+        implicitWidth: 230
+        implicitHeight: menuCol.implicitHeight + 16
+        color: "transparent"
+        readonly property var it: dock.menuItem
+        readonly property var wins: it ? it.wins : []
+        readonly property var current: wins.find(w => w.activated) ?? wins[0] ?? null
+        readonly property var actions: {
+            const a = [];
+            if (!it) return a;
+            if (wins.length === 1) a.push({ label: "閉じる", icon: "󰅖", run: () => wins[0].close() });
+            if (wins.length > 1) {
+                a.push({ label: "この窓を閉じる", icon: "󰅖", run: () => current.close() });
+                a.push({ label: "すべて閉じる（" + wins.length + "）", icon: "󰅙", run: () => wins.forEach(w => w.close()) });
+            }
+            if (it.entry) {
+                a.push({ label: it.pinned ? "ピン留めを外す" : "ピン留めする", icon: it.pinned ? "󰐄" : "󰐃", run: () => dock.togglePin(it.id) });
+                a.push({ label: wins.length ? "もう 1 つ開く" : "開く", icon: "󰐕", run: () => it.entry.execute() });
+            }
+            return a;
+        }
+        Chamfer {
+            anchors.fill: parent; cut: 8; double: true
+            fill: Theme.glass
+        }
+        Column {
+            id: menuCol
+            x: 8; y: 8; width: parent.width - 16
+            Text {
+                width: parent.width; height: 26
+                verticalAlignment: Text.AlignVCenter
+                leftPadding: 8
+                elide: Text.ElideRight
+                text: dockMenu.it ? (dockMenu.it.entry ? dockMenu.it.entry.name : dockMenu.it.id).toUpperCase() : ""
+                color: dock.gold
+                font { family: Theme.display; pixelSize: 14; letterSpacing: 2 }
+            }
+            Repeater {
+                model: dockMenu.actions
+                delegate: MouseArea {
+                    id: row
+                    required property var modelData
+                    width: menuCol.width; height: 32
+                    hoverEnabled: true
+                    onClicked: { const f = modelData.run; dock.menuItem = null; f(); }
+                    Rectangle { anchors.fill: parent; color: row.containsMouse ? Qt.rgba(dock.gold.r, dock.gold.g, dock.gold.b, 0.16) : "transparent" }
+                    Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.icon; color: dock.gold
+                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 15 } }
+                    Text { x: 36; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.label; color: Theme.fg
+                        font { family: Theme.ui; pixelSize: 14 } }
+                }
+            }
+        }
+    }
+    HyprlandFocusGrab {
+        active: dockMenu.visible
+        windows: [dockMenu]
+        onCleared: dock.menuItem = null
+    }
+    Connections {
+        target: Ui
+        function onOpenChanged() { if (Ui.open !== "") dock.menuItem = null; }
+    }
+
     AgencyStart { id: start; screen: dock.screen; screenName: dock.screen?.name ?? ""; dock: dock }
     AgencyNotes { id: notes; screen: dock.screen; screenName: dock.screen?.name ?? "" }
     HyprlandFocusGrab {

@@ -114,6 +114,14 @@ PanelWindow {
         return Math.pow(Math.max(0, Math.min(1, e)), 1.5);
     }
 
+    // ── 下地：SECURED のベルベット（theta-theme が書き出した壁紙）。壁紙の表示役が別の絵を出していても、地図の下は必ずこの質感
+    Image {
+        anchors.fill: parent
+        source: Theme.t.render ? "file://" + Theme.t.render + "/wallpaper.png" : ""
+        fillMode: Image.PreserveAspectCrop
+        cache: false
+    }
+
     // ── 陸地と海岸線
     Image {
         x: wm.mapX; y: wm.mapY; width: wm.mapW; height: wm.mapH
@@ -148,7 +156,7 @@ PanelWindow {
                     // 0 度（日の入り）〜 -18 度（天文薄明の終わり）で暗くなる
                     const k = Math.max(0, Math.min(1, (0.5 - alt) / 18.5));
                     if (k <= 0) continue;
-                    ctx.fillStyle = Qt.rgba(0.004, 0.012, 0.04, k * 0.62 * fade);
+                    ctx.fillStyle = Qt.rgba(0.004, 0.012, 0.04, k * 0.45 * fade);   // 夜でもベルベットの質感が見える濃さ
                     ctx.fillRect(i, j, 1, 1);
                 }
             }
