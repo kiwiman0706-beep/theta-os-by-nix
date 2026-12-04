@@ -4,6 +4,8 @@
 { config, lib, pkgs, ... }:
 {
   imports = [ ./hardware-configuration.nix ];
+  # 起動の紋章をすぐ出す（Intel の画面ドライバーを最初の段階で読む。無いと紋章が出るまで文字の画面が見える）
+  boot.initrd.kernelModules = [ "i915" ];
 
   theta.keyboard = "jp";
 

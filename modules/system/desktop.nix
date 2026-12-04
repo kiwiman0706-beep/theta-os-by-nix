@@ -20,6 +20,7 @@ in
       user = "greeter";
       command = "env THETA_SESSIONS_DIR=${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
         + " XKB_DEFAULT_LAYOUT=${config.theta.keyboard}"
+        + lib.optionalString config.theta.isVM " THETA_GREETER_SOFTWARE=1"
         + lib.optionalString (config.theta.panel != null) (let p = config.theta.panel; in
             " THETA_OUTPUTS=${lib.concatStringsSep "," p.outputs} THETA_TRANSFORM=${toString (p.transform * 90)} THETA_SCALE=${toString p.scale}")
         + " ${pkgs.theta-greeter}/bin/theta-greeter ${tuigreet}";

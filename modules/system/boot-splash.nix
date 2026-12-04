@@ -19,7 +19,9 @@
     "quiet"
     "udev.log_level=3"
     "rd.udev.log_level=3"
-    "systemd.show_status=true"   # Esc で見るログに [ OK ] の行を出す
+    # [ OK ] の行は出さない（失敗・遅れだけ）。true にすると、紋章が出る前（画面ドライバーの読み込み待ち）に文字の行が流れる
+    "systemd.show_status=auto"
+    "rd.systemd.show_status=auto"
     "vt.global_cursor_default=0" # 文字の画面のカーソルを出さない（つなぎ目で点滅しない）
     # 文字の画面の 16 色（0 = 紺の地、7 = ふだんの文字 = 金、2 = OK の緑、1 = 失敗の赤）
     "vt.default_red=7,224,127,217,79,181,92,217,42,240,157,246,124,205,134,246"

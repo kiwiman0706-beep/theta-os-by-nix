@@ -1,7 +1,16 @@
 # ログイン画面：cage（ログイン画面専用の小さな表示役）の中で Quickshell の greeter.qml を動かす。
 # すぐ落ちたら（3D の描画が使えない VM など）ソフトウェア描画でもう一度、それも駄目なら
 # 引数で渡された文字のログイン画面（tuigreet）に戻る。ログインできなくなることがないように。
-{ writeShellApplication, cage, quickshell, coreutils, wlr-randr, theta-theme }:
+{ writeShellApplication, writeShellScript, cage, quickshell, coreutils, wlr-randr, theta-theme }:
+let
+  # ログインした後のセッション（Hyprland など）を起こす役。greeter.qml が THETA_SESSION で受け取って使う。
+  # 文字の画面を紺一色にしてカーソルを隠し、セッションの起動の文字（Hyprland のロゴや DEBUG の行）を画面に出さない
+  session = writeShellScript "theta-session" ''
+    printf '\033[0m\033[2J\033[3J\033[H\033[?25l' 2>/dev/null || true
+    sleep 0.5
+    exec /bin/sh -c "exec $*" </dev/null >/dev/null 2>&1
+  '';
+in
 writeShellApplication {
   name = "theta-greeter";
   runtimeInputs = [ cage quickshell coreutils wlr-randr ];
@@ -9,6 +18,10 @@ writeShellApplication {
   text = ''
     # 文字の画面を紺一色にしてカーソルを隠す（起動の画面からの切り替えの一瞬に、起動の文字が見えないように）
     printf '\033[0m\033[2J\033[3J\033[H\033[?25l' 2>/dev/null || true
+    export THETA_SESSION=${session}
+    # cage・Quickshell の起動の文字は画面（文字の画面）ではなくファイルへ
+    log=/tmp/theta-greeter.log
+    : > "$log" 2>/dev/null || log=/dev/null
     shell=${theta-theme}/share/theta/shell/greeter.qml
     export THETA_SHELL_JSON=/var/lib/theta/greeter/shell.json
     export XKB_DEFAULT_LAYOUT=''${XKB_DEFAULT_LAYOUT:-jp}
@@ -35,9 +48,14 @@ writeShellApplication {
     if [ -z "''${THETA_OUTPUTS:-}" ]; then run='exec qs -p "$shell"'; fi
     [ "''${THETA_TRANSFORM:-}" = 0 ] && export THETA_TRANSFORM=normal
 
-    if lasted cage -s -m last -- sh -c "$run"; then exit 0; fi
+    # VM（THETA_GREETER_SOFTWARE=1）は 3D の描画で落ちやすいので、初めからソフトウェア描画で（1 回目の失敗の待ちと画面のちらつきを省く）
+    if [ -z "''${THETA_GREETER_SOFTWARE:-}" ]; then
+      if lasted cage -s -m last -- sh -c "$run" >>"$log" 2>&1; then exit 0; fi
+    fi
     if lasted env WLR_RENDERER=pixman QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 \
-         cage -s -m last -- sh -c "$run"; then exit 0; fi
+         cage -s -m last -- sh -c "$run" >>"$log" 2>&1; then exit 0; fi
+    # どちらも駄目なら文字のログイン画面。画面の文字を消し、カーソルを戻してから
+    printf '\033[2J\033[H\033[?25h' 2>/dev/null || true
     exec "$@"
   '';
 }

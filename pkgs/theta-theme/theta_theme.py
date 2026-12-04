@@ -1527,9 +1527,16 @@ def make_map(t: dict, width: int = 2400) -> Image.Image:
     return img
 
 
+def render_stamp(t: dict, size: tuple[int, int]) -> str:
+    """書き出しの「何で作ったか」：この版の theta-theme・テーマの中身・画面の大きさ・タイトルバーの有無。同じなら作り直さない。"""
+    h = hashlib.sha256(json.dumps(t, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+    return f"{Path(__file__).resolve()}|{h}|{size[0]}x{size[1]}|{windowbar_on()}|{prefs().get('core_mode', '')}"
+
+
 def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     size = size or screen_size()
+    (out / ".stamp").unlink(missing_ok=True)
     wp = make_wallpaper(t, size)
     wp.save(out / "wallpaper.png", optimize=False)
     make_preview(t, wp).save(out / "preview.png")
@@ -1543,6 +1550,7 @@ def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     (out / "theme.json").write_text(json.dumps(t, ensure_ascii=False, indent=2))
     if t.get("core"):
         make_map(t, width=size[0]).save(out / "map.png")
+    (out / ".stamp").write_text(render_stamp(t, size))
 
 
 def run(*cmd: str, check: bool = False) -> None:
@@ -1672,13 +1680,19 @@ def start_notifier(t: dict) -> None:
         time.sleep(0.3)
 
 
-def apply(name: str, reload: bool = True, transition: bool = True) -> None:
+def apply(name: str, reload: bool = True, transition: bool = True, only_if_stale: bool = False) -> None:
     themes = load_themes()
     if name not in themes:
         sys.exit(f"テーマ「{name}」がありません。theta-theme list で確認してください。")
     t = themes[name]
     out = STATE / "render" / name
-    render(t, out)
+    size = screen_size()
+    try:
+        fresh = only_if_stale and (out / ".stamp").read_text() == render_stamp(t, size)
+    except OSError:
+        fresh = False
+    if not fresh:
+        render(t, out, size)
     cur = STATE / "current"
     tmp = STATE / "current.tmp"
     if tmp.is_symlink() or tmp.exists():
@@ -1727,19 +1741,21 @@ def set_core(mode: str) -> None:
 
 
 def boot() -> None:
+    """ログインした直後（Hyprland の exec-once）。待たせないよう、絵の作り直しは要るときだけ、バー（入場の演出）を先に。"""
     name = current_name()
     if name not in load_themes():
         name = DEFAULT_THEME
-    apply(name, reload=False)
+    apply(name, reload=False, only_if_stale=True)
     t = load_themes()[name]
+    start_shell()
+    # 壁紙：awww は前回の絵を覚えていて最初にそれを出すので（別のテーマの絵が一瞬見える）、覚えた絵は使わない
     if not running("awww-daemon"):
-        spawn("awww-daemon")
+        spawn("awww-daemon", "--no-cache", "--quiet")
         for _ in range(30):
             time.sleep(0.1)
             if subprocess.run(["awww", "query"], capture_output=True).returncode == 0:
                 break
     run("awww", "img", str(STATE / "current" / "wallpaper.png"), "--transition-type", "fade")
-    start_shell()
     start_notifier(t)
     run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme",
         "prefer-dark" if t["mode"] == "dark" else "prefer-light")

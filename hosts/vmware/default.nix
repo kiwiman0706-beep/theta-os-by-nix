@@ -3,6 +3,8 @@
 { ... }:
 {
   imports = [ ./hardware-configuration.nix ];
+  # 起動の紋章をすぐ出す（VMware の画面ドライバーを最初の段階で読む。無いと紋章が出るまで文字の画面が見える）
+  boot.initrd.kernelModules = [ "vmwgfx" ];
 
   theta.isVM = true;
   virtualisation.vmware.guest.enable = true;   # open-vm-tools（解像度の自動調整・時刻・共有フォルダ）
