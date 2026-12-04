@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
@@ -33,7 +34,14 @@ PanelWindow {
         Rectangle { width: 1; height: parent.height; x: rail.isLeft ? parent.width - 1 : 0; color: rail.goldDim }
     }
 
+    // 帯の何もないところ：右クリックでタブを足す・取り込むなど
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: m => menu.openAt("", m.y)
+    }
     Column {
+        id: tabCol
         y: 14
         width: parent.width
         spacing: 6
@@ -45,7 +53,11 @@ PanelWindow {
                 readonly property bool cur: rail.openId === modelData.id
                 width: rail.width; height: label.implicitWidth + 44
                 hoverEnabled: true
-                onClicked: Ui.toggle("tab:" + modelData.id, rail.screen)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: m => {
+                    if (m.button === Qt.RightButton) menu.openAt(modelData.id, tab.y + tabCol.y + m.y);
+                    else Ui.toggle("tab:" + modelData.id, rail.screen);
+                }
                 Chamfer {
                     x: rail.isLeft ? 2 : 4; width: parent.width - 6; height: parent.height
                     cut: 7; tl: !rail.isLeft; bl: !rail.isLeft; tr: rail.isLeft; br: rail.isLeft
@@ -147,6 +159,109 @@ PanelWindow {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // ── 右クリックの編集メニュー（タブの上なら そのタブの操作＋足す、何もないところなら 足すだけ）
+    PopupWindow {
+        id: menu
+        property string target: ""
+        property real at: 0
+        function openAt(id, y) { Ui.close(); target = id; at = y; visible = true; }
+        anchor.window: rail
+        anchor.rect.x: rail.isLeft ? rail.width + 4 : -implicitWidth - 4
+        anchor.rect.y: Math.max(8, Math.min(at - 12, rail.height - implicitHeight - 8))
+        implicitWidth: 240
+        implicitHeight: menuCol.implicitHeight + 16
+        color: "transparent"
+        visible: false
+
+        readonly property var tab: target !== "" ? Tabs.find(target) : null
+        readonly property string other: rail.isLeft ? "RIGHT" : "LEFT"
+        readonly property var entries: {
+            const e = [];
+            if (tab) {
+                e.push({ head: (tab.label ?? tab.id) });
+                e.push({ glyph: "󰁝", text: "MOVE UP", act: () => Tabs.move(target, -1) });
+                e.push({ glyph: "󰁅", text: "MOVE DOWN", act: () => Tabs.move(target, 1) });
+                e.push({ glyph: rail.isLeft ? "󰁔" : "󰁍", text: "MOVE TO " + other + " EDGE", act: () => Tabs.flip(target) });
+                e.push({ glyph: "󰑕", text: "RENAME…", act: () => { renameP.target = target; renameP.running = true; } });
+                e.push({ glyph: "󰁔", text: "WIDER", act: () => Tabs.resize(target, 60) });
+                e.push({ glyph: "󰁍", text: "NARROWER", act: () => Tabs.resize(target, -60) });
+                e.push({ glyph: "󰆴", text: "REMOVE", act: () => Tabs.remove(target) });
+            }
+            e.push({ head: "ADD TO THIS EDGE" });
+            e.push({ glyph: "󰉋", text: "FOLDER…", act: () => { folderP.running = true; } });
+            e.push({ glyph: "󰃭", text: "TODAY (AGENDA + MAIL)", act: () => Tabs.add(rail.side, "today") });
+            e.push({ glyph: "󰸗", text: "CALENDAR (MONTH)", act: () => Tabs.add(rail.side, "calendar") });
+            e.push({ glyph: "󰇮", text: "MAIL", act: () => Tabs.add(rail.side, "mail") });
+            e.push({ glyph: "󰔛", text: "TIMER", act: () => Tabs.add(rail.side, "timer") });
+            e.push({ glyph: "󰅌", text: "CLIPBOARD", act: () => Tabs.add(rail.side, "clipboard") });
+            e.push({ glyph: "󰖟", text: "WEB", act: () => Tabs.add(rail.side, "web") });
+            e.push({ head: "ALL TABS" });
+            e.push({ glyph: "󰋺", text: "IMPORT FROM DESKHATCH…", act: () => Quickshell.execDetached(["theta-theme", "tabs-import"]) });
+            e.push({ glyph: "󰷈", text: "EDIT tabs.json", act: () => Quickshell.execDetached(["xdg-open", Tabs.file]) });
+            e.push({ glyph: "󰦛", text: "RESET TO DEFAULT", act: () => Tabs.reset() });
+            return e;
+        }
+
+        Chamfer { anchors.fill: parent; cut: 10; fill: Theme.glass; stroke: rail.goldDim; strokeWidth: 1 }
+        Column {
+            id: menuCol
+            x: 8; y: 8
+            width: parent.width - 16
+            Repeater {
+                model: menu.entries
+                delegate: MouseArea {
+                    id: mi
+                    required property var modelData
+                    width: menuCol.width
+                    height: modelData.head ? 26 : 28
+                    enabled: !modelData.head
+                    hoverEnabled: true
+                    onClicked: { menu.visible = false; modelData.act(); }
+                    Rectangle { anchors.fill: parent; visible: mi.containsMouse; color: Qt.rgba(rail.gold.r, rail.gold.g, rail.gold.b, 0.16) }
+                    Text {
+                        visible: !!mi.modelData.head
+                        anchors { left: parent.left; leftMargin: 6; bottom: parent.bottom; bottomMargin: 4 }
+                        width: parent.width - 12; elide: Text.ElideRight
+                        text: (mi.modelData.head ?? "").toUpperCase()
+                        color: rail.gold
+                        font { family: Theme.mono; pixelSize: 10; letterSpacing: 2 }
+                    }
+                    Row {
+                        visible: !mi.modelData.head
+                        anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                        spacing: 10
+                        Text { width: 16; text: mi.modelData.glyph ?? ""; color: rail.gold; font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 } }
+                        Text { text: mi.modelData.text ?? ""; color: Theme.fg; font { family: Theme.mono; pixelSize: 11; letterSpacing: 1 } }
+                    }
+                }
+            }
+        }
+    }
+    HyprlandFocusGrab {
+        active: menu.visible
+        windows: [rail, menu]
+        onCleared: menu.visible = false
+    }
+    // 名前とフォルダは、小さな入力窓（zenity）で聞く
+    Process {
+        id: renameP
+        property string target: ""
+        command: ["zenity", "--entry", "--title=Rename tab", "--text=New name", "--entry-text=" + (Tabs.find(target)?.label ?? "")]
+        stdout: StdioCollector { onStreamFinished: Tabs.rename(renameP.target, text.trim()) }
+    }
+    Process {
+        id: folderP
+        command: ["zenity", "--file-selection", "--directory", "--title=Folder for the new tab"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = text.trim();
+                if (p === "") return;
+                const home = Quickshell.env("HOME") ?? "";
+                Tabs.add(rail.side, "folder", p.startsWith(home) ? "~" + p.slice(home.length) : p);
             }
         }
     }

@@ -25,6 +25,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -2035,6 +2036,113 @@ def generate_icons(name: str | None, limit: int, force: bool, only: list[str], n
 # ---------------------------------------------------------------- 入口
 
 
+# ── DeskHatch（Windows・Mac 版）の書き出しファイルから、左右のタブ（~/.config/theta/tabs.json）を作る
+DESK_PLACES = {"@pc": "~", "@home": "~", "@documents": "~/Documents", "@downloads": "~/Downloads",
+               "@desktop": "~/Desktop", "@pictures": "~/Pictures", "@music": "~/Music", "@videos": "~/Videos"}
+TAB_GLYPH = {"folder": "󰉋", "calendar": "󰃭", "month": "󰸗", "mail": "󰇮", "clock": "󰔛", "clipboard": "󰅌", "web": "󰖟"}
+
+
+def desk_tabs_to_theta(tabs: list) -> tuple[list, list]:
+    """DeskHatch のタブ 1 列 → Theta のタブの列。埋め込みはしないので、Web のページは
+    メール・カレンダーは自前の表示へ、それ以外は 1 つの WEB タブのボタン（アプリの窓で開く）にまとめる。
+    戻り値：(タブ, 持ってこられなかったものの名前)"""
+    out, links, skipped = [], [], []
+
+    def add(tid, label, glyph, items, width=440):
+        ids = {t["id"] for t in out}
+        base, n = re.sub(r"[^a-z0-9_-]", "", tid.lower()) or "tab", 2
+        while tid in ids or not tid:
+            tid = f"{base}-{n}"; n += 1
+        out.append({"id": tid, "label": label.upper() if label.isascii() else label, "icon": glyph,
+                    "width": width, "items": items})
+
+    def page(t, url, label):
+        u = url or ""
+        if "mail.google.com" in u:
+            add(t.get("id", "mail"), label, TAB_GLYPH["mail"], [{"type": "mail", "max": 20}])
+        elif "calendar.google.com" in u:
+            month = not any(k in u for k in ("/day", "/agenda", "/week", "/schedule"))
+            add(t.get("id", "calendar"), label, TAB_GLYPH["month" if month else "calendar"],
+                [{"type": "calendar", "view": "month" if month else "agenda", "days": 7}], 560 if month else 440)
+        elif u.startswith("http"):
+            links.append({"label": label, "url": u})
+        else:
+            skipped.append(label)
+
+    for t in tabs:
+        if not isinstance(t, dict):
+            continue
+        typ, label = t.get("type"), str(t.get("label") or t.get("id") or "TAB")
+        if typ == "page":
+            page(t, t.get("url"), label)
+        elif typ in ("split", "tabs"):
+            for pane in t.get("panes") or []:
+                page(pane, pane.get("url"), str(pane.get("label") or label))
+        elif typ in ("folder", "files"):
+            path = t.get("path") or "@pc"
+            path = DESK_PLACES.get(path, path)
+            if re.match(r"^[A-Za-z]:\\", path):  # Windows のドライブは持ってこられない
+                skipped.append(label); continue
+            add(t.get("id", "folder"), label, TAB_GLYPH["folder"], [{"type": "folder", "path": path, "view": "grid"}])
+        elif typ == "tool" and t.get("tool") in ("clock", "timer", "stopwatch"):
+            add(t.get("id", "timer"), label, TAB_GLYPH["clock"], [{"type": "clock"}], 400)
+        elif typ == "tool" and t.get("tool") == "clipboard":
+            add(t.get("id", "clipboard"), label, TAB_GLYPH["clipboard"], [{"type": "clipboard"}], 420)
+        else:  # 電卓・エディタ・ランチャー・アプリの窓など（OS ごとに違うもの）は、今は持ってこない
+            skipped.append(label)
+    if links:
+        add("web", "WEB", TAB_GLYPH["web"], [{"type": "web", "links": links}], 420)
+    return out, skipped
+
+
+def tabs_import(path: str | None) -> None:
+    if not path:
+        r = subprocess.run(["zenity", "--file-selection", "--title=DeskHatch の書き出しファイル（.json）",
+                            "--file-filter=*.json"], capture_output=True, text=True)
+        path = r.stdout.strip()
+        if not path:
+            return
+    try:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+        data = d.get("data", d) if isinstance(d, dict) else {}
+    except (OSError, ValueError) as e:
+        sys.exit(f"読めませんでした：{e}")
+    # 画面の端ごとの並び（ss.tabs.<画面>.<端>）。上・下の端は右に寄せる
+    sides = {"left": [], "right": []}
+    for key, val in data.items():
+        if not key.startswith("ss.tabs"):
+            continue
+        try:
+            tabs = json.loads(val) if isinstance(val, str) else val
+        except ValueError:
+            continue
+        if not isinstance(tabs, list):
+            continue
+        side = "left" if key.endswith(".left") else "right"
+        if not sides[side]:
+            sides[side] = tabs
+    if not sides["left"] and not sides["right"]:
+        sys.exit("DeskHatch のタブが見つかりませんでした（設定の書き出しファイルを選んでください）")
+    result, skipped = {}, []
+    for side, tabs in sides.items():
+        result[side], sk = desk_tabs_to_theta(tabs)
+        skipped += sk
+    if not result["left"]:  # 左が空なら、いつものフォルダとクリップボードを置く
+        result["left"] = [{"id": "files", "label": "FILES", "icon": TAB_GLYPH["folder"], "width": 460,
+                           "items": [{"type": "folder", "path": "~", "view": "grid"}]},
+                          {"id": "clipboard", "label": "CLIPBOARD", "icon": TAB_GLYPH["clipboard"], "width": 420,
+                           "items": [{"type": "clipboard"}]}]
+    dest = CONFIG / "tabs.json"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        dest.replace(dest.with_suffix(".json.bak"))
+    dest.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+    n = len(result["left"]) + len(result["right"])
+    msg = f"{n} 個のタブを作りました" + (f"（持ってこなかったもの：{'、'.join(skipped[:8])}）" if skipped else "")
+    print(msg)
+    run("notify-send", "-a", "Theta", "DeskHatch から取り込み", msg)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="theta-theme", description="Theta OS のテーマ切替とアイコン生成")
     sub = ap.add_subparsers(dest="cmd")
@@ -2057,6 +2165,8 @@ def main() -> None:
     p.add_argument("--only", nargs="*", default=[])
     p.add_argument("--notify", action="store_true")
     p.add_argument("--model", default=os.environ.get("THETA_GEMINI_MODEL", DEFAULT_MODEL))
+    p = sub.add_parser("tabs-import", help="DeskHatch の書き出しファイルから左右のタブを作る")
+    p.add_argument("file", nargs="?")
     p = sub.add_parser("render")
     p.add_argument("name")
     p.add_argument("out")
@@ -2084,6 +2194,8 @@ def main() -> None:
         print("保存しました" if ask_key() else "やめました")
     elif a.cmd == "icons":
         generate_icons(a.name, a.limit, a.force, a.only, a.notify, a.model)
+    elif a.cmd == "tabs-import":
+        tabs_import(a.file)
     elif a.cmd == "render":
         w, h = (int(x) for x in a.size.split("x"))
         render(load_themes()[a.name], Path(a.out), (w, h))

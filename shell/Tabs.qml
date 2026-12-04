@@ -44,6 +44,58 @@ Singleton {
         for (const t of left.concat(right)) if (t.id === id) return t;
         return null;
     }
+    // ── 編集（帯の右クリックから）。変えたらすぐ tabs.json に書く
+    function save(c) {
+        conf = c;
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"', "sh", file, JSON.stringify(c, null, 2)]);
+    }
+    function copy() { return { left: left.slice(), right: right.slice() }; }
+    function sideOf(id) { return left.some(t => t.id === id) ? "left" : right.some(t => t.id === id) ? "right" : ""; }
+    function move(id, d) {
+        const c = copy(), s = sideOf(id); if (!s) return;
+        const a = c[s], i = a.findIndex(t => t.id === id), j = i + d;
+        if (j < 0 || j >= a.length) return;
+        [a[i], a[j]] = [a[j], a[i]];
+        save(c);
+    }
+    function flip(id) {
+        const c = copy(), s = sideOf(id); if (!s) return;
+        const o = s === "left" ? "right" : "left";
+        const t = c[s].find(x => x.id === id);
+        c[s] = c[s].filter(x => x.id !== id);
+        c[o] = c[o].concat([t]);
+        save(c);
+    }
+    function remove(id) { const c = copy(); c.left = c.left.filter(t => t.id !== id); c.right = c.right.filter(t => t.id !== id); save(c); }
+    function change(id, f) {
+        const c = copy(), s = sideOf(id); if (!s) return;
+        c[s] = c[s].map(t => t.id === id ? f(Object.assign({}, t)) : t);
+        save(c);
+    }
+    function rename(id, label) { if (label.trim() !== "") change(id, t => { t.label = label.trim(); return t; }); }
+    function resize(id, d) { change(id, t => { t.width = Math.max(320, Math.min(900, (t.width ?? 420) + d)); return t; }); }
+    function add(side, kind, arg) {
+        const tpl = ({
+            folder:   { id: "folder", label: (arg || "").split("/").filter(x => x).pop()?.toUpperCase() || "FOLDER", icon: "󰉋", width: 460, items: [{ type: "folder", path: arg || "~", view: "grid" }] },
+            today:    defaults.right[0],
+            calendar: defaults.right[1],
+            mail:     { id: "mail", label: "MAIL", icon: "󰇮", width: 440, items: [{ type: "mail", max: 20 }] },
+            timer:    defaults.right[2],
+            clipboard: defaults.left[2],
+            web:      defaults.right[3],
+        })[kind];
+        if (!tpl) return;
+        const t = JSON.parse(JSON.stringify(tpl));
+        const ids = left.concat(right).map(x => x.id);
+        let id = t.id, n = 2;
+        while (ids.includes(id)) id = t.id + "-" + n++;
+        t.id = id;
+        const c = copy();
+        c[side] = c[side].concat([t]);
+        save(c);
+    }
+    function reset() { conf = defaults; Quickshell.execDetached(["rm", "-f", file]); }
+
     function expand(p) { return (p || "").replace(/^~(?=\/|$)/, Quickshell.env("HOME") ?? ""); }
 
     FileView {

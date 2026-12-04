@@ -11,6 +11,7 @@
     bibata-cursors
     hyprlock
     fd                  # 上のバーの検索で、ファイルを名前で探す
+    zenity              # 小さな入力・ファイル選択の窓（タブの名前変更・フォルダ選び・DeskHatch の取り込み）
   ];
 
   programs.dconf.enable = true; # gsettings でダーク／ライト・アイコンを切り替える
