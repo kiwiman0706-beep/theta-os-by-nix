@@ -99,7 +99,7 @@ PanelWindow {
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "theta-drawer"
-        WlrLayershell.keyboardFocus: tab !== null ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: tab !== null ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None   // 開いている間はキー（Space でのぞく・Esc で閉じる）をここへ
         mask: Region { item: panel }
 
         Item {

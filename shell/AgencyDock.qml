@@ -30,7 +30,7 @@ PanelWindow {
     readonly property real top: height - band   // 帯の上端
 
     // ── ピン留め
-    readonly property var defaultPins: ["google-chrome", "kitty", "theta-files", "code", "steam"]
+    readonly property var defaultPins: ["google-chrome", "kitty", "org.gnome.Nautilus", "code", "steam"]
     property var pins: defaultPins
     FileView {
         id: pinFile

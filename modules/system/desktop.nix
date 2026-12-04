@@ -38,8 +38,17 @@ in
   services.udisks2.enable = true;
   hardware.graphics.enable = true;
 
+  # ── ファイル：ふだんは Nautilus（縮小表示つき）。Space で中身をのぞく（Sushi。Mac の QuickLook にあたる）
+  services.gnome.sushi.enable = true;
+  # 縮小表示を作る道具（動画・電子書籍・新しい画像の形式）。PDF は Papers が持っている
+  environment.pathsToLink = [ "/share/thumbnailers" ];
+  programs.gdk-pixbuf.modulePackages = with pkgs; [ webp-pixbuf-loader libavif libheif.out ];
+
   environment.systemPackages = with pkgs; [
     nautilus
+    ffmpegthumbnailer       # 動画の縮小表示
+    gnome-epub-thumbnailer  # EPUB・MOBI の表紙
+    libheif                 # HEIC（iPhone の写真）の縮小表示
     grim slurp wl-clipboard cliphist
     brightnessctl playerctl
     pwvucontrol         # 音の出入り（PipeWire 用に作られた GTK4 の新しい音量設定）

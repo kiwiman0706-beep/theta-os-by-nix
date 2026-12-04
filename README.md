@@ -372,8 +372,8 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 
 | 用途 | ソフト | ひとこと |
 |---|---|---|
-| ファイラー | **Yazi**（`Super + E`、フォルダを開くときも） | ターミナルで動く速いファイラー。画像・動画・PDF のプレビュー、テーマの配色。端末で `y` と打つと開き、閉じたときのフォルダに移る |
-| ファイラー（裏方） | Nautilus（`Super + Ctrl + E`） | ネットワークの共有フォルダ・USB・ほかのアプリの「ファイルを開く」画面 |
+| ファイラー | **Nautilus**（`Super + E`、フォルダを開くときも） | 写真・動画・PDF・電子書籍は縮小表示。**Space で中身をのぞく**（Sushi。Mac の QuickLook と同じ）。ネットワークの共有フォルダ・USB も |
+| ファイラー（キーボード） | Yazi（`Super + Ctrl + E`） | ターミナルで動く速いファイラー。端末で `y` と打つと開き、閉じたときのフォルダに移る |
 | 画像 | Loupe | GTK4 の画像ビューア |
 | PDF | Papers | GTK4 の文書ビューア |
 | 動画・音楽 | mpv | |
@@ -392,8 +392,8 @@ Yazi のおもなキー：Enter 開く ／ ←→ 上下の階層 ／ Space 選�
 | Super + Enter | ターミナル (Kitty) |
 | Super + Space | 検索（SECURED の上のバー。ほかのテーマでは Rofi） |
 | Super + D | アプリランチャー (Rofi) |
-| Super + E | ファイラー (Yazi。Kitty の中で) |
-| Super + Ctrl + E | ファイラー (Nautilus。ネットワークの共有フォルダ・USB など) |
+| Super + E | ファイラー (Nautilus。Space で中身をのぞく) |
+| Super + Ctrl + E | ファイラー (Yazi。Kitty の中で) |
 | Super + Q | ウィンドウを閉じる |
 | Super + F | 全画面 |
 | Super + V | フローティング切替 |

@@ -40,7 +40,7 @@ in
     "x-scheme-handler/http" = browserDesktop;
     "x-scheme-handler/https" = browserDesktop;
     "application/vnd.android.package-archive" = "theta-android-install.desktop";
-    "inode/directory" = "theta-files.desktop";     # フォルダは Yazi で開く
+    "inode/directory" = "org.gnome.Nautilus.desktop"; # フォルダは Nautilus で開く（Yazi は Super+Ctrl+E）
     "application/pdf" = "org.gnome.Papers.desktop";
   } // lib.genAttrs (map (x: "image/" + x) [ "png" "jpeg" "gif" "webp" "bmp" "tiff" "svg+xml" "avif" "heic" ]) (_: "org.gnome.Loupe.desktop") // {
   };

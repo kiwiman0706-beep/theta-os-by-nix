@@ -38,9 +38,9 @@ in
       # kitty が起動できない（3D の描画が使えない VM など）ときは、3D を使わない foot を開く
       "$term" = "${sw}kitty || ${sw}foot";
       "$menu" = "${sw}rofi -show drun";
-      # ふだんのファイラーは Yazi（Kitty の中で）。Nautilus は Super+Ctrl+E（ネットワークの共有フォルダなど）
-      "$files" = "${sw}kitty --class theta-files -e yazi || ${sw}foot --app-id theta-files yazi";
-      "$gfiles" = "${sw}nautilus";
+      # ふだんのファイラーは Nautilus（縮小表示・Space でのぞく）。キーボードで速く動くなら Yazi（Super+Ctrl+E）
+      "$files" = "${sw}nautilus";
+      "$tfiles" = "${sw}kitty --class theta-files -e yazi || ${sw}foot --app-id theta-files yazi";
 
       # 内蔵の画面を回す・拡大する機種（theta.panel）は、その画面だけ合わせる。つないだ外の画面はそのまま
       monitor = lib.optionals (panel != null) (map (o:
@@ -99,7 +99,7 @@ in
         "$mod, D, exec, $menu"
         "$mod, Space, exec, ${sw}theta-theme search" # 上のバーの検索（SECURED 以外は rofi）
         "$mod, E, exec, $files"
-        "$mod CTRL, E, exec, $gfiles"
+        "$mod CTRL, E, exec, $tfiles"
         "$mod, Q, killactive"
         "$mod SHIFT, E, exit"
         "$mod, V, togglefloating"
