@@ -5,7 +5,7 @@ import Quickshell.Services.Greetd
 
 // Theta OS のログイン画面（greetd + cage の中で動く）。
 // 今のテーマ（theta-theme が /var/lib/theta/greeter に置く shell.json と壁紙）で描く。
-//   agency（SECURED）… 金縁の板に AUTHORIZATION REQUIRED
+//   agency（SECURED）… 起動の画面の続き（BootScene）。紋章の内盤に名前とパスワードの欄
 //   gazee            … 立体の窓に黄色い札「ログイン」
 //   hud（DARK・LIGHT）… 計器盤の細い線
 ShellRoot {
@@ -16,6 +16,7 @@ ShellRoot {
     property bool busy: false
     property var sessions: []
     property int sessionIndex: 0
+    property bool granted: false        // 認証が通った（SECURED では欄を消して ACCESS GRANTED）
 
     // セッションの一覧（/run/current-system/sw/share/wayland-sessions）。Hyprland を先頭に
     Process {
@@ -45,16 +46,18 @@ ShellRoot {
     Connections {
         target: Greetd
         function onAuthMessage(msg, error, responseRequired, echoResponse) {
-            if (responseRequired) Greetd.respond(passField.input.text);
+            if (responseRequired) Greetd.respond(win.agency ? aPass.text : passField.input.text);
             else if (error) root.message = msg;
         }
         function onAuthFailure(msg) {
             root.message = "認証に失敗しました。もう一度入力してください";
             passField.input.text = "";
+            aPass.text = "";
             root.busy = false;
             Greetd.cancelSession();
         }
         function onReadyToLaunch() {
+            root.granted = true;
             const s = root.sessions[root.sessionIndex] ?? { exec: "start-hyprland" };
             const exec = s.exec && s.exec.trim() !== "" ? s.exec : "start-hyprland";
             // greetd はコマンドの部品を空白でつないで「exec <コマンド>」としてシェルで動かすので、1 行で渡す
@@ -89,6 +92,7 @@ ShellRoot {
 
         // ── 上：時計
         Column {
+            visible: !win.agency
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: parent.height * 0.12 }
             spacing: 4 * win.u
             Text {
@@ -112,6 +116,7 @@ ShellRoot {
         // ── 真ん中：ログインの板
         Item {
             id: card
+            visible: !win.agency
             width: 520 * win.u
             height: form.implicitHeight + 70 * win.u
             // GAZEE は壁紙の真ん中に大きなロゴがあるので、板を右に寄せる
@@ -258,10 +263,91 @@ ShellRoot {
         }
 
         // Enter でログイン、Tab で欄を移る
-        Shortcut { sequences: ["Return", "Enter"]; onActivated: { root.user = userField.input.text; root.login(); } }
+        Shortcut { sequences: ["Return", "Enter"]; onActivated: { root.user = win.agency ? aUser.text : userField.input.text; root.login(); } }
+
+        // ── SECURED：起動の画面の続き。同じ背景・空のバー・紋章のまま、内盤に名前とパスワードの欄
+        //    認証が通ったら欄を消して ACCESS GRANTED。デスクトップ側（AgencyIntro.qml）が紋章を消して地図とバーを出す
+        BootScene {
+            id: scene
+            visible: win.agency
+            readonly property real w: discR * 1.25          // 欄の幅（内盤の中に収まる）
+            readonly property real fs: Math.max(13, discR * 0.075)
+
+            component AField: Rectangle {
+                id: af
+                property alias text: ti2.text
+                property alias input: ti2
+                property string label
+                width: scene.w; height: scene.fs * 2.3
+                x: scene.cx - width / 2
+                color: Qt.rgba(0, 0, 0, 0.35)
+                border { width: 1; color: ti2.activeFocus ? "#D9B45A" : Qt.rgba(0.85, 0.71, 0.35, 0.4) }
+                opacity: root.granted ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 300 } }
+                Text {
+                    anchors { left: parent.left; leftMargin: scene.fs * 0.7; verticalCenter: parent.verticalCenter }
+                    visible: ti2.text === "" && !ti2.activeFocus
+                    text: af.label
+                    color: "#7884A3"
+                    font { family: Theme.display; pixelSize: scene.fs; letterSpacing: 2 }
+                }
+                TextInput {
+                    id: ti2
+                    anchors { fill: parent; leftMargin: scene.fs * 0.7; rightMargin: scene.fs * 0.7 }
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: "#EEE6CF"
+                    selectionColor: "#D9B45A"
+                    font { family: Theme.mono; pixelSize: scene.fs * 1.05 }
+                    clip: true
+                    KeyNavigation.tab: af === aUser ? aPass : aUser
+                }
+            }
+            AField { id: aUser; label: "USER"; y: scene.cy - scene.discR * 0.10; Component.onCompleted: text = root.user }
+            AField {
+                id: aPass; label: "PASSWORD"; y: scene.cy + scene.discR * 0.14
+                Component.onCompleted: { input.echoMode = TextInput.Password; if (win.agency) input.forceActiveFocus(); }
+            }
+            Text {
+                x: scene.cx - width / 2; y: scene.cy + scene.discR * 0.44
+                text: root.granted ? "ACCESS GRANTED" : root.busy ? "VERIFYING…" : "ENTER  ▸  AUTHENTICATE"
+                color: root.granted ? "#F6E3A1" : "#AEB7CC"
+                font { family: Theme.display; pixelSize: scene.fs * (root.granted ? 1.5 : 0.9); letterSpacing: 3 }
+            }
+            // 失敗したとき（紋章の下）
+            Text {
+                visible: root.message !== ""
+                x: scene.cx - width / 2; y: scene.cy + scene.ro * scene.f * 1.42
+                text: root.message
+                color: Theme.launch
+                font { family: Theme.ui; pixelSize: scene.fs }
+            }
+        }
+        // 下のバーの右：セッション・再起動・電源オフ（SECURED）
+        Row {
+            visible: win.agency
+            anchors { right: parent.right; bottom: parent.bottom; rightMargin: 24; bottomMargin: 12 }
+            spacing: 22
+            Text {
+                text: "◀ " + (root.sessions[root.sessionIndex]?.name ?? "Hyprland") + " ▶"
+                color: "#AEB7CC"
+                font { family: Theme.mono; pixelSize: 13 }
+                MouseArea { anchors.fill: parent; onClicked: root.sessionIndex = (root.sessionIndex + 1) % Math.max(1, root.sessions.length) }
+            }
+            Repeater {
+                model: [["RESTART", ["systemctl", "reboot"]], ["POWER OFF", ["systemctl", "poweroff"]]]
+                delegate: Text {
+                    required property var modelData
+                    text: modelData[0]
+                    color: "#AEB7CC"
+                    font { family: Theme.display; pixelSize: 14; letterSpacing: 2 }
+                    MouseArea { anchors.fill: parent; onClicked: Quickshell.execDetached(modelData[1]) }
+                }
+            }
+        }
 
         // ── 右下：再起動・電源オフ
         Row {
+            visible: !win.agency
             anchors { right: parent.right; bottom: parent.bottom; margins: 30 * win.u }
             spacing: 24 * win.u
             Repeater {
@@ -280,6 +366,7 @@ ShellRoot {
 
         // 左下：ホスト名とテーマ
         Text {
+            visible: !win.agency
             anchors { left: parent.left; bottom: parent.bottom; margins: 30 * win.u }
             text: "θ THETA OS  ·  " + Sys.host + "  ·  THEME " + Theme.label
             color: win.gazee ? "#FFFFFF" : Theme.faint

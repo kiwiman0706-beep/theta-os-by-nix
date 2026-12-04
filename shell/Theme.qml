@@ -47,10 +47,13 @@ Singleton {
     readonly property string ui: f.ui ?? "Noto Sans CJK JP"
 
     function reload() { view.reload(); }
+    // 初めの 1 回はその場で読む（blockLoading なので text() は読み終わるまで待つ）
+    Component.onCompleted: { try { const x = view.text(); if (x) root.t = JSON.parse(x); } catch (e) {} }
 
     FileView {
         id: view
         path: root.file
+        blockLoading: true      // 初めに読み終えてから部品を出す（読む前の仮の作り（hud）が一瞬映らないように）
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {

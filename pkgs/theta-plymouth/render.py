@@ -88,19 +88,7 @@ for ch, w in zip(text, widths):
         seal.alpha_composite(g, (int((C + rt * math.cos(r)) * SS - gc), int((C + rt * math.sin(r)) * SS - gc)))
     ang += (cw / rt) * 180 / math.pi
 
-# ── 内盤の中身：θ と THETA（時計の代わり）。θ はフォントに頼らず線で描く（Oswald にギリシャ文字が無い）
-f_name = ImageFont.truetype(f_disp, int(RI * 0.13 * SS))
-def theta(d, dx, dy, col):
-    cx, cy = (C + dx) * SS, (C - RI * 0.1 + dy) * SS
-    rx, ry, w = RI * 0.19 * SS, RI * 0.30 * SS, RI * 0.055 * SS
-    d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], outline=col, width=int(w))
-    d.rectangle([cx - rx + w / 2, cy - w * 0.4, cx + rx - w / 2, cy + w * 0.4], fill=col)
-glow = big(); theta(ImageDraw.Draw(glow), 0, 0, hexc("#D9B45A", 170))
-seal.alpha_composite(glow.filter(ImageFilter.GaussianBlur(10 * SS)))
-d = ImageDraw.Draw(seal)
-theta(d, 2, 3, (0, 0, 0, 200))
-theta(d, 0, 0, hexc("#F2D98E"))
-d.text((C * SS, (C + RI * 0.36) * SS), "T H E T A", font=f_name, fill=hexc("#D9B45A"), anchor="mm")
+# 内盤の中は空けておく（起動中は THETA OS と進み具合、ログイン画面では名前とパスワードの欄が入る）
 down(seal).save(f"{out}/seal.png")
 
 # ── 光の輪（青。目盛りの外）
@@ -110,30 +98,92 @@ for m in (1.32, 1.18, 1.08):
     circle(hd, RO * m, outline=(153, 209, 255, 90), width=int(1.2 * SS))
 down(halo).save(f"{out}/halo.png")
 
-# ── 小さな部品
+# ── 中央の見出し「THETA OS」（Oswald。字間を空ける）
+def spaced(text, font, fill, track):
+    w = sum(font.getlength(ch) for ch in text) + track * (len(text) - 1)
+    asc, desc = font.getmetrics()
+    im = Image.new("RGBA", (int(w) + 8, asc + desc + 8)); d = ImageDraw.Draw(im)
+    x = 4
+    for ch in text:
+        d.text((x + 2, 6), ch, font=font, fill=(0, 0, 0, 160))
+        d.text((x, 4), ch, font=font, fill=fill)
+        x += font.getlength(ch) + track
+    return im
+title = spaced("THETA OS", ImageFont.truetype(f_disp, int(RI * 0.20 * SS)), hexc("#E9C979"), RI * 0.05 * SS)
+title.resize((title.width // SS, title.height // SS), Image.LANCZOS).save(f"{out}/title.png")
+
+# ── 円形の進み具合（内盤のふち。120 の区切りを 1 つずつ灯す）
+NSEG, RR, TH = 120, RI * 0.90, RI * 0.035
+def arc(i0, i1, col):
+    im = big(); d = ImageDraw.Draw(im)
+    box = [(C - RR) * SS, (C - RR) * SS, (C + RR) * SS, (C + RR) * SS]
+    d.arc(box, -90 + i0 * 360 / NSEG, -90 + i1 * 360 / NSEG, fill=col, width=int(TH * SS))
+    return down(im)
+arc(0, NSEG, hexc("#D9B45A", 46)).save(f"{out}/track.png")
+arc(0, NSEG, hexc("#D9B45A")).save(f"{out}/ring-full.png")
+segs = []
+for i in range(NSEG):
+    im = arc(i, i + 1.15, hexc("#D9B45A"))
+    bb = im.getbbox(); im.crop(bb).save(f"{out}/seg-{i}.png"); segs.append((i, bb[0], bb[1]))
+head = Image.new("RGBA", (int(TH * 3) * SS,) * 2); hd = ImageDraw.Draw(head)
+hd.ellipse([0, 0, head.width - 1, head.height - 1], fill=hexc("#F6E3A1"))
+head = head.filter(ImageFilter.GaussianBlur(SS * 2)).resize((int(TH * 3),) * 2, Image.LANCZOS); head.save(f"{out}/head.png")
+with open(f"{out}/boot.script", "w") as fh:
+    for i, x, y in segs: fh.write(f"seg_x[{i}] = {x}; seg_y[{i}] = {y};\n")
+    fh.write(f"NSEG = {NSEG}; RR = {RR};\n")
+
 def part(name, w, h, fill, rot=0):
     im = Image.new("RGBA", (w * SS, h * SS)); ImageDraw.Draw(im).rectangle([0, 0, w * SS - 1, h * SS - 1], fill=fill)
     im = im.resize((w, h), Image.LANCZOS)
     if rot: im = im.rotate(rot, expand=True, resample=Image.BICUBIC)
     im.save(f"{out}/{name}.png")
 part("diamond", 9, 9, hexc("#4FA8E8"), 45)
-part("mark", 8, 8, hexc("#F6E3A1"), 45)
-# 目盛り（60 本。5 本ごとに長い）。灯ったものと消えたものを 1 本ずつ回して保存
-for i in range(60):
-    for state, col in (("on", hexc("#D9B45A")), ("off", hexc("#D9B45A", 64))):
-        im = Image.new("RGBA", (S, S))
-        w, h = (3, 14) if i % 5 == 0 else (1.5, 7)
-        y0 = C - RI + RI * 0.04
-        ImageDraw.Draw(im).rectangle([C - w / 2, y0, C + w / 2, y0 + h], fill=col)
-        im = im.rotate(-i * 6, center=(C, C), resample=Image.BICUBIC)
-        bb = im.getbbox()
-        im.crop(bb).save(f"{out}/tick-{state}-{i}.png")
-        if state == "on":
-            with open(f"{out}/ticks.script", "a") as fh: fh.write(f"tick_x[{i}] = {bb[0]}; tick_y[{i}] = {bb[1]};\n")
 
-# 内盤の半径（script が目盛りの印を回すのに使う）
-with open(f"{out}/ticks.script", "a") as fh: fh.write(f"SEAL = {S}; RO = {RO}; RI = {RI};\n")
+# ── 上下のバー（中身の無い形だけ。シェルの AgencyBar・AgencyDock と同じ寸法、論理の px）
+BAND, TABH, SLOPE, BBAND, BTOP = 46, 56, 26, 44, 10
+def vgrad_img(w, h, top, bot):
+    im = Image.new("RGBA", (w, h))
+    for y in range(h):
+        t = y / max(1, h - 1)
+        im.paste(tuple(round(top[j] + (bot[j] - top[j]) * t) for j in range(4)), (0, y, w, y + 1))
+    return im
+TOPC, BOTC, TABC = (5, 13, 33, 245), (10, 26, 61, 230), (10, 26, 61, 245)
+GOLD = hexc("#D9B45A")
+def band_top():
+    im = Image.new("RGBA", (4, BAND + 2)); im.alpha_composite(vgrad_img(4, BAND, TOPC, BOTC))
+    ImageDraw.Draw(im).rectangle([0, BAND, 3, BAND + 1], fill=GOLD[:3] + (230,)); return im
+def band_bot():
+    im = Image.new("RGBA", (4, BBAND + 1)); im.alpha_composite(vgrad_img(4, BBAND, BOTC, TOPC), (0, 1))
+    ImageDraw.Draw(im).rectangle([0, 0, 3, 1], fill=GOLD[:3] + (230,)); return im
+def tab(w, top):
+    W, H2 = w + SLOPE * 2, (TABH + 2) if top else (BBAND + BTOP + 1)
+    im = Image.new("RGBA", (W * SS, H2 * SS)); d = ImageDraw.Draw(im)
+    if top:
+        im.alpha_composite(vgrad_img(W * SS, BAND * SS, TOPC, BOTC))
+        pts = [(0, BAND), (SLOPE, TABH), (SLOPE + w, TABH), (W, BAND)]
+    else:
+        im.alpha_composite(vgrad_img(W * SS, BBAND * SS, BOTC, TOPC), (0, BTOP * SS))
+        pts = [(0, BTOP), (SLOPE, 0), (SLOPE + w, 0), (W, BTOP)]
+    pts = [(x * SS, (y + (1 if not top else 0)) * SS) for x, y in pts]
+    d.polygon(pts, fill=TABC)
+    d.line(pts, fill=GOLD, width=int(1.5 * SS))
+    return im.resize((W, H2), Image.LANCZOS)
+band_top().save(f"{out}/band-top.png"); band_bot().save(f"{out}/band-bot.png")
+for w in (520, 400): tab(w, True).save(f"{out}/tab-top-{w}.png")
+for w in (312, 240): tab(w, False).save(f"{out}/tab-bot-{w}.png")
 
-# ── 背景：ベルベットの壁紙（1920 幅に縮める）
+# 紋章の大きさ（script とログイン画面が同じ所に置くため）
+with open(f"{out}/boot.script", "a") as fh: fh.write(f"SEAL = {S}; RO = {RO}; RI = {RI};\n")
+
+# ── 背景：デスクトップと同じ、ベルベットの写真を SECURED の色（themes/secured.json の grade）に寄せたもの
+def grade(img, stops, amount):
+    cols = [hexc(x) for x in stops]; lut = [[], [], []]
+    for i in range(256):
+        k = i / 255 * (len(cols) - 1); j = min(int(k), len(cols) - 2); f = k - j
+        for ch in range(3): lut[ch].append(round(cols[j][ch] + (cols[j + 1][ch] - cols[j][ch]) * f))
+    lum = img.convert("L")
+    mapped = Image.merge("RGB", [lum.point(lut[i]) for i in range(3)])
+    return Image.blend(img, mapped, amount)
 bg = Image.open(wall).convert("RGB")
-bg.thumbnail((1920, 1920)); bg.save(f"{out}/bg.png")
+bg.thumbnail((1920, 1920))
+grade(bg, ["#020814", "#071330", "#0E2860", "#2456A8"], 0.85).save(f"{out}/bg.png")

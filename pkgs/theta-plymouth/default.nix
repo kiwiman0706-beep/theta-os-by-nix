@@ -21,7 +21,7 @@ stdenvNoCC.mkDerivation {
     d=$out/share/plymouth/themes/theta
     mkdir -p $d
     cp work/*.png $d/
-    cat work/ticks.script pkgs/theta-plymouth/theta.script > $d/theta.script
+    cat work/boot.script pkgs/theta-plymouth/theta.script > $d/theta.script
     cat > $d/theta.plymouth <<EOT
     [Plymouth Theme]
     Name=Theta

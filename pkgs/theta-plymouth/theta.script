@@ -1,10 +1,12 @@
-// Theta OS の起動画面（SECURED の紋章）。絵は render.py が作り、目盛りの位置（tick_x・tick_y）と大きさ（SEAL・RO・RI）は
-// ビルドのときにこの前へ足される。Esc で文字の起動ログ（details）との切り替え（Plymouth が持っている）。
+// Theta OS の起動画面。デスクトップ（SECURED）と同じ背景に、中身の空の上下のバーと金の紋章。
+// 紋章の内盤に THETA OS・Loading...・今していること、ふちの円で進み具合。
+// 絵は render.py が作り、区切りの位置（seg_x・seg_y）と大きさ（SEAL・RO・RI・RR）はビルドのときにこの前へ足される。
+// Esc で文字の起動ログ（details）との切り替え（Plymouth が持っている）。
+// ログイン画面（shell/greeter.qml）は同じ大きさ・同じ位置で紋章を描き、内盤に名前とパスワードの欄を出す。
 W = Window.GetWidth(); H = Window.GetHeight();
 SHORT = Math.Min(W, H);
-F = SHORT * 0.30 / RO;                  // 紋章の外輪の半径を、画面の短い辺の 0.30 倍に
-CX = W / 2; CY = H * 0.46;
-if (H > W) CY = H / 2;                   // 縦長の画面（回す前の GPD など）は真ん中
+F = SHORT * 0.30 / RO;                  // 紋章の外輪の半径 = 画面の短い辺の 0.30 倍（greeter.qml と同じ）
+CX = W / 2; CY = H / 2;
 
 Window.SetBackgroundTopColor(0.027, 0.075, 0.188);     // #071330
 Window.SetBackgroundBottomColor(0.016, 0.047, 0.133);
@@ -15,6 +17,18 @@ k = Math.Max(W / bg_img.GetWidth(), H / bg_img.GetHeight());
 bg = Sprite(bg_img.Scale(bg_img.GetWidth() * k, bg_img.GetHeight() * k));
 bg.SetPosition((W - bg_img.GetWidth() * k) / 2, (H - bg_img.GetHeight() * k) / 2, -100);
 
+// ── 上下のバー（中身は空。寸法はシェルの AgencyBar・AgencyDock と同じ）
+TABW = 520; DOCKW = 312;
+if (W < 1600) { TABW = 400; DOCKW = 240; }
+bt = Image("band-top.png");
+top_band = Sprite(bt.Scale(W, bt.GetHeight())); top_band.SetPosition(0, 0, 20);
+tt = Image("tab-top-" + TABW + ".png");
+top_tab = Sprite(tt); top_tab.SetPosition(Math.Int((W - TABW) / 2) - 26, 0, 21);
+bb = Image("band-bot.png");
+bot_band = Sprite(bb.Scale(W, bb.GetHeight())); bot_band.SetPosition(0, H - bb.GetHeight(), 20);
+tb = Image("tab-bot-" + DOCKW + ".png");
+bot_tab = Sprite(tb); bot_tab.SetPosition(Math.Int((W - DOCKW) / 2) - 26, H - tb.GetHeight(), 21);
+
 fun place(img, z) {
   s = Sprite(img.Scale(img.GetWidth() * F, img.GetHeight() * F));
   s.SetPosition(CX - img.GetWidth() * F / 2, CY - img.GetHeight() * F / 2, z);
@@ -22,58 +36,68 @@ fun place(img, z) {
 }
 halo = place(Image("halo.png"), 1);
 seal = place(Image("seal.png"), 2);
-halo.SetOpacity(0); seal.SetOpacity(0);
+track = place(Image("track.png"), 3);
+halo.SetOpacity(0); seal.SetOpacity(0); track.SetOpacity(0);
 
-// ── 秒の目盛り 60 本（進み具合で灯る）
-for (i = 0; i < 60; i++) {
-  on_img[i] = Image("tick-on-" + i + ".png");
-  off_img[i] = Image("tick-off-" + i + ".png");
-  on_img[i] = on_img[i].Scale(Math.Max(1, on_img[i].GetWidth() * F), Math.Max(1, on_img[i].GetHeight() * F));
-  off_img[i] = off_img[i].Scale(Math.Max(1, off_img[i].GetWidth() * F), Math.Max(1, off_img[i].GetHeight() * F));
-  tick[i] = Sprite(off_img[i]);
-  tick[i].SetPosition(CX + (tick_x[i] - SEAL / 2) * F, CY + (tick_y[i] - SEAL / 2) * F, 3);
-  tick[i].SetOpacity(0);
-  lit[i] = 0;
+// ── 円形の進み具合（120 の区切り）
+for (i = 0; i < NSEG; i++) {
+  im = Image("seg-" + i + ".png");
+  seg[i] = Sprite(im.Scale(Math.Max(1, im.GetWidth() * F), Math.Max(1, im.GetHeight() * F)));
+  seg[i].SetPosition(CX + (seg_x[i] - SEAL / 2) * F, CY + (seg_y[i] - SEAL / 2) * F, 4);
+  seg[i].SetOpacity(0);
 }
-// 今の位置の印（明るい菱形）
-mark_img = Image("mark.png");
-mark_img = mark_img.Scale(mark_img.GetWidth() * F * 1.4, mark_img.GetHeight() * F * 1.4);
-mark = Sprite(mark_img);
-mark.SetOpacity(0);
+head_img = Image("head.png");
+head_img = head_img.Scale(head_img.GetWidth() * F * 1.6, head_img.GetHeight() * F * 1.6);
+head = Sprite(head_img); head.SetOpacity(0);
 
 // ── 外を回る 8 つの青い菱形
 dia_img = Image("diamond.png");
 dia_img = dia_img.Scale(dia_img.GetWidth() * F * 1.2, dia_img.GetHeight() * F * 1.2);
 for (i = 0; i < 8; i++) { dia[i] = Sprite(dia_img); dia[i].SetOpacity(0); }
 
-// ── 文字（下の状態・メッセージ・Esc の案内）
-FONT = "Share Tech Mono " + Math.Int(Math.Max(12, SHORT / 60));
-SMALL = "Share Tech Mono " + Math.Int(Math.Max(10, SHORT / 85));
+// ── 内盤の文字
+ti = Image("title.png");
+ti = ti.Scale(ti.GetWidth() * F, ti.GetHeight() * F);
+title = Sprite(ti); title.SetPosition(CX - ti.GetWidth() / 2, CY - RI * F * 0.30 - ti.GetHeight() / 2, 6);
+title.SetOpacity(0);
+BIG = "Share Tech Mono " + Math.Int(Math.Max(12, RI * F * 0.085));
+SMALL = "Share Tech Mono " + Math.Int(Math.Max(10, RI * F * 0.058));
 mode = Plymouth.GetMode();
-if (mode == "shutdown") title = "SHUTTING DOWN";
-else if (mode == "reboot") title = "RESTARTING";
-else if (mode == "updates" || mode == "system-upgrade" || mode == "firmware-upgrade") title = "APPLYING UPDATES";
-else title = "BOOT SEQUENCE";
-TY = CY + RO * F * 1.42;
+if (mode == "shutdown") word = "Shutting down";
+else if (mode == "reboot") word = "Restarting";
+else if (mode == "updates" || mode == "system-upgrade" || mode == "firmware-upgrade") word = "Updating";
+else word = "Loading";
 fun text_at(sprite, str, y, font, r, g, b, a) {
   img = Image.Text(str, r, g, b, a, font);
   sprite.SetImage(img);
   sprite.SetPosition(CX - img.GetWidth() / 2, y, 10);
 }
-status = Sprite(); hint = Sprite(); msg = Sprite();
-pct = 0;
-fun show_status() {
-  text_at(status, title + "   ·   " + Math.Int(pct * 100) + "%", TY, FONT, 0.85, 0.71, 0.35, 1);
+loading = Sprite(); doing = Sprite(); hint = Sprite(); msg = Sprite();
+LY = CY + RI * F * 0.02;
+DY = CY + RI * F * 0.24;
+dots = -1;
+text_at(hint, "ESC  ·  BOOT LOG", H - SHORT * 0.10, SMALL, 0.47, 0.52, 0.64, 1);
+
+// 今していること：systemd が知らせてくるユニットの名前（.service などは外す）
+fun status(str) {
+  name = str;
+  for (j = 0; j < 4; j++) {
+    if (name.SubString(name.Length() - 8, name.Length()) == ".service") name = name.SubString(0, name.Length() - 8);
+    else if (name.SubString(name.Length() - 7, name.Length()) == ".target") name = name.SubString(0, name.Length() - 7);
+    else if (name.SubString(name.Length() - 6, name.Length()) == ".mount") name = name.SubString(0, name.Length() - 6);
+    else if (name.SubString(name.Length() - 7, name.Length()) == ".socket") name = name.SubString(0, name.Length() - 7);
+  }
+  if (name.Length() > 30) name = name.SubString(0, 29) + "~";
+  text_at(doing, "> " + name, DY, SMALL, 0.68, 0.72, 0.80, 1);
 }
-show_status();
-text_at(hint, "ESC  ·  SHOW LOG", H - SHORT * 0.06, SMALL, 0.47, 0.52, 0.64, 1);
+Plymouth.SetUpdateStatusFunction(status);
 
 // ── 動き
-t = 0;
+t = 0; pct = 0; shown = 0;
 fun refresh() {
   t++;
   a = Math.Min(1, t / 25);                        // はじめの 0.5 秒で浮かび上がる
-  seal.SetOpacity(a);
+  seal.SetOpacity(a); track.SetOpacity(a); title.SetOpacity(a);
   halo.SetOpacity(a * (0.65 + 0.35 * Math.Sin(t / 18)));
   for (i = 0; i < 8; i++) {
     ang = t / 220 + i * Math.Pi / 4;
@@ -81,43 +105,47 @@ fun refresh() {
                        CY + RO * F * 1.18 * Math.Sin(ang) - dia_img.GetHeight() / 2, 4);
     dia[i].SetOpacity(a);
   }
-  n = Math.Int(pct * 60);
-  for (i = 0; i < 60; i++) {
-    if (i <= n && lit[i] == 0) { tick[i].SetImage(on_img[i]); lit[i] = 1; }
-    tick[i].SetOpacity(a);
+  // 進み具合は少しずつ追いかける（飛ばない）
+  shown = shown + (pct - shown) * 0.08;
+  n = Math.Int(shown * NSEG);
+  for (i = 0; i < NSEG; i++) {
+    if (i < n) seg[i].SetOpacity(a); else seg[i].SetOpacity(0);
   }
-  // 印は今の目盛りの内側で、ゆっくり明滅
-  ang = n * Math.Pi / 30 - Math.Pi / 2;
-  mark.SetPosition(CX + RI * F * 0.86 * Math.Cos(ang) - mark_img.GetWidth() / 2,
-                   CY + RI * F * 0.86 * Math.Sin(ang) - mark_img.GetHeight() / 2, 5);
-  mark.SetOpacity(a * (0.6 + 0.4 * Math.Sin(t / 6)));
+  ang = shown * 2 * Math.Pi - Math.Pi / 2;
+  head.SetPosition(CX + RR * F * Math.Cos(ang) - head_img.GetWidth() / 2,
+                   CY + RR * F * Math.Sin(ang) - head_img.GetHeight() / 2, 5);
+  head.SetOpacity(a * (0.7 + 0.3 * Math.Sin(t / 5)));
+  d = Math.Int(t / 20) % 4;
+  if (d != dots) {
+    dots = d; s = word;
+    for (j = 0; j < 3; j++) { if (j < d) s = s + "."; else s = s + " "; }
+    text_at(loading, s, LY, BIG, 0.93, 0.90, 0.81, a);
+  }
 }
 Plymouth.SetRefreshFunction(refresh);
 
-fun progress(duration, p) {
-  if (p > pct) { pct = p; show_status(); }
-}
+fun progress(duration, p) { if (p > pct) pct = p; }
 Plymouth.SetBootProgressFunction(progress);
 
-fun message(str) { text_at(msg, str, TY + SHORT * 0.05, SMALL, 0.68, 0.72, 0.80, 1); }
+fun message(str) { text_at(msg, str, CY + RO * F * 1.45, SMALL, 0.68, 0.72, 0.80, 1); }
 Plymouth.SetMessageFunction(message);
 
-// ── パスワード（ディスクの暗号化を使うとき）・質問
+// ── パスワード（ディスクの暗号化を使うとき）・質問。内盤の下半分に出す
 prompt = Sprite(); field = Sprite();
 fun password(p, bullets) {
-  if (p == "") p = "ENTER PASSPHRASE";
-  text_at(prompt, p, TY + SHORT * 0.05, FONT, 0.93, 0.90, 0.81, 1);
+  if (p == "") p = "PASSPHRASE";
+  text_at(prompt, p, DY, SMALL, 0.85, 0.71, 0.35, 1);
   s = "";
-  for (i = 0; i < bullets && i < 32; i++) s = s + "* ";
-  text_at(field, "[ " + s + "]", TY + SHORT * 0.10, FONT, 0.85, 0.71, 0.35, 1);
-  prompt.SetOpacity(1); field.SetOpacity(1);
+  for (i = 0; i < bullets && i < 20; i++) s = s + "* ";
+  text_at(field, "[ " + s + "]", DY + RI * F * 0.14, BIG, 0.93, 0.90, 0.81, 1);
+  doing.SetOpacity(0); prompt.SetOpacity(1); field.SetOpacity(1);
 }
 fun question(p, entry) {
-  text_at(prompt, p, TY + SHORT * 0.05, FONT, 0.93, 0.90, 0.81, 1);
-  text_at(field, "[ " + entry + " ]", TY + SHORT * 0.10, FONT, 0.85, 0.71, 0.35, 1);
-  prompt.SetOpacity(1); field.SetOpacity(1);
+  text_at(prompt, p, DY, SMALL, 0.85, 0.71, 0.35, 1);
+  text_at(field, "[ " + entry + " ]", DY + RI * F * 0.14, BIG, 0.93, 0.90, 0.81, 1);
+  doing.SetOpacity(0); prompt.SetOpacity(1); field.SetOpacity(1);
 }
-fun normal() { prompt.SetOpacity(0); field.SetOpacity(0); }
+fun normal() { prompt.SetOpacity(0); field.SetOpacity(0); doing.SetOpacity(1); }
 Plymouth.SetDisplayPasswordFunction(password);
 Plymouth.SetDisplayQuestionFunction(question);
 Plymouth.SetDisplayNormalFunction(normal);

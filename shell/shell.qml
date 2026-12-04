@@ -31,6 +31,7 @@ ShellRoot {
             Part { active: Theme.style === "agency"; source: "AgencyRailRight.qml" }
             Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode !== "map"; source: "AgencyCore.qml" }
             Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode === "map"; source: "AgencyMap.qml" }
+            Part { active: Theme.style === "agency"; source: "AgencyIntro.qml" }
         }
     }
 
