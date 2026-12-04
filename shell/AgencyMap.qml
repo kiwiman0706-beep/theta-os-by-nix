@@ -258,7 +258,7 @@ PanelWindow {
 
     // ── 左上：UTC と、自分の場所の日の出・日の入り（見出しは置かず、控えめに）
     Column {
-        x: 30; y: 72
+        x: 56; y: 72
         spacing: 3
         Text {
             text: "UTC " + Qt.formatDateTime(new Date(Sys.now.getTime() + Sys.now.getTimezoneOffset() * 60000), "yyyy.MM.dd  HH:mm")

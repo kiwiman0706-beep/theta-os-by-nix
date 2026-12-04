@@ -8,7 +8,7 @@ import Quickshell.Services.UPower
 // SECURED の上のバー。飾りの文字は置かず、どの部分も押せば役に立つものにする。
 //   左　：θ の銘板 … システムメニュー（ロック・ログアウト・再起動・電源・テーマ）。右クリックでテーマ一覧
 //   中央：出っ張り … 検索。クリックか Super+Space で、下へ伸びて結果が出る
-//   右　：状態と時計 … ふだんは要点だけ。クリックで詳細
+//   右　：状態・常駐アプリ（トレイ）・時計 … ふだんは要点だけ。クリックで詳細
 PanelWindow {
     id: bar
     anchors { top: true; left: true; right: true }
@@ -169,6 +169,8 @@ PanelWindow {
                 color: UPower.displayDevice.percentage < 0.15 ? Theme.launch : Theme.fg
                 font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
             }
+            // 常駐アプリ（入力方式・ネットワーク・Tailscale など）
+            Tray { anchors.verticalCenter: parent.verticalCenter; window: bar; size: 16 }
             Rectangle { width: 1; height: 24; color: bar.goldDim; anchors.verticalCenter: parent.verticalCenter }
             Text {
                 anchors.verticalCenter: parent.verticalCenter

@@ -11,7 +11,7 @@ import Quickshell.Hyprland
 //   中央：ドック … よく使うアプリ（ピン留め）と、開いているアプリ。開いているものには下に印
 //         押す＝その窓へ（同じアプリが複数なら順に）／開いていなければ起動。中クリック＝もう 1 つ起動
 //         右クリック＝ピン留めの付け外し（~/.config/theta/dock.json に保存）
-//   右　：常駐アプリ（入力方式・ネットワーク・Tailscale など）と通知（押す＝最後の通知を出し直す／右クリック＝通知を止める）
+//   右　：通知（押す＝最後の通知を出し直す／右クリック＝通知を止める）。常駐アプリは上のバーの右へ移した
 PanelWindow {
     id: dock
     anchors { bottom: true; left: true; right: true }
@@ -214,8 +214,6 @@ PanelWindow {
     Row {
         anchors { right: parent.right; rightMargin: 16; bottom: parent.bottom; bottomMargin: 13 }
         spacing: 14
-        Tray { anchors.verticalCenter: parent.verticalCenter; window: dock; size: 18 }
-        Rectangle { width: 1; height: 20; color: dock.goldDim; anchors.verticalCenter: parent.verticalCenter }
         MouseArea {
             id: bell
             property bool quiet: false
