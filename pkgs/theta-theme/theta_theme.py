@@ -729,10 +729,7 @@ def make_wallpaper(t: dict, size: tuple[int, int]) -> Image.Image:
         for (x, y, sx, sy) in [(m, m, 1, 1), (w - m, m, -1, 1), (m, h - m, 1, -1), (w - m, h - m, -1, -1)]:
             d.line([(x, y), (x + sx * L, y)], fill=rgb(c["accent"]), width=2 * u)
             d.line([(x, y), (x, y + sy * L)], fill=rgb(c["accent"]), width=2 * u)
-        # 大きな θ と銘板
-        big = font("theta-light", 760 * u)
-        d.text((w * 0.70, h * 0.48), "θ", font=big, fill=rgb(mix(c["bg"], c["fg"], 0.07)), anchor="mm")
-        d.text((m + 28 * u, h - m - 170 * u), "THETA OS", font=font("oswald", 96 * u), fill=rgb(mix(c["bg"], c["fg"], 0.16)))
+        # 銘板（大きな θ と THETA OS の文字は置かない。うるさいので）
         d.text((m + 32 * u, h - m - 44 * u), f"// NIX  ·  THEME {t['label']}  ·  SYS NOMINAL",
                font=font("mono", 22 * u), fill=rgb(c["accent"]))
         ys = h * 0.30

@@ -62,6 +62,9 @@ ShellRoot {
             const exec = s.exec && s.exec.trim() !== "" ? s.exec : "start-hyprland";
             // greetd はコマンドの部品を空白でつないで「exec <コマンド>」としてシェルで動かすので、1 行で渡す
             // （部品に分けると区切りが崩れて、何も起動せずに終わる）。念のため 1 秒待ってから起動する
+            // 起動役（theta-greeter）に「ログインできた」と知らせる印
+            const mark = Quickshell.env("THETA_GREETER_MARK");
+            if (mark) Quickshell.execDetached(["touch", mark]);
             Greetd.launch(["/bin/sh -c 'sleep 1; exec " + exec.replace(/'/g, "") + "'"],
                           ["PATH=/run/wrappers/bin:/etc/profiles/per-user/" + root.user + "/bin:/run/current-system/sw/bin",
                            "XDG_SESSION_TYPE=wayland"]);
@@ -368,7 +371,7 @@ ShellRoot {
         Text {
             visible: !win.agency
             anchors { left: parent.left; bottom: parent.bottom; margins: 30 * win.u }
-            text: "θ THETA OS  ·  " + Sys.host + "  ·  THEME " + Theme.label
+            text: Sys.host.toUpperCase() + "  ·  THEME " + Theme.label
             color: win.gazee ? "#FFFFFF" : Theme.faint
             style: win.gazee ? Text.Outline : Text.Normal
             styleColor: "#1A1A1A"

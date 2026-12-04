@@ -6,7 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.UPower
 
 // SECURED の上のバー。飾りの文字は置かず、どの部分も押せば役に立つものにする。
-//   左　：θ の銘板 … システムメニュー（ロック・ログアウト・再起動・電源・テーマ）。右クリックでテーマ一覧
+//   左　：THETA の銘板 … システムメニュー（ロック・ログアウト・再起動・電源・テーマ）。右クリックでテーマ一覧
 //   中央：出っ張り … 検索。クリックか Super+Space で、下へ伸びて結果が出る
 //   右　：状態・常駐アプリ（トレイ）・時計 … ふだんは要点だけ。クリックで詳細
 PanelWindow {
@@ -72,7 +72,7 @@ PanelWindow {
         }
     }
 
-    // ── 左：θ の銘板（システムメニュー）
+    // ── 左：THETA の銘板（システムメニュー）
     MouseArea {
         id: plate
         anchors { left: parent.left; leftMargin: 8; top: parent.top; topMargin: 5 }
@@ -91,7 +91,6 @@ PanelWindow {
             id: plateRow
             anchors.centerIn: parent
             spacing: 8
-            Text { text: "θ"; color: bar.gold; font { family: "DejaVu Sans"; pixelSize: 22; bold: true } anchors.verticalCenter: parent.verticalCenter }
             Text { text: "THETA"; color: bar.gold; font { family: Theme.display; pixelSize: 24; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
         }
     }
@@ -194,8 +193,10 @@ PanelWindow {
     AgencyStatus { id: status; bar: bar; anchorItem: statusPlate }
 
     // 板の外を押したら閉じる（バー自身は含めるので、同じボタンでの開け閉めがそのまま効く）
+    // このバーの板（検索・メニュー・状態）のときだけ。端のタブや START は、それぞれの側が受け持つ
+    // （2 つが同時に効くと、互いに相手を閉じてしまい、開いた瞬間に消える）
     HyprlandFocusGrab {
-        active: Ui.open !== "" && Ui.screenName === (bar.screen?.name ?? "")
+        active: ["search", "menu", "status"].includes(Ui.open) && Ui.screenName === (bar.screen?.name ?? "")
         windows: [bar, search, menu, status]
         onCleared: Ui.close()
     }

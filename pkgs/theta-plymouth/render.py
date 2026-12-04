@@ -65,8 +65,8 @@ for i in range(200, 0, -1):
     circle(dd, RI * t, fill=tuple(col) + (255,))
 seal.alpha_composite(disc)
 
-# ── 帯の文字（1 文字ずつ円周に。THETA が真上の中央）
-ring = "THETA  ·  SECURED  ·  BOOT SEQUENCE  ·  AUTHORIZED PERSONNEL ONLY  ·  "
+# ── 帯の文字（1 文字ずつ円周に。最初の語が真上の中央。THETA は内盤の見出しにだけ出す）
+ring = "SECURED SYSTEM  ·  BOOT SEQUENCE  ·  AUTHORIZED PERSONNEL ONLY  ·  "
 font = ImageFont.truetype(f_disp, int(RO * 0.105 * SS))
 rt = (R1 + R2) / 2
 circ = 2 * math.pi * rt
@@ -75,7 +75,7 @@ reps = max(1, min(4, round(circ / unit_w)))
 text = ring * reps
 widths = [font.getlength(ch) / SS * 1.08 for ch in text]
 k = circ / sum(widths)
-ang = -90 - (font.getlength("THETA") / SS * 1.08 * k / rt) * 90 / math.pi
+ang = -90 - (font.getlength(ring.split("  ·  ")[0]) / SS * 1.08 * k / rt) * 90 / math.pi
 for ch, w in zip(text, widths):
     cw = w * k
     mid = ang + (cw / 2 / rt) * 180 / math.pi

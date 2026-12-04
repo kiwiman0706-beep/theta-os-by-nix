@@ -270,14 +270,14 @@ PanelWindow {
         Arc { radius: core.ri * 0.79; value: Sys.mem / 100; tint: core.gold }
         Arc { radius: core.ri * 0.73; value: Sys.disk / 100; tint: Theme.muted }
 
-        // 中央：θ・時刻・日付
+        // 中央：THETA・時刻・日付
         Column {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -core.ri * 0.06
             spacing: 2 * core.u
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "θ  THETA"
+                text: "THETA"
                 color: core.gold
                 font { family: Theme.display; pixelSize: 17 * core.u; letterSpacing: 3 }
             }

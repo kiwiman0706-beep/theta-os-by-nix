@@ -12,11 +12,18 @@ writeShellApplication {
     export XKB_DEFAULT_LAYOUT=''${XKB_DEFAULT_LAYOUT:-jp}
     export QT_WAYLAND_DISABLE_WINDOWDECORATION=1   # 窓のタイトルバーを出さない
 
-    # 8 秒より長く動いていたら、ちゃんと使われた（ログインした）とみなす
+    # ログインできた（greeter.qml がセッションを起動した）なら、その印のファイルがある。
+    # 印が無くても 8 秒より長く動いていたら、ちゃんと使われたとみなす。
+    # （前は時間だけで見ていたので、8 秒以内に素早くログインすると「起動に失敗した」と思って文字のログイン画面を出していた）
+    mark=$(mktemp -u /tmp/theta-greeter-ok.XXXXXX)
+    export THETA_GREETER_MARK=$mark
     lasted() {
       local start
       start=$(date +%s)
+      rm -f "$mark"
       "$@" || true
+      sleep 0.3
+      if [ -e "$mark" ]; then rm -f "$mark"; return 0; fi
       [ $(( $(date +%s) - start )) -ge 8 ]
     }
 
