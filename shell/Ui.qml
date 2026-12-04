@@ -21,6 +21,17 @@ Singleton {
     readonly property int band: 46
     readonly property int tabH: 56
 
+    // ほかの窓に移ったら（押した・Alt+Tab など）、開いている板を閉じる。各側の HyprlandFocusGrab の控え
+    // （板を開いた時の「窓なし」の知らせは数えない）
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) {
+            if (ev.name !== "activewindowv2") return;
+            const d = (ev.data ?? "").replace(/,/g, "").trim();
+            if (d !== "" && ["start", "search", "menu", "status", "notes"].includes(ui.open)) ui.close();
+        }
+    }
+
     function toggle(name, screen) {
         if (open === name) { open = ""; return; }
         screenName = screen ? screen.name : (Hyprland.focusedMonitor?.name ?? "");

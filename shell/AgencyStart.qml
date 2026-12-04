@@ -22,7 +22,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "theta-start"
-    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None   // 開いたらキーはここへ。ほかの窓を押せばそちらへ移り、閉じる（Exclusive だと移れない）
     mask: Region { item: body }
 
     property int sel: 0

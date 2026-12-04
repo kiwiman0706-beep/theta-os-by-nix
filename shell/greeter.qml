@@ -61,11 +61,13 @@ ShellRoot {
             const s = root.sessions[root.sessionIndex] ?? { exec: "start-hyprland" };
             const exec = s.exec && s.exec.trim() !== "" ? s.exec : "start-hyprland";
             // greetd はコマンドの部品を空白でつないで「exec <コマンド>」としてシェルで動かすので、1 行で渡す
-            // （部品に分けると区切りが崩れて、何も起動せずに終わる）。念のため 1 秒待ってから起動する
+            // （部品に分けると区切りが崩れて、何も起動せずに終わる）。
+            // 文字の画面を紺一色にしてカーソルを隠し（ログイン画面が消えてからデスクトップが出るまでの間に文字が見えないように）、
+            // 少し待ってから起動する。デスクトップの起動の文字も画面に出さない
             // 起動役（theta-greeter）に「ログインできた」と知らせる印
             const mark = Quickshell.env("THETA_GREETER_MARK");
             if (mark) Quickshell.execDetached(["touch", mark]);
-            Greetd.launch(["/bin/sh -c 'sleep 1; exec " + exec.replace(/'/g, "") + "'"],
+            Greetd.launch(["/bin/sh -c 'printf \"\\033[0m\\033[2J\\033[3J\\033[H\\033[?25l\"; sleep 0.5; exec " + exec.replace(/'/g, "") + " >/dev/null 2>&1'"],
                           ["PATH=/run/wrappers/bin:/etc/profiles/per-user/" + root.user + "/bin:/run/current-system/sw/bin",
                            "XDG_SESSION_TYPE=wayland"]);
         }

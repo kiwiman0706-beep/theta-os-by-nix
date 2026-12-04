@@ -7,6 +7,8 @@ writeShellApplication {
   runtimeInputs = [ cage quickshell coreutils wlr-randr ];
   excludeShellChecks = [ "SC2016" ]; # cage の中の sh で展開する文字列を、わざと単引用符で渡す
   text = ''
+    # 文字の画面を紺一色にしてカーソルを隠す（起動の画面からの切り替えの一瞬に、起動の文字が見えないように）
+    printf '\033[0m\033[2J\033[3J\033[H\033[?25l' 2>/dev/null || true
     shell=${theta-theme}/share/theta/shell/greeter.qml
     export THETA_SHELL_JSON=/var/lib/theta/greeter/shell.json
     export XKB_DEFAULT_LAYOUT=''${XKB_DEFAULT_LAYOUT:-jp}
