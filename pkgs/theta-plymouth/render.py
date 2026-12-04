@@ -157,15 +157,17 @@ def arc(i0, i1, col):
     box = [(C - RR) * SS, (C - RR) * SS, (C + RR) * SS, (C + RR) * SS]
     d.arc(box, -90 + i0 * 360 / NSEG, -90 + i1 * 360 / NSEG, fill=col, width=int(TH * SS))
     return down(im)
-arc(0, NSEG, hexc("#D9B45A", 46)).save(f"{out}/track.png")
+arc(0, NSEG, hexc("#8A6A2A", 110)).save(f"{out}/track.png")   # まだの所：くすんだ金
 arc(0, NSEG, hexc("#D9B45A")).save(f"{out}/ring-full.png")
 segs = []
 for i in range(NSEG):
     im = arc(i, i + 1.15, hexc("#D9B45A"))
     bb = im.getbbox(); im.crop(bb).save(f"{out}/seg-{i}.png"); segs.append((i, bb[0], bb[1]))
-head = Image.new("RGBA", (int(TH * 3) * SS,) * 2); hd = ImageDraw.Draw(head)
-hd.ellipse([0, 0, head.width - 1, head.height - 1], fill=hexc("#F6E3A1"))
-head = head.filter(ImageFilter.GaussianBlur(SS * 2)).resize((int(TH * 3),) * 2, Image.LANCZOS); head.save(f"{out}/head.png")
+hs = int(TH * 3)
+ha = Image.new("L", (hs * SS,) * 2); ImageDraw.Draw(ha).ellipse([hs * SS * 0.2, hs * SS * 0.2, hs * SS * 0.8, hs * SS * 0.8], fill=255)
+ha = ha.filter(ImageFilter.GaussianBlur(SS * 2.5)).resize((hs, hs), Image.LANCZOS)
+head = Image.new("RGBA", (hs, hs), hexc("#F6E3A1")); head.putalpha(ha)   # 色は一面に塗り、透明さだけぼかす（縁が黒くならない）
+head.save(f"{out}/head.png")
 with open(f"{out}/boot.script", "a") as fh:
     for i, x, y in segs: fh.write(f"seg_x[{i}] = {x}; seg_y[{i}] = {y};\n")
     fh.write(f"NSEG = {NSEG}; RR = {RR};\n")
