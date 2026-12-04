@@ -29,12 +29,15 @@
 
   # ── つなぎ目：起動の画面 → ログイン画面
   # ふつうは Plymouth が先に終わって文字の画面が見え、それからログイン画面が出る。
-  # GDM と同じやり方で、ログイン画面（greetd）を起こす直前に「最後の絵を残したまま」Plymouth を終わらせ、
-  # 紋章の絵が出たまま、同じ場面のログイン画面に切り替わるようにする
+  # ログイン画面（greetd）を起こす直前に「最後の絵を残したまま」Plymouth を終わらせ、
+  # 紋章の絵が出たまま、同じ場面のログイン画面に切り替わるようにする。
+  # Plymouth を（絵を消して）終わらせる plymouth-quit は起動の流れから外し、ログイン画面が起動できなかったときだけ使う。
+  # ※ greetd に「plymouth-quit と両立しない（Conflicts）」を書くと、rebuild で plymouth-quit が起こされた時に
+  #   greetd ごとデスクトップが止まる（実際に起きた）ので書かない
   services.greetd.greeterManagesPlymouth = true;
+  systemd.services.plymouth-quit.wantedBy = lib.mkForce [ ];
   systemd.services.greetd = {
-    conflicts = [ "plymouth-quit.service" ];
-    after = [ "plymouth-start.service" "plymouth-quit.service" ];
+    after = [ "plymouth-start.service" ];
     onFailure = [ "plymouth-quit.service" ];
     # 既定の idle だと「ほかの起動が片づくまで」最大 5 秒待つ（Plymouth の終わりを待つ役もいるので必ず待つ）
     serviceConfig.Type = lib.mkForce "simple";
