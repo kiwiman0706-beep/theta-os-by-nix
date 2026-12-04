@@ -1604,6 +1604,22 @@ def start_shell() -> None:
     run("notify-send", "-a", "Theta", "バー", "3D の描画が使えないため、ソフトウェア描画でバーを起動しました")
 
 
+def shell_owns_notifications(t: dict) -> bool:
+    """SECURED（agency）ではシェル自身が通知を受け取り、右下とベルの一覧に出す。ほかのテーマは mako。"""
+    return t.get("style") == "agency"
+
+
+def start_notifier(t: dict) -> None:
+    """通知の受け口を 1 つだけにする（同じ名前を二者で取り合わないように）。start_shell の後に呼ぶ。"""
+    if shell_owns_notifications(t):
+        return
+    for _ in range(10):  # シェルが受け口を手放すまで少し待つ
+        if running("mako"):
+            return
+        spawn("mako")
+        time.sleep(0.3)
+
+
 def apply(name: str, reload: bool = True, transition: bool = True) -> None:
     themes = load_themes()
     if name not in themes:
@@ -1632,9 +1648,13 @@ def apply(name: str, reload: bool = True, transition: bool = True) -> None:
             args += ["--transition-type", "grow" if t["style"] == "gazee" else "wipe",
                      "--transition-duration", "1.2", "--transition-fps", "60"]
         run(*args)
+    if shell_owns_notifications(t):
+        run("pkill", "-x", "mako")
     start_shell()
+    start_notifier(t)
     run("pkill", "-USR1", "-x", "kitty")
-    run("makoctl", "reload")
+    if running("mako"):
+        run("makoctl", "reload")
     run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme",
         "prefer-dark" if t["mode"] == "dark" else "prefer-light")
     run("gsettings", "set", "org.gnome.desktop.interface", "gtk-theme",
@@ -1668,8 +1688,7 @@ def boot() -> None:
                 break
     run("awww", "img", str(STATE / "current" / "wallpaper.png"), "--transition-type", "fade")
     start_shell()
-    if not running("mako"):
-        spawn("mako")
+    start_notifier(t)
     run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme",
         "prefer-dark" if t["mode"] == "dark" else "prefer-light")
     run("gsettings", "set", "org.gnome.desktop.interface", "gtk-theme",

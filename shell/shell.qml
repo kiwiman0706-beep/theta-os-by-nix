@@ -26,12 +26,16 @@ ShellRoot {
             Part { active: Theme.style === "gazee"; source: "GazeeDesk.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyBar.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyDock.qml" }
+            Part { active: Theme.style === "agency"; source: "AgencyToasts.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyRailLeft.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyRailRight.qml" }
             Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode !== "map"; source: "AgencyCore.qml" }
             Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode === "map"; source: "AgencyMap.qml" }
         }
     }
+
+    // 通知（SECURED だけシェルが受け取る。ほかは mako）
+    LazyLoader { active: Theme.style === "agency"; source: "AgencyNotifs.qml" }
 
     // theta-theme apply から呼ばれる: qs -p <このフォルダ> ipc call theta reload
     IpcHandler {
@@ -41,6 +45,9 @@ ShellRoot {
         // Super+Space（theta-theme search）：上のバーの検索を開く。検索のないテーマでは false を返す
         // 左右のタブを開く・閉じる（id は tabs.json の id）。キーの割り当てや試しに使う
         function tab(id: string): void { Ui.toggle("tab:" + id, null); }
+        // 下のバーの START（全アプリ）・通知の一覧
+        function start(): bool { if (Theme.style !== "agency") return false; Ui.toggle("start", null); return true; }
+        function notes(): bool { if (Theme.style !== "agency") return false; Ui.toggle("notes", null); return true; }
         function search(): bool {
             if (Theme.style !== "agency") return false;
             Ui.toggle("search", null);

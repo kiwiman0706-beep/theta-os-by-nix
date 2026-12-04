@@ -7,11 +7,11 @@ import Quickshell.Widgets
 import Quickshell.Hyprland
 
 // SECURED の下のバー。上のバーと対になる形（中央が上へ張り出す）で画面を挟む。
-//   左　：ワークスペース … 今どこにいて、どこに窓があるか
+//   左　：START（全アプリ）と、ワークスペース … 今どこにいて、どこに窓があるか
 //   中央：ドック … よく使うアプリ（ピン留め）と、開いているアプリ。開いているものには下に印
 //         押す＝その窓へ（同じアプリが複数なら順に）／開いていなければ起動。中クリック＝もう 1 つ起動
 //         右クリック＝ピン留めの付け外し（~/.config/theta/dock.json に保存）
-//   右　：通知（押す＝最後の通知を出し直す／右クリック＝通知を止める）。常駐アプリは上のバーの右へ移した
+//   右　：通知のベル（押す＝一覧／右クリック＝通知を止める。届いた数を出す）。常駐アプリは上のバーの右へ移した
 PanelWindow {
     id: dock
     anchors { bottom: true; left: true; right: true }
@@ -107,8 +107,28 @@ PanelWindow {
             if (w.id > 0 && !ids.includes(w.id)) ids.push(w.id);
         return ids.sort((a, b) => a - b);
     }
+    MouseArea {
+        id: startBtn
+        anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 9 }
+        width: 92; height: 26
+        hoverEnabled: true
+        onClicked: Ui.toggle("start", dock.screen)
+        readonly property bool on: Ui.isOpen("start", dock.screen)
+        Chamfer {
+            anchors.fill: parent; cut: 7
+            fill: startBtn.on ? dock.gold : startBtn.containsMouse ? Qt.rgba(dock.gold.r, dock.gold.g, dock.gold.b, 0.18) : "transparent"
+            stroke: dock.gold; strokeWidth: 1
+        }
+        Row {
+            anchors.centerIn: parent
+            spacing: 7
+            Text { text: "󰀻"; color: startBtn.on ? Theme.onAccent : dock.gold; font { family: "JetBrainsMono Nerd Font"; pixelSize: 14 } anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "START"; color: startBtn.on ? Theme.onAccent : Theme.fg; font { family: Theme.display; pixelSize: 15; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
+        }
+    }
+    Rectangle { anchors { left: startBtn.right; leftMargin: 10; verticalCenter: startBtn.verticalCenter } width: 1; height: 18; color: dock.goldDim }
     Row {
-        anchors { left: parent.left; leftMargin: 14; bottom: parent.bottom; bottomMargin: 10 }
+        anchors { left: startBtn.right; leftMargin: 21; bottom: parent.bottom; bottomMargin: 10 }
         spacing: 5
         Repeater {
             model: dock.wsIds
@@ -216,22 +236,35 @@ PanelWindow {
         spacing: 14
         MouseArea {
             id: bell
-            property bool quiet: false
-            width: 20; height: 20
+            width: 34; height: 22
             anchors.verticalCenter: parent.verticalCenter
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: mouse => {
-                if (mouse.button === Qt.RightButton) {
-                    quiet = !quiet;
-                    Quickshell.execDetached(["makoctl", "mode", quiet ? "-a" : "-r", "do-not-disturb"]);
-                } else Quickshell.execDetached(["makoctl", "restore"]);
+                if (mouse.button === Qt.RightButton) Notes.quiet = !Notes.quiet;
+                else Ui.toggle("notes", dock.screen);
             }
             Text {
-                anchors.centerIn: parent
-                text: bell.quiet ? "󰂛" : "󰂚"
-                color: bell.quiet ? Theme.faint : dock.gold
+                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                text: Notes.quiet ? "󰂛" : Notes.unseen > 0 ? "󰂞" : "󰂚"
+                color: Notes.quiet ? Theme.faint : dock.gold
                 font { family: "JetBrainsMono Nerd Font"; pixelSize: 17 }
             }
+            Text {
+                anchors { left: parent.left; leftMargin: 17; top: parent.top; topMargin: -3 }
+                visible: Notes.unseen > 0
+                text: Notes.unseen > 99 ? "99+" : Notes.unseen
+                color: Theme.fg
+                font { family: Theme.mono; pixelSize: 10 }
+            }
         }
+    }
+
+    // ── 開くもの
+    AgencyStart { id: start; screen: dock.screen; screenName: dock.screen?.name ?? ""; dock: dock }
+    AgencyNotes { id: notes; screen: dock.screen; screenName: dock.screen?.name ?? "" }
+    HyprlandFocusGrab {
+        active: (Ui.open === "start" || Ui.open === "notes") && Ui.screenName === (dock.screen?.name ?? "")
+        windows: [dock, start, notes]
+        onCleared: Ui.close()
     }
 }
