@@ -98,6 +98,7 @@ in
         "$mod, Return, exec, $term"
         "$mod, D, exec, $menu"
         "$mod, Space, exec, ${sw}theta-theme search" # 上のバーの検索（SECURED 以外は rofi）
+        "$mod, M, exec, ${sw}theta-theme voice" # 声でアプリを起動（マイク）
         "$mod, E, exec, $files"
         "$mod CTRL, E, exec, $tfiles"
         "$mod, Q, killactive"

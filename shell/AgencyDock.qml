@@ -112,6 +112,9 @@ PanelWindow {
         anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 9 }
         width: 92; height: 26
         hoverEnabled: true
+        // 長押し＝声でアプリを起動（押し続けなくてよい。言い終わると自動で止まる）
+        pressAndHoldInterval: 450
+        onPressAndHold: { if (!Ui.isOpen("start", dock.screen)) Ui.toggle("start", dock.screen); Voice.start(); }
         onClicked: Ui.toggle("start", dock.screen)
         readonly property bool on: Ui.isOpen("start", dock.screen)
         Chamfer {

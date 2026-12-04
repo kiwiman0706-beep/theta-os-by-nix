@@ -11,6 +11,7 @@ in
     browser
     pkgs.waydroid-helper   # Waydroid の設定と拡張（ARM 用アプリのための libndk／libhoudini、GApps など）
     pkgs.theta-android     # theta-android setup / apk / show
+    pkgs.theta-voice       # 声でアプリを起動（Super+M・START の長押し。聞き取りはオフラインの Vosk）
     pkgs.artcraft          # ArtCraft Launcher（PhotoCraft・WordCraft・DeckCraft・GridCraft…）を最新で
     pkgs.claude-code       # claude
     pkgs.gemini-cli        # gemini

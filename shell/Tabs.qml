@@ -13,6 +13,9 @@ import Quickshell.Io
 //     clock    … 時計・タイマー・ストップウォッチ
 //     clipboard… クリップボードの履歴（cliphist）
 //     web      … links: [{ label, url, icon }]（Chrome のアプリ窓で開く。埋め込まない）
+//     apps     … genre（START のジャンル。そのジャンルのアプリを並べる）
+//     people   … Google 連絡先（スター付きが先頭）
+//     notices  … rule: { name, apps: [アプリ名…], include: [言葉…], exclude: [言葉…] }（届いた通知から、条件に合うもの）
 Singleton {
     id: tabs
     readonly property string file: (Quickshell.env("HOME") ?? "") + "/.config/theta/tabs.json"
@@ -33,7 +36,8 @@ Singleton {
                 { label: "Google Translate", url: "https://translate.google.com/", icon: "󰗊" },
                 { label: "Google Drive", url: "https://drive.google.com/", icon: "󰊶" },
                 { label: "Google Keep", url: "https://keep.google.com/", icon: "󰎚" }
-            ] }] }
+            ] }] },
+            { id: "people", label: "PEOPLE", icon: "󰀎", width: 420, items: [{ type: "people" }] }
         ]
     })
     property var conf: defaults
@@ -83,6 +87,9 @@ Singleton {
             timer:    defaults.right[2],
             clipboard: defaults.left[2],
             web:      defaults.right[3],
+            genre:    { id: "genre", label: arg || "APPS", icon: Genres.glyph(arg), width: 420, items: [{ type: "apps", genre: arg }] },
+            people:   { id: "people", label: "PEOPLE", icon: "󰀎", width: 420, items: [{ type: "people" }] },
+            notices:  { id: "notices", label: "NOTICES", icon: "󰂚", width: 420, items: [{ type: "notices", rule: { name: "ALL" } }] },
         })[kind];
         if (!tpl) return;
         const t = JSON.parse(JSON.stringify(tpl));

@@ -18,6 +18,16 @@ Singleton {
     property bool mailBusy: false
     property string mailError: ""
 
+    property var people: []                   // [{uid, name, emails, phones, org, title, starred, face}]
+    property bool peopleBusy: false
+    function refreshPeople() { if (!peopleP.running) { peopleBusy = true; peopleP.running = true; } }
+    Process {
+        id: peopleP
+        command: ["theta-accounts", "contacts"]
+        stdout: StdioCollector { onStreamFinished: { const d = root.parse(text); root.peopleBusy = false; if (d.people) root.people = d.people; } }
+        onExited: root.peopleBusy = false
+    }
+
     property var eventCache: ({})             // "start-end" → events
     property int eventStamp: 0                // 読み直したら増える（見ている側の再計算用）
 

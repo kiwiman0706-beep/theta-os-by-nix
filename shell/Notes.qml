@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // 通知の控え（SECURED ではシェル自身が通知を受け取る。AgencyNotifs.qml が受け口）。
 //   list   … 新しい順の履歴（最大 100 件）。下のバーのベルから一覧を開く
@@ -33,7 +34,8 @@ Singleton {
             timeout: n.expireTimeout,
         };
         n.closed.connect(() => { delete live[key]; hide(key); });
-        list = [e].concat(list).slice(0, 100);
+        list = [e].concat(list).slice(0, 200);
+        keep.restart();
         if (!quiet || n.urgency === 2) popups = popups.concat([key]).slice(-4);
         unseen++;
     }
@@ -55,12 +57,46 @@ Singleton {
         if (n) n.dismiss();
         hide(key);
         list = list.filter(e => e.key !== key);
+        keep.restart();
     }
     function clear() {
         for (const k in live) live[k].dismiss();
         list = []; popups = [];
+        keep.restart();
     }
     function seen() { unseen = 0; }
+
+    // ── 控えをファイルに残す（再起動しても、端のタブの「通知」の一覧が消えないように）
+    readonly property string file: (Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") ?? "") + "/.local/state")) + "/theta/notes.json"
+    Timer {
+        id: keep
+        interval: 1500
+        onTriggered: {
+            const rows = root.list.map(e => Object.assign({}, e, { image: (e.image || "").startsWith("image://") ? "" : e.image, actions: [] }));
+            Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"', "sh", root.file, JSON.stringify(rows)]);
+        }
+    }
+    FileView {
+        path: root.file
+        onLoaded: {
+            try {
+                const rows = JSON.parse(text());
+                if (Array.isArray(rows) && root.list.length === 0) {
+                    root.list = rows;
+                    root.seq = rows.reduce((m, e) => Math.max(m, e.key || 0), 0);
+                }
+            } catch (e) {}
+        }
+    }
+    // 条件（Theta Home Hatch の NoticeRules と同じ）：アプリ（空ならどれでも）・含む言葉（どれか。空ならどれでも）・除く言葉
+    function matches(e, rule) {
+        const n = s => Voice.normalize(s);
+        const apps = rule.apps ?? [], inc = rule.include ?? [], exc = rule.exclude ?? [];
+        if (apps.length && !apps.some(a => n(e.app).includes(n(a)))) return false;
+        const body = n(e.summary + "\n" + e.body);
+        if (exc.some(w => w && body.includes(n(w)))) return false;
+        return inc.length === 0 || inc.some(w => w && body.includes(n(w)));
+    }
     function ago(t) {
         const s = Math.floor((Date.now() - t) / 1000);
         if (s < 60) return "NOW";

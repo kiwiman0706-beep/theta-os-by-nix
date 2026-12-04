@@ -5,6 +5,9 @@
   theta-accounts status       つながっているアカウント
   theta-accounts events A B   A〜B（UNIX 秒）の予定（繰り返しは展開して 1 回ずつ）
   theta-accounts mail [N]     受信トレイの未読（各アカウント新しい順に N 件）
+  theta-accounts contacts     連絡先（Google 連絡先など。顔写真は ~/.cache/theta/faces に置く）
+  theta-accounts extract      クリップボードの文章か画像（名刺など）から、Gemini で連絡先を読み取る（保存はしない）
+  theta-accounts add-contact JSON  連絡先を 1 件足す（Google 連絡先へ。無ければこの PC の連絡先へ）
 
 鍵やパスワードはここでは持たない。トークンは GOA が鍵束（gnome-keyring）から出し、使い捨てる。
 """
@@ -16,6 +19,7 @@ import os
 import re
 import sys
 import time
+from pathlib import Path
 
 import gi
 
@@ -174,6 +178,181 @@ def mail(limit):
     out({"accounts": result})
 
 
+# ── 連絡先（evolution-data-server が GOA の Google 連絡先を同期して持っている）
+def _books_ready():
+    gi.require_version("EDataServer", "1.2")
+    gi.require_version("EBook", "1.2")
+    gi.require_version("EBookContacts", "1.2")
+
+
+def _books():
+    _books_ready()
+    from gi.repository import EBook, EDataServer
+    reg = EDataServer.SourceRegistry.new_sync(None)
+    out = []
+    for src in reg.list_enabled(EDataServer.SOURCE_EXTENSION_ADDRESS_BOOK):
+        try:
+            out.append((src, EBook.BookClient.connect_sync(src, 10, None)))
+        except Exception:
+            continue
+    return out
+
+
+FACES = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "theta" / "faces"
+
+
+def _vcard(text):
+    """vCard の文字を [(名前, {引数}, 値)] に（折り返しをつなぎ、エスケープを戻す）"""
+    lines, out = [], []
+    for raw in text.replace("\r\n", "\n").split("\n"):
+        if raw[:1] in (" ", "\t") and lines:
+            lines[-1] += raw[1:]
+        else:
+            lines.append(raw)
+    for ln in lines:
+        if ":" not in ln:
+            continue
+        head, val = ln.split(":", 1)
+        name, *params = head.split(";")
+        prm = {}
+        for p in params:
+            k, _, v = p.partition("=")
+            prm[k.upper()] = v
+        name = name.split(".")[-1].upper()  # item1.EMAIL → EMAIL
+        val = val.replace("\\n", "\n").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
+        out.append((name, prm, val))
+    return out
+
+
+def contacts():
+    import base64
+    import hashlib
+    _books_ready()
+    from gi.repository import EBookContacts as C
+    people = []
+    FACES.mkdir(parents=True, exist_ok=True)
+    for src, client in _books():
+        ok, found = client.get_contacts_sync("", None)
+        for c in found or []:
+            props = _vcard(c.to_string())
+            get = lambda n: [v for k, _, v in props if k == n]
+            name = (get("FN") or [""])[0].strip()
+            emails, phones = get("EMAIL"), get("TEL")
+            if not (name or emails or phones):
+                continue
+            cats = ",".join(get("CATEGORIES"))
+            uid = (get("UID") or [name])[0]
+            org = (get("ORG") or [""])[0].replace(";", " ").strip()
+            face = ""
+            for k, prm, v in props:
+                if k != "PHOTO":
+                    continue
+                try:
+                    if prm.get("ENCODING", "").lower() in ("b", "base64"):
+                        data = base64.b64decode(v)
+                        f = FACES / (hashlib.md5(uid.encode()).hexdigest() + ".img")
+                        if not f.exists() or f.stat().st_size != len(data):
+                            f.write_bytes(data)
+                        face = "file://" + str(f)
+                    elif v.startswith(("http", "file:")):
+                        face = v
+                except Exception:
+                    pass
+                break
+            people.append({
+                "uid": uid, "name": name or (emails + phones)[0],
+                "emails": emails, "phones": phones,
+                "org": org, "title": (get("TITLE") or [""])[0],
+                "starred": "starred" in cats.lower() or "お気に入り" in cats,
+                "face": face, "book": src.get_display_name(),
+            })
+    people.sort(key=lambda p: (not p["starred"], p["name"].lower()))
+    out({"people": people})
+
+
+def _target_book():
+    """書き込み先：Google（GOA）の連絡先。無ければこの PC の連絡先"""
+    books = _books()
+    for src, client in books:
+        if src.get_parent() and src.get_parent() != "local-stub" and not client.is_readonly():
+            return client
+    for src, client in books:
+        if not client.is_readonly():
+            return client
+    raise RuntimeError("書き込める連絡先がありません")
+
+
+def add_contact(data):
+    _books_ready()
+    from gi.repository import EBook
+    from gi.repository import EBookContacts as C
+    esc = lambda v: str(v).replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+    name = (data.get("name") or "").strip()
+    rows = ["BEGIN:VCARD", "VERSION:3.0", "FN:" + esc(name), "N:" + esc(name) + ";;;;"]
+    rows += ["EMAIL;TYPE=INTERNET:" + esc(e) for e in (data.get("emails") or []) if e]
+    rows += ["TEL;TYPE=CELL:" + esc(p) for p in (data.get("phones") or []) if p]
+    if data.get("org"):
+        rows.append("ORG:" + esc(data["org"]))
+    if data.get("title"):
+        rows.append("TITLE:" + esc(data["title"]))
+    if data.get("note"):
+        rows.append("NOTE:" + esc(data["note"]))
+    rows.append("END:VCARD")
+    c = C.Contact.new_from_vcard("\r\n".join(rows))
+    ok, uid = _target_book().add_contact_sync(c, 0, None)   # 0 ＝ E_BOOK_OPERATION_FLAG_NONE
+    out({"ok": bool(ok), "uid": uid})
+
+
+def _gemini_key():
+    k = os.environ.get("GEMINI_API_KEY")
+    if k:
+        return k
+    try:
+        return (Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "theta" / "gemini.key").read_text().strip()
+    except OSError:
+        return ""
+
+
+def extract():
+    """クリップボード → Gemini → 連絡先 1 件（確かめてから add-contact で保存）"""
+    import base64
+    import subprocess
+    import urllib.request
+    key = _gemini_key()
+    if not key:
+        raise RuntimeError("Gemini の API キーがありません（Super+T →「Gemini の API キーを入れる」）")
+    types = subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True).stdout.split()
+    ask = ("次の文章か画像（名刺・署名・メールなど）から、人の連絡先を 1 件読み取ってください。"
+           "分からない項目は空にします。電話番号は見たとおりの形で。")
+    parts = [{"text": ask}]
+    img = next((t for t in types if t in ("image/png", "image/jpeg")), None)
+    if img:
+        data = subprocess.run(["wl-paste", "--type", img], capture_output=True).stdout
+        parts.append({"inline_data": {"mime_type": img, "data": base64.b64encode(data).decode()}})
+    else:
+        text = subprocess.run(["wl-paste", "--no-newline", "--type", "text/plain"], capture_output=True, text=True).stdout
+        if not text.strip():
+            raise RuntimeError("クリップボードが空です（文章か名刺の画像をコピーしてから）")
+        parts.append({"text": text[:8000]})
+    strs = {"type": "ARRAY", "items": {"type": "STRING"}}
+    body = json.dumps({"contents": [{"parts": parts}], "generationConfig": {
+        "responseMimeType": "application/json", "responseSchema": {"type": "OBJECT", "properties": {
+            "name": {"type": "STRING"}, "emails": strs, "phones": strs, "org": {"type": "STRING"},
+            "title": {"type": "STRING"}, "note": {"type": "STRING"}}}}}).encode()
+    last = None
+    for m in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"):
+        req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+                                     data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key}, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=90) as r:
+                d = json.load(r)
+            out({"contact": json.loads(d["candidates"][0]["content"]["parts"][0]["text"])})
+            return
+        except Exception as e:
+            last = e
+    raise RuntimeError(f"Gemini: {last}")
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "setup"
     try:
@@ -188,6 +367,12 @@ def main(argv):
             events(start, end)
         elif cmd == "mail":
             mail(int(argv[2]) if len(argv) > 2 else 20)
+        elif cmd == "contacts":
+            contacts()
+        elif cmd == "extract":
+            extract()
+        elif cmd == "add-contact":
+            add_contact(json.loads(argv[2] if len(argv) > 2 else sys.stdin.read()))
         else:
             sys.stderr.write(__doc__)
             return 2

@@ -154,7 +154,8 @@ PanelWindow {
                             anchors.fill: parent
                             active: drawer.tab !== null || slide.running
                             source: ({ folder: "DrawerFolder.qml", clock: "DrawerClock.qml", clipboard: "DrawerClip.qml", web: "DrawerWeb.qml",
-                                       calendar: "DrawerCalendar.qml", mail: "DrawerMail.qml" })[cell.modelData.type] ?? ""
+                                       calendar: "DrawerCalendar.qml", mail: "DrawerMail.qml", apps: "DrawerApps.qml",
+                                       people: "DrawerPeople.qml", notices: "DrawerNotices.qml" })[cell.modelData.type] ?? ""
                             onLoaded: item.conf = cell.modelData
                         }
                     }
@@ -193,6 +194,9 @@ PanelWindow {
             }
             e.push({ head: "ADD TO THIS EDGE" });
             e.push({ glyph: "󰉋", text: "FOLDER…", act: () => { folderP.running = true; } });
+            e.push({ glyph: "󰀻", text: "APPS OF A GENRE…", act: () => { genreP.running = true; } });
+            e.push({ glyph: "󰀎", text: "PEOPLE", act: () => Tabs.add(rail.side, "people") });
+            e.push({ glyph: "󰂚", text: "NOTICES", act: () => Tabs.add(rail.side, "notices") });
             e.push({ glyph: "󰃭", text: "TODAY (AGENDA + MAIL)", act: () => Tabs.add(rail.side, "today") });
             e.push({ glyph: "󰸗", text: "CALENDAR (MONTH)", act: () => Tabs.add(rail.side, "calendar") });
             e.push({ glyph: "󰇮", text: "MAIL", act: () => Tabs.add(rail.side, "mail") });
@@ -252,6 +256,11 @@ PanelWindow {
         property string target: ""
         command: ["zenity", "--entry", "--title=Rename tab", "--text=New name", "--entry-text=" + (Tabs.find(target)?.label ?? "")]
         stdout: StdioCollector { onStreamFinished: Tabs.rename(renameP.target, text.trim()) }
+    }
+    Process {
+        id: genreP
+        command: ["zenity", "--list", "--title=Genre", "--column=ジャンル"].concat(Genres.genres)
+        stdout: StdioCollector { onStreamFinished: { const g = text.trim(); if (g) Tabs.add(rail.side, "genre", g); } }
     }
     Process {
         id: folderP

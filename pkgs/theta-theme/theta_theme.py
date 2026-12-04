@@ -1585,6 +1585,11 @@ def search() -> None:
         spawn("rofi", "-show", "drun")
 
 
+def voice() -> None:
+    """Super+M。声でアプリを起動（SECURED の START）。ほかのテーマでは何もしない"""
+    subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "voice"], capture_output=True)
+
+
 def start_shell() -> None:
     """バー（Quickshell）を起動する。数秒たっても応答しなければ、ソフトウェア描画で起動し直す
     （VM などで 3D の描画がうまく使えないとき用）。"""
@@ -2155,6 +2160,7 @@ def main() -> None:
     sub.add_parser("boot")
     sub.add_parser("menu")
     sub.add_parser("search")
+    sub.add_parser("voice")
     sub.add_parser("key")
     p = sub.add_parser("core")
     p.add_argument("mode", choices=["seal", "map"])
@@ -2188,6 +2194,8 @@ def main() -> None:
         menu()
     elif a.cmd == "search":
         search()
+    elif a.cmd == "voice":
+        voice()
     elif a.cmd == "core":
         set_core(a.mode)
     elif a.cmd == "key":

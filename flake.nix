@@ -32,6 +32,7 @@
         artcraft = final.callPackage ./pkgs/artcraft { };
         theta-greeter = final.callPackage ./pkgs/theta-greeter { };
         theta-accounts = final.callPackage ./pkgs/theta-accounts { };
+        theta-voice = final.callPackage ./pkgs/theta-voice { };
       };
 
       mkHost = { name, system }:

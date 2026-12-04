@@ -47,6 +47,13 @@ ShellRoot {
         function tab(id: string): void { Ui.toggle("tab:" + id, null); }
         // 下のバーの START（全アプリ）・通知の一覧
         function start(): bool { if (Theme.style !== "agency") return false; Ui.toggle("start", null); return true; }
+        // Super+M：START を開いて声を聞く
+        function voice(): bool {
+            if (Theme.style !== "agency") return false;
+            if (Ui.open !== "start") Ui.toggle("start", null);
+            Voice.start();
+            return true;
+        }
         function notes(): bool { if (Theme.style !== "agency") return false; Ui.toggle("notes", null); return true; }
         function search(): bool {
             if (Theme.style !== "agency") return false;
