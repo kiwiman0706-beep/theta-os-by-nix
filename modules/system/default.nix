@@ -8,6 +8,7 @@
     ./dev.nix
     ./media.nix
     ./apps.nix
+    ./accounts.nix
     ./tailscale.nix
     ./auto-upgrade.nix
   ];

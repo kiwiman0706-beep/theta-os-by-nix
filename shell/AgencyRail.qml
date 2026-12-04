@@ -142,7 +142,7 @@ PanelWindow {
                             anchors.fill: parent
                             active: drawer.tab !== null || slide.running
                             source: ({ folder: "DrawerFolder.qml", clock: "DrawerClock.qml", clipboard: "DrawerClip.qml", web: "DrawerWeb.qml",
-                                       calendar: "DrawerAccount.qml", mail: "DrawerAccount.qml" })[cell.modelData.type] ?? ""
+                                       calendar: "DrawerCalendar.qml", mail: "DrawerMail.qml" })[cell.modelData.type] ?? ""
                             onLoaded: item.conf = cell.modelData
                         }
                     }
