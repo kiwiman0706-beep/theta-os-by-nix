@@ -42,7 +42,7 @@ in
   services.gnome.sushi.enable = true;
   # 縮小表示を作る道具（動画・電子書籍・新しい画像の形式）。PDF は Papers が持っている
   environment.pathsToLink = [ "/share/thumbnailers" ];
-  programs.gdk-pixbuf.modulePackages = with pkgs; [ webp-pixbuf-loader libavif libheif.out ];
+  programs.gdk-pixbuf.modulePackages = with pkgs; [ webp-pixbuf-loader libavif libheif.lib ];
 
   environment.systemPackages = with pkgs; [
     nautilus
