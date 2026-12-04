@@ -25,6 +25,7 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 | `theta-vbox` | Windows + VirtualBox | x86_64 |
 | `theta-utm` | Mac (Apple Silicon) + UTM | aarch64 |
 | `theta-gpd` | GPD Pocket 2（7 インチ。画面の向き・1.5 倍・US 配列・省電力） | x86_64 |
+| `theta-mba` | MacBook Air 13 インチ 2012（8 GB・JIS 配列。英数／かなキー・ファン制御・省電力） | x86_64 |
 | `theta-pc` | 将来の実機 PC | x86_64 |
 
 ホスト名 `theta`・ユーザー名 `kiwi` は `flake.nix` の `vars` で変えられます。
@@ -96,6 +97,27 @@ curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/
 - 文字が大きすぎ・小さすぎなら、同じファイルの `scale`（1.25〜2）
 - 電池の持ちを優先するときは `powerprofilesctl set power-saver`
 - 無線 LAN は、ログイン後に下のバー右のネットワークのアイコンから
+
+## MacBook Air (2012) に入れる
+
+**中の macOS は消えます。** 必要なファイルは先に別の場所へ。
+
+1. Windows などで、[NixOS の ISO](https://nixos.org/download/#nixos-iso)（**Graphical ISO**・x86_64）を USB メモリに書き込む（Rufus なら「DD イメージ」で）
+2. MacBook Air に USB メモリを挿し、**option（⌥）キーを押しながら**電源を入れる → 起動ディスクを選ぶ画面で「**EFI Boot**」を選ぶ
+3. 起動したら、右上から **Wi-Fi につなぐ**。ターミナル（Console）を開いて：
+
+```sh
+curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/scripts/install.sh | sudo THETA_HOST=theta-mba THETA_FORCE=1 sh
+```
+
+4. 終わると電源が切れます。USB メモリを抜いて電源を入れる
+
+- インストール先は内蔵の SSD を自動で選びます（USB メモリは除く）。消す前に 10 秒待つので、その間に Ctrl + C でやめられます
+- **英数** で日本語入力を切り、**かな** で入れます（Mac と同じ）。Ctrl + Space でも切り替え
+- **command（⌘）キーが Super**（Super + Space で検索など）。F1〜F12 は fn を押しながら
+- 画面は 1440×900 なので、上のバーは詰めた幅になります
+- ISO で Wi-Fi が出てこないときは、USB の有線 LAN か iPhone のテザリング（USB）でつなぐ
+- 電池の持ちを優先するときは `powerprofilesctl set power-saver`
 
 ## インストール手順（仮想マシン・手作業）
 
