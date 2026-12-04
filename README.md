@@ -286,6 +286,15 @@ TODAY・CALENDAR の **CONNECT ACCOUNT** を押す（またはターミナルで
 - SECURED では通知をシェル自身が受け取ります（右下に出て、ベルの一覧に残る。再起動しても残る：`~/.local/state/theta/notes.json`）
 - 端のタブ「通知」は条件で絞った一覧（例：Slack だけ、bot を除く。`{"apps":["Slack"],"exclude":["bot"]}`）
 
+### 起動の画面
+
+- 電源を入れると、デスクトップの **金の紋章** が浮かび上がり、内側の 60 本の目盛りが起動の進み具合で灯ります（外を青い菱形が回る）。下に `BOOT SEQUENCE · 42%`。終了・再起動のときは `SHUTTING DOWN`・`RESTARTING`
+- **Esc** で文字の起動ログへ（紺の地に金の文字、`[ OK ]` は緑、失敗は赤）。もう一度 Esc で紋章へ
+- ディスクを暗号化しているときは、合言葉の入力も紋章の下に出ます
+- 文字の画面（Ctrl+Alt+F2 などの TTY）も同じ 16 色
+- 中身：`pkgs/theta-plymouth`（絵は `render.py` が紋章を描く）、設定は `modules/system/boot-splash.nix`。テーマを切り替えても起動の画面は SECURED のまま
+- 電源直後のメーカーのロゴと、起動メニュー（古い版を選ぶ画面）は変わりません
+
 ### 世界地図（SECURED の中央）
 
 ![世界地図](docs/world.png)

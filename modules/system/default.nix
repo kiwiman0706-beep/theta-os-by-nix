@@ -5,6 +5,7 @@
     ./japanese.nix
     ./desktop.nix
     ./theme.nix
+    ./boot-splash.nix
     ./dev.nix
     ./media.nix
     ./apps.nix

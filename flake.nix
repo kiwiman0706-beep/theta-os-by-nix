@@ -33,6 +33,7 @@
         theta-greeter = final.callPackage ./pkgs/theta-greeter { };
         theta-accounts = final.callPackage ./pkgs/theta-accounts { };
         theta-voice = final.callPackage ./pkgs/theta-voice { };
+        theta-plymouth = final.callPackage ./pkgs/theta-plymouth { };
       };
 
       mkHost = { name, system }:
