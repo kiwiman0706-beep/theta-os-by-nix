@@ -213,6 +213,54 @@ ANIMATIONS = {
 }
 
 
+def windowbar_on() -> bool:
+    """窓の上の細い帯（hyprbars）を出すか（prefs.json の windowbar。初めは出す）。"""
+    return prefs().get("windowbar", True) is not False
+
+
+def render_windowbar(t: dict) -> list[str]:
+    """窓の上の細い帯と × （Hyprland の追加部品 hyprbars）。色と字はテーマに合わせる。"""
+    c, f = t["colors"], t["fonts"]
+    on_btn = hypr(c["accent"])
+    return [
+        "plugin {",
+        "    hyprbars {",
+        f"        enabled = {'true' if windowbar_on() else 'false'}",
+        "        bar_height = 24",
+        f"        bar_color = {hypr(c['panel'], 'f0')}",
+        f"        col.text = {hypr(c['fg'])}",
+        f"        bar_text_font = {f['ui']}",
+        "        bar_text_size = 10",
+        "        bar_text_align = left",
+        "        bar_part_of_window = true",
+        "        bar_precedence_over_border = true",  # 枠が帯ごと窓を囲む
+        "        bar_padding = 10",
+        "        bar_button_padding = 6",
+        f"        inactive_button_color = {hypr('#000000', '00')}",
+        "        on_double_click = hyprctl dispatch fullscreen 1",
+        # 右から：閉じる・最大化（記号は hyprbars が "sans" の字で描くので、どの字にもある × と □）
+        f"        hyprbars-button = {hypr('#000000', '00')}, 20, ×, hyprctl dispatch killactive, {on_btn}",
+        f"        hyprbars-button = {hypr('#000000', '00')}, 20, □, hyprctl dispatch fullscreen 1, {on_btn}",
+        "    }",
+        "}",
+    ]
+
+
+def set_windowbar(mode: str) -> None:
+    """theta-theme windowbar on|off|toggle：帯を出す・消す。次の起動やテーマの切り替えでも覚えている。"""
+    on = (not windowbar_on()) if mode == "toggle" else mode == "on"
+    set_pref("windowbar", on)
+    cur = STATE / "current"
+    if (cur / "theme.json").exists():
+        try:
+            (cur / "hyprland.conf").write_text(render_hyprland(json.loads((cur / "theme.json").read_text())))
+        except (OSError, ValueError, KeyError):
+            pass
+    run("hyprctl", "keyword", "plugin:hyprbars:enabled", "true" if on else "false")
+    run("notify-send", "-a", "Theta", "窓のタイトルバー", "オン（× で閉じる）" if on else "オフ")
+    print("on" if on else "off")
+
+
 def render_hyprland(t: dict) -> str:
     c, s, e = t["colors"], t["shape"], t["effects"]
     if t["style"] == "gazee":
@@ -291,6 +339,7 @@ def render_hyprland(t: dict) -> str:
         f"    col.border_active = {hypr(c['accent'])}",
         f"    col.border_inactive = {hypr(c['line'])}",
         "}",
+        *render_windowbar(t),
     ]
     return "\n".join(lines) + "\n"
 
@@ -1725,6 +1774,7 @@ def menu() -> None:
         nxt = "seal" if prefs().get("core_mode", "seal") == "map" else "map"
         actions.append((f"✦ 中央の表示を{'金の紋章' if nxt == 'seal' else '世界地図'}にする", "preferences-desktop"))
     actions += [
+        (f"✦ 窓のタイトルバー（×）を{'消す' if windowbar_on() else '出す'}", "window-close"),
         ("✦ アイコンを Gemini で描き直す（今のテーマ）", "image-x-generic"),
         ("✦ Gemini の API キーを入れる", "dialog-password"),
     ]
@@ -1737,6 +1787,9 @@ def menu() -> None:
         return
     if pick.startswith("✦ 中央の表示"):
         set_core("map" if "世界地図" in pick else "seal")
+        return
+    if pick.startswith("✦ 窓のタイトルバー"):
+        set_windowbar("toggle")
         return
     if pick.startswith("✦ アイコン"):
         spawn(sys.executable, "-I", str(Path(__file__).resolve()), "icons", "--notify")
@@ -2159,6 +2212,8 @@ def main() -> None:
     sub.add_parser("search")
     sub.add_parser("voice")
     sub.add_parser("key")
+    p = sub.add_parser("windowbar", help="窓の上の帯（× ボタン）を出す・消す")
+    p.add_argument("mode", choices=["on", "off", "toggle"], nargs="?", default="toggle")
     p = sub.add_parser("core")
     p.add_argument("mode", choices=["seal", "map"])
     p = sub.add_parser("icons")
@@ -2195,6 +2250,8 @@ def main() -> None:
         voice()
     elif a.cmd == "core":
         set_core(a.mode)
+    elif a.cmd == "windowbar":
+        set_windowbar(a.mode)
     elif a.cmd == "key":
         print("保存しました" if ask_key() else "やめました")
     elif a.cmd == "icons":

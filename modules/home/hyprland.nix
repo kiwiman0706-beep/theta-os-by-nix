@@ -31,6 +31,8 @@ in
     portalPackage = null;
     # 0.55 から Lua 形式が既定だが、読みやすい従来形式 (hyprland.conf) で書く
     configType = "hyprlang";
+    # 窓の上の細い帯と × （hyprbars）。出す・消すは theta-theme windowbar（システムメニューの WINDOW TITLE BARS）
+    plugins = [ pkgs.hyprlandPlugins.hyprbars ];
     systemd.variables = [ "--all" ];
 
     settings = {
