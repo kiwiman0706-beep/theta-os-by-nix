@@ -50,6 +50,14 @@ head_img = Image("head.png");
 head_img = head_img.Scale(head_img.GetWidth() * F * 1.6, head_img.GetHeight() * F * 1.6);
 head = Sprite(head_img); head.SetOpacity(0);
 
+// ── 金の外輪を走る光（72 枚を順に。一周 2.4 秒、そのあと 2 秒休む）
+for (k = 0; k < NGLINT; k++) {
+  im = Image("glint-" + k + ".png");
+  gl_img[k] = im.Scale(Math.Max(1, im.GetWidth() * F), Math.Max(1, im.GetHeight() * F));
+}
+glint = Sprite(gl_img[0]); glint.SetOpacity(0);
+GL_RUN = 120; GL_REST = 100;
+
 // ── 外を回る 8 つの青い菱形
 dia_img = Image("diamond.png");
 dia_img = dia_img.Scale(dia_img.GetWidth() * F * 1.2, dia_img.GetHeight() * F * 1.2);
@@ -105,6 +113,14 @@ fun refresh() {
                        CY + RO * F * 1.18 * Math.Sin(ang) - dia_img.GetHeight() / 2, 4);
     dia[i].SetOpacity(a);
   }
+  // 光：出てから 0.5 秒後に走り始める
+  p = (t - 25) % (GL_RUN + GL_REST);
+  if (t > 25 && p < GL_RUN) {
+    k = Math.Int(p * NGLINT / GL_RUN) % NGLINT;
+    glint.SetImage(gl_img[k]);
+    glint.SetPosition(CX + (gl_x[k] - SEAL / 2) * F, CY + (gl_y[k] - SEAL / 2) * F, 7);
+    glint.SetOpacity(a * Math.Sin(p / GL_RUN * Math.Pi));
+  } else glint.SetOpacity(0);
   // 進み具合は少しずつ追いかける（飛ばない）
   shown = shown + (pct - shown) * 0.08;
   n = Math.Int(shown * NSEG);

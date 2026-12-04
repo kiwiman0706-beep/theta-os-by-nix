@@ -290,7 +290,7 @@ TODAY・CALENDAR の **CONNECT ACCOUNT** を押す（またはターミナルで
 
 電源を入れてからデスクトップまで、同じ背景・同じ上下のバーの形・同じ金の紋章が続きます。
 
-1. **起動中**（Plymouth）：中身の空の上下のバーと、金の紋章。内盤に `THETA OS`・`Loading...`・今起動しているもの（`> NetworkManager` など）。内盤のふちの円が進み具合で満ちていく。終了・再起動では `Shutting down`・`Restarting`
+1. **起動中**（Plymouth）：中身の空の上下のバーと、金の紋章。内盤に `THETA OS`・`Loading...`・今起動しているもの（`> NetworkManager` など）。内盤のふちの円が進み具合で満ちていく。金の外輪には光がきらめきながら一周する（ログイン画面・デスクトップの演出でも）。終了・再起動では `Shutting down`・`Restarting`
 2. **ログイン**：紋章はそのまま、内盤に USER と PASSWORD の欄（Enter でログイン）。下のバーの右にセッション・RESTART・POWER OFF。通ると ACCESS GRANTED
 3. **デスクトップ**：WELCOME と出たあと、紋章が少し大きくなりながら消え、空のバーが本物のバーに、背景が世界地図に変わる（ログインごとに 1 回。テーマの切り替えでは出ない）
 

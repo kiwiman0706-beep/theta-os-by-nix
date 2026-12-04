@@ -2,9 +2,11 @@
 #   使い方: python3 render.py <出力先> <フォント（Oswald）> <壁紙>
 # 動くもの（秒の目盛り・8 つの青い菱形）は小さな部品で出し、script（theta.script）が並べて動かす。
 import math, sys
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageFilter
 
 out, f_disp, wall = sys.argv[1:4]
+import os
+if os.path.exists(f"{out}/boot.script"): os.remove(f"{out}/boot.script")
 S = 1200                 # 絵の一辺（画面の高さに合わせて script が縮める）
 C = S / 2
 RO = S * 0.355           # 外輪の半径（光の輪 1.32 倍まで入る大きさ）
@@ -91,6 +93,42 @@ for ch, w in zip(text, widths):
 # 内盤の中は空けておく（起動中は THETA OS と進み具合、ログイン画面では名前とパスワードの欄が入る）
 down(seal).save(f"{out}/seal.png")
 
+# ── 金の外輪を走る光（磨いた金に光が回る）。外輪は 72 の歯なので 5° ごとに同じ形：
+#    5° ずつ回した 72 枚を作り、起動の画面はそれを順に出す（ログイン画面・デスクトップは 1 枚目を 5° ずつ回す）
+NGLINT = 72
+gmask = Image.new("L", (S * SS, S * SS)); gm = ImageDraw.Draw(gmask)
+gm.polygon(rosette(), fill=255)
+gm.ellipse([(C - R1 + 7) * SS, (C - R1 + 7) * SS, (C + R1 - 7) * SS, (C + R1 - 7) * SS], fill=0)
+gm.ellipse([(C - R1 + 4) * SS, (C - R1 + 4) * SS, (C + R1 - 4) * SS, (C + R1 - 4) * SS], outline=255, width=int(3 * SS))   # 帯の外の金の線も
+gm.ellipse([(C - R2 - 7) * SS, (C - R2 - 7) * SS, (C + R2 + 7) * SS, (C + R2 + 7) * SS], outline=255, width=int(3 * SS))   # 帯の内の金の線も
+gmask = gmask.resize((S, S), Image.LANCZOS)
+light = Image.new("L", (S, S)); lp = light.load()
+for y in range(S):
+    for x in range(S):
+        a = math.degrees(math.atan2(y - C, x - C)) + 90          # 真上が 0
+        a = (a + 180) % 360 - 180
+        lp[x, y] = int(255 * math.exp(-(a / 15) ** 2))
+alpha = ImageChops.multiply(light, gmask)
+glint = Image.new("RGBA", (S, S), (255, 250, 228, 0)); glint.putalpha(alpha)
+# きらめき（光の先。柔らかい光の玉に、先が細る 4 本の筋）
+L = int(RO * 0.22); sp = Image.new("RGBA", (L * 2 * SS,) * 2); sd = ImageDraw.Draw(sp); sc = L * SS
+sd.ellipse([sc - 26 * SS, sc - 26 * SS, sc + 26 * SS, sc + 26 * SS], fill=(255, 236, 180, 120))
+sp = sp.filter(ImageFilter.GaussianBlur(14 * SS)); sd = ImageDraw.Draw(sp)
+for ang, ln, wd in ((0, 1.0, 3.2), (90, 1.0, 3.2), (45, 0.45, 2.0), (135, 0.45, 2.0)):
+    r = math.radians(ang); ca, sa = math.cos(r), math.sin(r)
+    l_, w_ = sc * ln, wd * SS
+    sd.polygon([(sc + ca * l_, sc + sa * l_), (sc - sa * w_, sc + ca * w_), (sc - ca * l_, sc - sa * l_), (sc + sa * w_, sc - ca * w_)], fill=(255, 252, 236, 230))
+sd.ellipse([sc - 6 * SS, sc - 6 * SS, sc + 6 * SS, sc + 6 * SS], fill=(255, 255, 250, 255))
+sp = sp.filter(ImageFilter.GaussianBlur(SS * 0.8)).resize((L * 2, L * 2), Image.LANCZOS)
+glint.alpha_composite(sp, (int(C - L), int(C - RO * 0.975 - L)))
+glint.save(f"{out}/glint.png")
+with open(f"{out}/boot.script", "a") as fh:
+    for k in range(NGLINT):
+        g = glint.rotate(-k * 360 / NGLINT, center=(C, C), resample=Image.BICUBIC)
+        bb = g.getbbox(); g.crop(bb).save(f"{out}/glint-{k}.png")
+        fh.write(f"gl_x[{k}] = {bb[0]}; gl_y[{k}] = {bb[1]};\n")
+    fh.write(f"NGLINT = {NGLINT};\n")
+
 # ── 光の輪（青。目盛りの外）
 halo = big(); hd = ImageDraw.Draw(halo)
 for m in (1.32, 1.18, 1.08):
@@ -128,7 +166,7 @@ for i in range(NSEG):
 head = Image.new("RGBA", (int(TH * 3) * SS,) * 2); hd = ImageDraw.Draw(head)
 hd.ellipse([0, 0, head.width - 1, head.height - 1], fill=hexc("#F6E3A1"))
 head = head.filter(ImageFilter.GaussianBlur(SS * 2)).resize((int(TH * 3),) * 2, Image.LANCZOS); head.save(f"{out}/head.png")
-with open(f"{out}/boot.script", "w") as fh:
+with open(f"{out}/boot.script", "a") as fh:
     for i, x, y in segs: fh.write(f"seg_x[{i}] = {x}; seg_y[{i}] = {y};\n")
     fh.write(f"NSEG = {NSEG}; RR = {RR};\n")
 

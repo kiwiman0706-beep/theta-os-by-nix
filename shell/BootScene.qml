@@ -127,6 +127,21 @@ Item {
                 PathAngleArc { centerX: scene.cx; centerY: scene.cy; radiusX: scene.rr * scene.f; radiusY: scene.rr * scene.f; startAngle: -90; sweepAngle: 360 * scene.progress }
             }
         }
+        // 金の外輪を走る光（起動の画面と同じ：5° ずつ 72 歩で一周 2.4 秒、2 秒休む）
+        Pic {
+            id: glint
+            property real phase: 0
+            source: "file://" + scene.dir + "/glint.png"
+            rotation: Math.floor(phase * 72) % 72 * 5
+            opacity: Math.sin(phase * Math.PI)
+            visible: phase > 0 && phase < 1
+            SequentialAnimation on phase {
+                loops: Animation.Infinite
+                PauseAnimation { duration: 500 }
+                NumberAnimation { from: 0; to: 1; duration: 2400 }
+                PauseAnimation { duration: 1500 }
+            }
+        }
         // 外を回る 8 つの青い菱形
         Item {
             anchors.fill: parent
