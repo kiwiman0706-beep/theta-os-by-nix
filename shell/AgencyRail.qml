@@ -5,20 +5,62 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 
 // 左右の端のタブ（HomeHatch のように）。上下のバーの間の端に、タブだけを縦に並べる（帯は描かない）。
-// 押すと、その側からドロワーが滑り出る。もう一度押す・外を押す・Esc で閉じる。
+// タブに触れると（マウスを乗せると）、その側からドロワーが滑り出て、タブとドロワーの両方から離れると閉じる。
+// ピン留め（タブを押す、またはドロワー右上の 󰐃）すると、離れても開いたまま。もう一度押す・× ・Esc で閉じる。
+// キーの入力はドロワーを押したときだけドロワーへ（乗せただけでは、使っている窓のキー入力を取らない）。
 PanelWindow {
     id: rail
     property string side: "left"
     readonly property bool isLeft: side === "left"
     readonly property var tabs: isLeft ? Tabs.left : Tabs.right
-    readonly property string openId: Ui.open.startsWith("tab:") && (Ui.screenName === "" || Ui.screenName === (screen?.name ?? "")) ? Ui.open.slice(4) : ""
-    readonly property var openTab: openId !== "" ? tabs.find(t => t.id === openId) ?? null : null
+    // この側で開いているタブ（反対側のタブ・ほかの画面のものは数えない）
+    readonly property var openTab: Ui.open.startsWith("tab:") && (Ui.screenName === "" || Ui.screenName === (screen?.name ?? ""))
+        ? tabs.find(t => t.id === Ui.open.slice(4)) ?? null : null
+    readonly property string openId: openTab ? openTab.id : ""
 
     anchors { top: true; bottom: true; left: isLeft; right: !isLeft }
     implicitWidth: 32
     exclusiveZone: 32
     color: "transparent"
     WlrLayershell.namespace: "theta-rail"
+
+    // ── 開け閉め
+    // ピン留め（Ui.pinned）は左右で 1 つ。開くものが変わると外れる
+    property string hoverTab: ""       // いまマウスが乗っているタブ
+    readonly property bool hovering: hoverTab !== "" || panelHover.hovered
+
+    function show(id) {                // 乗せて開く（ピン留めしない）
+        if (openId === id) return;
+        Ui.screenName = screen?.name ?? "";
+        Ui.open = "tab:" + id;
+    }
+    function enter(id) {
+        hoverTab = id;
+        closeT.stop();
+        // 検索・START などが開いているとき、ピン留めしているときは、乗せただけでは切り替えない
+        if (Ui.open !== "" && !Ui.open.startsWith("tab:")) return;
+        if (Ui.pinned && Ui.open.startsWith("tab:")) return;
+        openT.target = id;
+        openT.interval = openId !== "" ? 60 : 160;   // 通りがかりで開かないよう少し待つ（開いていれば すぐ切り替え）
+        openT.restart();
+    }
+    function leave(id) {
+        if (hoverTab === id) hoverTab = "";
+        openT.stop();
+        closeT.restart();
+    }
+    function click(id) {
+        openT.stop();
+        if (openId === id) {
+            if (Ui.pinned) Ui.close(); else Ui.pinned = true;
+        } else {
+            Ui.screenName = screen?.name ?? "";
+            Ui.open = "tab:" + id;
+            Ui.pinned = true;                // 押して開いたものはピン留め
+        }
+    }
+    Timer { id: openT; property string target: ""; onTriggered: if (rail.hoverTab === target) rail.show(target) }
+    Timer { id: closeT; interval: 380; onTriggered: if (!Ui.pinned && !rail.hovering && rail.openTab !== null) Ui.close() }
 
     readonly property color gold: Theme.accent
     readonly property color goldDim: Qt.rgba(gold.r, gold.g, gold.b, 0.45)
@@ -46,8 +88,9 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: m => {
                     if (m.button === Qt.RightButton) menu.openAt(modelData.id, tab.y + tabCol.y + m.y);
-                    else Ui.toggle("tab:" + modelData.id, rail.screen);
+                    else rail.click(modelData.id);
                 }
+                onContainsMouseChanged: containsMouse ? rail.enter(modelData.id) : rail.leave(modelData.id)
                 Chamfer {
                     x: rail.isLeft ? 2 : 4; width: parent.width - 6; height: parent.height
                     cut: 7; tl: !rail.isLeft; bl: !rail.isLeft; tr: rail.isLeft; br: rail.isLeft
@@ -89,7 +132,7 @@ PanelWindow {
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "theta-drawer"
-        WlrLayershell.keyboardFocus: tab !== null ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None   // 開いている間はキー（Space でのぞく・Esc で閉じる）をここへ
+        WlrLayershell.keyboardFocus: tab !== null ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None   // 押したらキー（Space でのぞく・Esc で閉じる）をここへ
         mask: Region { item: panel }
 
         Item {
@@ -102,6 +145,10 @@ PanelWindow {
             Behavior on x { NumberAnimation { id: slide; duration: 200; easing.type: Easing.OutCubic } }
             focus: true
             Keys.onEscapePressed: Ui.close()
+            HoverHandler {
+                id: panelHover
+                onHoveredChanged: hovered ? closeT.stop() : closeT.restart()
+            }
 
             Chamfer {
                 anchors.fill: parent; cut: 14; double: true
@@ -115,6 +162,27 @@ PanelWindow {
                 spacing: 10
                 Text { text: drawer.shownTab?.icon ?? ""; color: Theme.accent; font { family: "JetBrainsMono Nerd Font"; pixelSize: 18 } anchors.verticalCenter: parent.verticalCenter }
                 Text { text: drawer.shownTab?.label ?? ""; color: Theme.accent; font { family: Theme.display; pixelSize: 19; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
+            }
+            // 右上：ピン留め・閉じる
+            Row {
+                anchors { right: parent.right; rightMargin: 14 }
+                y: 10
+                spacing: 4
+                component HeadBtn: MouseArea {
+                    id: hb
+                    property string glyph
+                    property bool on: false
+                    width: 28; height: 26
+                    hoverEnabled: true
+                    Rectangle {
+                        anchors.fill: parent; radius: 3
+                        color: hb.on ? Theme.accent : hb.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : "transparent"
+                        border.width: 1; border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, hb.on ? 1 : 0.45)
+                    }
+                    Text { anchors.centerIn: parent; text: hb.glyph; color: hb.on ? Theme.onAccent : Theme.accent; font { family: "JetBrainsMono Nerd Font"; pixelSize: 14 } }
+                }
+                HeadBtn { glyph: Ui.pinned ? "󰐃" : "󰤱"; on: Ui.pinned; onClicked: Ui.pinned = !Ui.pinned }
+                HeadBtn { glyph: "󰅖"; onClicked: Ui.close() }
             }
             Rectangle { x: 16; y: 44; width: parent.width - 32; height: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4) }
 
@@ -265,9 +333,4 @@ PanelWindow {
         }
     }
 
-    HyprlandFocusGrab {
-        active: rail.openTab !== null
-        windows: [rail, drawer]
-        onCleared: Ui.close()
-    }
 }

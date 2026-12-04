@@ -45,7 +45,7 @@ ShellRoot {
         function current(): string { return Theme.name; }
         // Super+Space（theta-theme search）：上のバーの検索を開く。検索のないテーマでは false を返す
         // 左右のタブを開く・閉じる（id は tabs.json の id）。キーの割り当てや試しに使う
-        function tab(id: string): void { Ui.toggle("tab:" + id, null); }
+        function tab(id: string): void { Ui.toggle("tab:" + id, null); Ui.pinned = Ui.open !== ""; }
         // 下のバーの START（全アプリ）・通知の一覧
         function start(): bool { if (Theme.style !== "agency") return false; Ui.toggle("start", null); return true; }
         // Super+M：START を開いて声を聞く

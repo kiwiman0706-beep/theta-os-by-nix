@@ -9,6 +9,9 @@ Singleton {
     id: ui
     property string open: ""      // "search" | "menu" | "status" | ""
     property string screenName: ""
+    // 左右のタブのドロワーをピン留めしているか（離れても閉じない）。開くものが変わると外れる
+    property bool pinned: false
+    onOpenChanged: pinned = false
 
     // 上のバー中央の出っ張り（検索）の寸法。バーと検索の板で同じ形を描くので、ここで揃える
     // 狭い画面（論理の幅が 1600 未満。GPD Pocket など）では、出っ張りを細くし、バーの表示を詰める
