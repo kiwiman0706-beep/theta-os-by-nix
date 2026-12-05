@@ -397,7 +397,17 @@ theta-android show           # Android の画面を全部出す
 
 ### Theta Hatch と Tailscale
 
-Hatch には Linux のデスクトップ版が無いので、Android 版を Waydroid に、Web 版を Chrome のアプリとして入れます。
+**Linux 版のある Hatch は、そのまま入れてあります**（Releases の Linux 版を NixOS で動くように手直しして `pkgs/theta-*-hatch` に）：
+
+| アプリ | 起動 | 版 |
+|---|---|---|
+| Theta Music Hatch（NAS の音楽） | START の一覧、または `theta-music-hatch` | `pkgs/theta-music-hatch/default.nix` の `version` |
+
+- 版を上げる：`scripts/update-hatch.sh`（全部）か `scripts/update-hatch.sh music`。Releases の最新の正式版の版と SHA-256 を書き換えるので、commit・push すれば各 PC の自動更新で入ります（手元なら `rebuild`）
+- スキン：`theta-theme` がテーマに合うスキンを `~/.config/theta/hatch.json`（`{"ui.skin": "aurum"}` など。SECURED → aurum、DARK → dark、LIGHT → light、GAZEE → gazee）に書きます。Linux 版の Hatch はこれを読んでスキンを合わせる決まりです（Theta.Hatch.Series の `spec/THETA_LINUX_SPEC.md`）
+- パスワードは鍵束（gnome-keyring）に入ります
+
+Linux 版の無い Hatch は、Android 版を Waydroid に、Web 版を Chrome のアプリとして入れます。
 
 ```sh
 sudo tailscale up --operator=$USER   # 初めだけ：Tailscale にログイン（ブラウザが開く）

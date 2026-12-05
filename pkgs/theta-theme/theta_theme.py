@@ -1680,6 +1680,20 @@ def start_notifier(t: dict) -> None:
         time.sleep(0.3)
 
 
+# Theta Hatch シリーズのアプリ（Linux 版）に今のテーマに合うスキンを知らせる（Theta.Hatch.Series の spec/THETA_LINUX_SPEC.md）
+HATCH_SKINS = {"secured": "aurum", "dark": "dark", "light": "light", "gazee": "gazee"}
+
+
+def write_hatch(name: str, t: dict) -> None:
+    """~/.config/theta/hatch.json：{"ui.skin": "<スキン>", "theme": "<テーマ>", "at": "<時刻>"}。アプリはこれを見てスキンを合わせる。"""
+    skin = t.get("hatchSkin") or HATCH_SKINS.get(name, "dark" if t["mode"] == "dark" else "light")
+    CONFIG.mkdir(parents=True, exist_ok=True)
+    data = {"ui.skin": skin, "theme": name, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    tmp = CONFIG / "hatch.json.tmp"
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    tmp.replace(CONFIG / "hatch.json")
+
+
 def apply(name: str, reload: bool = True, transition: bool = True, only_if_stale: bool = False) -> None:
     themes = load_themes()
     if name not in themes:
@@ -1700,6 +1714,7 @@ def apply(name: str, reload: bool = True, transition: bool = True, only_if_stale
     tmp.symlink_to(out)
     tmp.replace(cur)
     (STATE / "theme").write_text(name)
+    write_hatch(name, t)
     write_shell_state(t, out)
     write_greeter(t, out)
     write_chrome_theme(t, out)

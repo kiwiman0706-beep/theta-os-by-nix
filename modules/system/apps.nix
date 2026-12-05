@@ -16,6 +16,8 @@ in
     pkgs.claude-code       # claude
     pkgs.gemini-cli        # gemini
     pkgs.codex             # codex（ChatGPT の OpenAI）
+  ] ++ lib.optionals x86 [
+    pkgs.theta-music-hatch # Theta Music Hatch（NAS の音楽。Hatch シリーズの Linux 版。x86_64 のみ）
   ];
 
   # ── ArtCraft：クリエイティブ系 7 本（PhotoCraft・VectorCraft・DesignCraft・LightCraft・FilmCraft・EffectCraft・PdfCraft）は

@@ -34,6 +34,7 @@
         theta-accounts = final.callPackage ./pkgs/theta-accounts { };
         theta-voice = final.callPackage ./pkgs/theta-voice { };
         theta-plymouth = final.callPackage ./pkgs/theta-plymouth { };
+        theta-music-hatch = final.callPackage ./pkgs/theta-music-hatch { };
       };
 
       mkHost = { name, system }:
@@ -63,7 +64,8 @@
 
       packages = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system:
         let pkgs = import nixpkgs { inherit system; overlays = [ overlay ]; };
-        in { inherit (pkgs) theta-theme theta-fonts; default = pkgs.theta-theme; });
+        in { inherit (pkgs) theta-theme theta-fonts; default = pkgs.theta-theme; }
+          // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") { inherit (pkgs) theta-music-hatch; });
 
       nixosConfigurations = {
         # Windows + VirtualBox
