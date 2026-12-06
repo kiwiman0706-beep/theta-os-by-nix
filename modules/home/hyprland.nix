@@ -100,6 +100,8 @@ in
         "$mod, Return, exec, $term"
         "$mod, D, exec, $menu"
         "$mod, Space, exec, ${sw}theta-theme search" # 上のバーの検索（SECURED 以外は rofi）
+        "$mod, Tab, exec, theta-theme overview" # ミッションコントロール（窓を並べて見せる）
+        ", XF86LaunchA, exec, theta-theme overview" # Mac の F3（ミッションコントロールのキー）
         "$mod, M, exec, ${sw}theta-theme voice" # 声でアプリを起動（マイク）
         "$mod, E, exec, $files"
         "$mod CTRL, E, exec, $tfiles"
@@ -132,6 +134,12 @@ in
           "$mod, ${ws}, workspace, ${ws}"
           "$mod SHIFT, ${ws}, movetoworkspace, ${ws}"
         ]) 9));
+
+      # トラックパッド：3 本指で上＝ミッションコントロール、3 本指で左右＝隣のデスクトップへ（Mac と同じ）
+      gesture = [
+        "3, up, dispatcher, exec, theta-theme overview"
+        "3, horizontal, workspace"
+      ];
 
       bindm = [
         "$mod, mouse:272, movewindow"

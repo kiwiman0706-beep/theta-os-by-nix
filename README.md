@@ -475,6 +475,7 @@ Yazi のおもなキー：Enter 開く ／ ←→ 上下の階層 ／ Space 選�
 | Super + E | ファイラー (Nautilus。Space で中身をのぞく) |
 | Super + Ctrl + E | ファイラー (Yazi。Kitty の中で) |
 | Super + Q | ウィンドウを閉じる（下のドックのアイコンを右クリック →「閉じる」、窓の上の帯の × でも） |
+| Super + Tab（3 本指で上・下のバーの DESK・Mac の F3） | ミッションコントロール：窓を並べて見せる。上の列でデスクトップを選ぶ・窓をドラッグして移す・＋で新しいデスクトップ。3 本指で左右＝隣のデスクトップ |
 | Super + Shift + T | 範囲の文字を読み取ってコピー（OCR。日本語・英語） |
 | Super + Shift + R | 画面の録画（範囲を選ぶ。Esc で画面全体。もう一度押すと止める → ~/Videos/Screencasts） |
 | Super + Shift + C | 画面の色を拾ってコピー |

@@ -1660,6 +1660,12 @@ def search() -> None:
         spawn("rofi", "-show", "drun")
 
 
+def overview() -> None:
+    """Super+Tab・3 本指で上：ミッションコントロール（窓を並べて見せる）。どのテーマでも"""
+    subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "overview"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def voice() -> None:
     """Super+M。声でアプリを起動（SECURED の START）。ほかのテーマでは何もしない"""
     subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "voice"], capture_output=True)
@@ -2263,6 +2269,7 @@ def main() -> None:
     sub.add_parser("boot")
     sub.add_parser("menu")
     sub.add_parser("search")
+    sub.add_parser("overview")
     sub.add_parser("voice")
     sub.add_parser("key")
     p = sub.add_parser("windowbar", help="窓の上の帯（× ボタン）を出す・消す")
@@ -2299,6 +2306,8 @@ def main() -> None:
         menu()
     elif a.cmd == "search":
         search()
+    elif a.cmd == "overview":
+        overview()
     elif a.cmd == "voice":
         voice()
     elif a.cmd == "core":

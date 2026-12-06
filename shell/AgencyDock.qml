@@ -7,7 +7,7 @@ import Quickshell.Widgets
 import Quickshell.Hyprland
 
 // SECURED の下のバー。上のバーと対になる形（中央が上へ張り出す）で画面を挟む。
-//   左　：START（全アプリ）と、ワークスペース … 今どこにいて、どこに窓があるか
+//   左　：START（全アプリ）と DESK（ミッションコントロール。今のデスクトップの番号と、窓のあるデスクトップの点）
 //   中央：ドック … よく使うアプリ（ピン留め）と、開いているアプリ。開いているものには下に印
 //         押す＝その窓へ（同じアプリが複数なら順に）／開いていなければ起動。中クリック＝もう 1 つ起動
 //         右クリック＝メニュー（閉じる・ピン留めの付け外し・もう 1 つ開く）。ピン留めは ~/.config/theta/dock.json
@@ -130,35 +130,38 @@ PanelWindow {
         }
     }
     Rectangle { anchors { left: startBtn.right; leftMargin: 10; verticalCenter: startBtn.verticalCenter } width: 1; height: 18; color: dock.goldDim }
-    Row {
-        anchors { left: startBtn.right; leftMargin: 21; bottom: parent.bottom; bottomMargin: 10 }
-        spacing: 5
-        Repeater {
-            model: dock.wsIds
-            delegate: MouseArea {
-                required property int modelData
-                readonly property bool cur: modelData === dock.focusedWs
-                readonly property bool used: dock.occupied.includes(modelData)
-                width: 28; height: 24
-                onClicked: Hyprland.dispatch("workspace " + modelData)
-                onWheel: w => Hyprland.dispatch("workspace " + (w.angleDelta.y > 0 ? "e-1" : "e+1"))
-                Chamfer {
-                    anchors.fill: parent; cut: 6
-                    fill: parent.cur ? dock.gold : "transparent"
-                    stroke: parent.cur ? dock.gold : dock.goldDim
-                    strokeWidth: 1
-                }
-                Text {
-                    anchors.centerIn: parent
-                    text: modelData
-                    color: parent.cur ? Theme.onAccent : parent.used ? Theme.fg : Theme.faint
-                    font { family: Theme.display; pixelSize: 14 }
-                }
-                // 窓のあるワークスペースには下に小さな印
-                Rectangle {
-                    visible: parent.used && !parent.cur
-                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 3 }
-                    width: 8; height: 2; color: dock.gold
+    // ミッションコントロールの入り口：今のデスクトップの番号と、窓のあるデスクトップの印（点）
+    //   押す＝ミッションコントロール（窓を並べる・デスクトップを選ぶ）、ホイール＝隣のデスクトップへ
+    MouseArea {
+        id: deskBtn
+        anchors { left: startBtn.right; leftMargin: 21; bottom: parent.bottom; bottomMargin: 9 }
+        width: deskRow.implicitWidth + 22; height: 26
+        hoverEnabled: true
+        readonly property bool on: Ui.isOpen("overview", dock.screen)
+        onClicked: Ui.toggle("overview", dock.screen)
+        onWheel: w => Hyprland.dispatch("workspace " + (w.angleDelta.y > 0 ? "e-1" : "e+1"))
+        Chamfer {
+            anchors.fill: parent; cut: 7
+            fill: deskBtn.on ? dock.gold : deskBtn.containsMouse ? Qt.rgba(dock.gold.r, dock.gold.g, dock.gold.b, 0.18) : "transparent"
+            stroke: dock.goldDim; strokeWidth: 1
+        }
+        Row {
+            id: deskRow
+            anchors.centerIn: parent
+            spacing: 7
+            Text { text: "󰕰"; color: deskBtn.on ? Theme.onAccent : dock.gold; font { family: "JetBrainsMono Nerd Font"; pixelSize: 14 } anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "DESK " + dock.focusedWs; color: deskBtn.on ? Theme.onAccent : Theme.fg; font { family: Theme.display; pixelSize: 15; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 3
+                Repeater {
+                    model: dock.wsIds.filter(id => id === dock.focusedWs || dock.occupied.includes(id))
+                    delegate: Rectangle {
+                        required property int modelData
+                        width: 5; height: 5; radius: 1
+                        color: modelData === dock.focusedWs ? (deskBtn.on ? Theme.onAccent : dock.gold) : "transparent"
+                        border.color: deskBtn.on ? Theme.onAccent : dock.gold; border.width: 1
+                    }
                 }
             }
         }
