@@ -102,6 +102,7 @@ in
         "$mod, Space, exec, ${sw}theta-theme search" # 上のバーの検索（SECURED 以外は rofi）
         "$mod, Tab, exec, theta-theme overview" # ミッションコントロール（窓を並べて見せる）
         ", XF86LaunchA, exec, theta-theme overview" # Mac の F3（ミッションコントロールのキー）
+        "$mod, S, exec, theta-theme stage" # ステージマネージャの入・切
         "$mod, M, exec, ${sw}theta-theme voice" # 声でアプリを起動（マイク）
         "$mod, E, exec, $files"
         "$mod CTRL, E, exec, $tfiles"

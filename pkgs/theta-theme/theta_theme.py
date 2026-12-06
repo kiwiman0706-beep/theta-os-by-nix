@@ -1666,6 +1666,14 @@ def overview() -> None:
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def stage() -> None:
+    """Super+S：ステージマネージャの入・切（今のアプリだけ真ん中、ほかは左の列に）"""
+    r = subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "stage"], capture_output=True, text=True)
+    if r.returncode == 0:
+        run("notify-send", "-a", "Theta", "ステージマネージャ",
+            "入れました（ほかのアプリは左の列に）" if r.stdout.strip() == "true" else "切りました（窓を元に戻しました）")
+
+
 def voice() -> None:
     """Super+M。声でアプリを起動（SECURED の START）。ほかのテーマでは何もしない"""
     subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "voice"], capture_output=True)
@@ -2270,6 +2278,7 @@ def main() -> None:
     sub.add_parser("menu")
     sub.add_parser("search")
     sub.add_parser("overview")
+    sub.add_parser("stage")
     sub.add_parser("voice")
     sub.add_parser("key")
     p = sub.add_parser("windowbar", help="窓の上の帯（× ボタン）を出す・消す")
@@ -2308,6 +2317,8 @@ def main() -> None:
         search()
     elif a.cmd == "overview":
         overview()
+    elif a.cmd == "stage":
+        stage()
     elif a.cmd == "voice":
         voice()
     elif a.cmd == "core":

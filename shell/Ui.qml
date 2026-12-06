@@ -50,6 +50,7 @@ Singleton {
         { id: "poweroff", en: "SHUT DOWN",     glyph: "󰐥", keys: "shutdown power off 電源 シャットダウン", cmd: ["systemctl", "poweroff"] },
         { id: "theme",    en: "CHANGE THEME",  glyph: "󰏘", keys: "theme テーマ 見た目",                cmd: ["theta-theme", "menu"] },
         { id: "windowbar", en: "WINDOW TITLE BARS", glyph: "󰖲", keys: "title bar タイトルバー 窓 閉じる × ボタン 帯", cmd: ["theta-theme", "windowbar", "toggle"] },
+        { id: "stage",    en: "STAGE MANAGER", glyph: "󰕮", keys: "stage manager ステージマネージャ 窓 整理 一つ", cmd: ["theta-theme", "stage"] },
         { id: "monitor",  en: "SYSTEM MONITOR", glyph: "󰍛", keys: "monitor btop process タスク プロセス", cmd: ["kitty", "-e", "btop"] },
         { id: "sound",    en: "SOUND SETTINGS", glyph: "󰕾", keys: "sound audio volume 音量 サウンド",   cmd: ["pwvucontrol"] },
         { id: "network",  en: "NETWORK SETTINGS", glyph: "󰛳", keys: "network wifi ネットワーク 無線",   cmd: ["nm-connection-editor"] }
