@@ -1,0 +1,131 @@
+# 実機で確かめること
+
+クラウドの作業環境では、Hyprland・Niri・GPU・音・無線 LAN・Bluetooth・トラックパッドが動かないので、確かめられなかったものの一覧です。
+実機のローカルの Claude Code に確かめさせるときは [PROMPT_LOCAL_CLAUDE.md](PROMPT_LOCAL_CLAUDE.md) を使います。
+
+- 書き方：`- [ ] 何を確かめるか（どうやって）— 関係するファイル`。確かめたら `[x]` にして、機種と日付を後ろに書く（例：`✓ mba 2026-12-10`）
+- だめだったら `[ ]` のまま、すぐ下に `  - ✗ mba：何が起きたか` を足す。直したら直した内容とコミットを書く
+- 新しい機能を足して、クラウドで確かめられなかったものは、ここに足す（どのセッションでも）
+
+機種の名前：`vbox` `vmware` `hyperv` `utm`（VM）、`gpd`（GPD Pocket 2）、`mba`（MacBook Air 2012）、`pc`（実機 PC）、`live`（LiveUSB）
+
+---
+
+## 1. 起動・ログイン・rebuild
+
+- [ ] 起動の紋章 → ログイン画面 → デスクトップの間に、文字の画面（CUI）が挟まらない — `modules/system/boot-splash.nix`・`pkgs/theta-greeter`
+- [ ] ログインした直後に、別のテーマ（DARK）の壁紙が一瞬出ない（awww を `--no-cache` で起動）— `theta_theme.py` の `boot()`
+- [ ] 2 回目以降のログインで、壁紙の作り直し（数秒）が起きない（`.stamp` が一致する）— `render_stamp()`
+- [ ] デスクトップで `rebuild` しても文字の画面に落ちない（greetd が止まらない）
+- [ ] `rebuild` が nh で動く（進み具合が出て、最後に「何の版が変わったか」の一覧）— `modules/home/shell.nix`・`modules/system/everyday.nix`
+- [ ] ログイン画面の SESSION ◀ ▶ に Hyprland と Niri が並び、選べる — `shell/greeter.qml`
+
+## 2. バー・ドック・板（SECURED）
+
+- [ ] START と検索（Super+Space）が、ほかの窓を押すと閉じる（Esc を押さなくてよい）。マウスを動かしただけでは閉じない（follow_mouse との相性）— `shell/AgencyStart.qml`・`AgencySearch.qml`・`Ui.qml`
+- [ ] 左右のタブ：マウスを乗せると開き、離れると閉じる。押すとピン留めで開いたまま。ピンのボタンで外せる — `shell/AgencyRail.qml`
+- [ ] 引き出しの外を押すと閉じる
+- [ ] ドックのアイコンを右クリック → メニュー（閉じる・ピン留め・もう 1 つ開く）が全部見える — `shell/AgencyDock.qml`
+- [ ] GPD Pocket 2 の狭い画面（論理 1280×800）でバーのボタンがあふれない
+- [ ] 窓の上の帯と ×・□（hyprbars）が出る。× で閉じる、□ で全画面、帯のダブルクリックで全画面。システムメニューの WINDOW TITLE BARS で消せる・出せる — `theta_theme.py` の `render_windowbar()`
+- [ ] Flutter のアプリ（Music Hatch など）で帯が 2 本にならない（なったら Hatch の spec §3 の直しがまだ）
+
+## 3. ミッションコントロール（Super+Tab）
+
+- [ ] Super+Tab・下のバーの DESK で開く。もう一度・Esc で閉じる — `shell/Overview.qml`
+- [ ] 窓の縮小図が動いて見える（中身が映る）。開くとき今の位置から並んだ位置へ動き、閉じるとき戻る
+- [ ] 窓を押すとその窓へ。× と中クリックで閉じる。←→↑↓・Enter・1〜9 が効く
+- [ ] 上の列のデスクトップに中の窓の縮小図が出る。押すとそこへ移る。窓をドラッグして落とすと移る。＋で新しいデスクトップ
+- [ ] トラックパッド：3 本指で上 → 開く。3 本指で左右 → 隣のデスクトップ — `modules/home/hyprland.nix` の `gesture`
+- [ ] MacBook Air の F3（ミッションコントロールのキー）で開く（`XF86LaunchA` が届くか `wev` で確かめる）
+- [ ] 画面を 2 つつないだとき、開いた画面にだけ出る
+
+## 4. ステージマネージャ（Super+S）
+
+- [ ] Super+S で入ると、今のアプリだけが真ん中、ほかのアプリが左の列に束で出る（窓の縮小図）— `shell/Stage.qml`・`StageStrip.qml`
+- [ ] 左の束を押すと入れ替わる
+- [ ] ドックで、しまってあるアプリを押したとき、見えないワークスペース（special:stage…）が重なって出たままにならない（いちばん怪しい所）
+- [ ] Alt+Tab などで別のアプリに移ったとき・新しくアプリを開いたときに入れ替わる
+- [ ] 切ると全部の窓が元のデスクトップに戻り、左の余白（gaps_out）も元に戻る
+- [ ] デスクトップを替えたとき、デスクトップごとに別の「今のアプリ」になる
+
+## 5. 透け具合・すりガラス・見た目
+
+- [ ] システムメニューの TRANSPARENCY（または Super+T の「✦ 透け具合」）で 60〜100 % を選ぶと、端末・ランチャー・通知・板・上下のバーがすぐ変わる — `theta_theme.py` の `set_opacity()`
+- [ ] GTK のアプリ（Nautilus・Thunar・設定の窓）が、開き直すと透ける。文字が読みにくくならない（60 % で特に）
+- [ ] すりガラス（ぼかし）が実機で効く。GPD・MacBook Air で重くない（窓を動かしてカクつかない）
+- [ ] バー・ドック・タブ・ランチャー・通知の後ろもぼける（layerrule）。デスクトップの紋章・地図はぼけない
+- [ ] 透け具合を変えても、壁紙が作り直されない（すぐ終わる）
+- [ ] START・メモが、少し奥から起き上がるように出る。左右のタブが扉のように開く — `AgencyStart.qml`・`AgencyNotes.qml`・`AgencyRail.qml`
+
+## 6. 動く壁紙・音のグラフ（SECURED）
+
+- [ ] 青と金の光がゆっくり流れ、金の粒が漂う（紋章・世界地図の両方）— `shell/Ambient.qml`
+- [ ] 電池で動いているとき・全画面のアプリ（動画など）があるときは止まる。電源をつなぐと動き出す
+- [ ] 動いているときの CPU・GPU の負担（btop・Mission Center）。MacBook Air・GPD で重ければ止め方を考える
+- [ ] システムメニューの LIVE WALLPAPER で止まる・動く
+- [ ] 音楽・動画を再生している間だけ、ドックの上に金の棒が出て音に合わせて動く（cava）。止めると消える
+
+## 7. ふだん使いの道具
+
+- [ ] Super+Shift+T：範囲を選ぶと日本語の文字がコピーされる（縦書きは `theta-ocr vert`）— `modules/home/everyday.nix`
+- [ ] Super+Shift+R：録画が始まり、上のバーに「● REC 00:00」が出て時間が進む。もう一度押すか REC を押すと止まり、~/Videos/Screencasts に残る — `AgencyBar.qml`
+- [ ] Super+Shift+C：画面の色が #RRGGBB でコピーされる
+- [ ] 19 時に画面が暖かい色になり、6 時に戻る（hyprsunset）
+- [ ] Ghostty（実機）がテーマの色・透け具合で開く。テーマを替えると色が変わる — `render_ghostty()`
+- [ ] Ctrl+R で atuin の履歴検索。direnv：`.envrc` のあるフォルダに入ると切り替わる
+- [ ] fastfetch のロゴが金の紋章の絵（kitty・Ghostty）。btop の地が透ける
+- [ ] `, cowsay hi`（comma）で、入っていないコマンドが一度だけ動く。入っていないコマンドを打つと、どのパッケージにあるか出る
+- [ ] Bazaar（ストア）で Flathub のアプリを探して入れられる（Flathub が入手先に入っている：`flatpak remotes`）
+- [ ] Mission Center・Gear Lever が START にあり、開ける
+- [ ] Thunar：左がツリー表示、⋮ のメニュー、縮小表示、右クリックで圧縮・展開、USB メモリ — `modules/system/desktop.nix`
+- [ ] LocalSend：同じ LAN のスマホと送り合える（ファイアウォールで止まらない）
+- [ ] プリンタが自動で見つかる（「プリンタ」アプリ）
+- [ ] メモリが足りなくなったとき、固まらずに重いアプリだけが止まる（systemd-oomd）
+- [ ] `fwupdmgr get-updates` が動く。Bluetooth の機器がつながる
+
+## 8. Niri のセッション
+
+- [ ] ログイン画面で Niri を選んで入れる。バー・ドック・通知・壁紙・テーマが出る — `modules/home/niri.nix`
+- [ ] キー：Super+Enter・Space・E・Q・T、Super+←→ で窓、Super+↑↓・1〜9 でデスクトップ、Super+Tab で概観
+- [ ] 下のバーの DESK で Niri の概観が開く。Super+S を押すと「Niri では使えない」と出る
+- [ ] 枠の色がテーマの色。テーマを替えると変わる（`~/.local/state/theta/current/niri.kdl`）
+- [ ] X11 のアプリ（Steam など）が動く（xwayland-satellite）
+- [ ] GPD Pocket 2 で画面の向き・倍率が正しい
+- [ ] START などの板が、ほかの窓を押したときに閉じるか（閉じなければ直し方を考える）
+
+## 9. Hatch のアプリ
+
+- [ ] Theta Music Hatch：NAS につながる・音が出る・MPRIS（バーとメディアキーで操作）・パスワードが鍵束に入る
+- [ ] `~/.config/theta/hatch.json` の `ui.skin` がテーマに合わせて変わる（SECURED → aurum など）
+- [ ] Gemini でアイコンを描き直す（Super+T → ✦ アイコン…）が動く（キーは `~/.config/theta/gemini.key`、600）
+
+## 10. 機種ごと
+
+### MacBook Air 2012（mba）
+- [ ] 英数キーで日本語入力が切れ、かなキーで入る
+- [ ] 上の段のキーで明るさ・音量。fn を押しながらで F1〜F12
+- [ ] 無線 LAN（Broadcom）がつながる。Bluetooth
+- [ ] ファンが温度に合わせて回る（mbpfan）。キーボードの明かり
+- [ ] ふたを閉じるとスリープ、開くと戻る（画面・無線 LAN・音）
+- [ ] 電池の表示。省電力の切り替え（`powerprofilesctl`）
+- [ ] 動画の再生が GPU で（`vainfo`）
+
+### GPD Pocket 2（gpd）
+- [ ] 画面とタッチの向きが正しい（逆さなら `transform` を 1 ↔ 3）
+- [ ] 倍率 1.5 で文字の大きさがちょうどよい
+- [ ] ふたでスリープ・電池・無線 LAN・Bluetooth
+
+### 実機 PC（pc）
+- [ ] GPU（NVIDIA なら設定を足す）・画面を 2 つ
+
+### LiveUSB（live）
+- [ ] ISO が作れる：`nix build .#live-iso`（VS Code など配布元から落とす物があるので、ネットにつながった PC で）
+- [ ] USB から起動して、そのままデスクトップに入る（kiwi / theta）。UEFI・古い BIOS・Mac（option キー）
+- [ ] 無線 LAN がつながる。LiveUSB の中から入れられる（`scripts/install.sh`）
+
+## 11. 前から残っているもの（progress/desk.md より）
+
+- [ ] GNOME オンラインアカウントで Google を登録し、メール・カレンダーが読める
+- [ ] 声（Super+M）：マイクで聞き取れる・モデルを落とせる
+- [ ] 貼り付けて登録で Google 連絡先に保存され、同期される

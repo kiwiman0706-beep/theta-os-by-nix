@@ -19,7 +19,7 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${python}/bin/python3 $out/bin/theta-theme \
       --add-flags "-I $out/lib/theta/theta_theme.py" \
       --set THETA_THEMES_DIR $out/share/theta/themes \
-      --set THETA_SHELL_DIR $out/share/theta/shell \
+      --set-default THETA_SHELL_DIR $out/share/theta/shell \
       --set THETA_ASSETS_DIR $out/share/theta/assets \
       --set THETA_FONTS_DIR ${theta-fonts}/share/fonts/truetype \
       --set THETA_GLYPH_DIR ${dejavu_fonts}/share/fonts/truetype \

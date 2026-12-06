@@ -2425,6 +2425,7 @@ def main() -> None:
     sub.add_parser("menu")
     sub.add_parser("search")
     sub.add_parser("overview")
+    sub.add_parser("shell-dir", help="シェル（Quickshell）のフォルダを出す（qs log -p などに）")
     sub.add_parser("stage")
     p = sub.add_parser("live", help="動く壁紙と音のグラフの入・切")
     p.add_argument("mode", choices=["on", "off", "toggle"], nargs="?", default="toggle")
@@ -2468,6 +2469,8 @@ def main() -> None:
         search()
     elif a.cmd == "overview":
         overview()
+    elif a.cmd == "shell-dir":
+        print(SHELL_DIR)
     elif a.cmd == "stage":
         stage()
     elif a.cmd == "live":

@@ -548,6 +548,10 @@ Yazi のおもなキー：Enter 開く ／ ←→ 上下の階層 ／ Space 選�
 - ランチャー・ターミナル・通知などの書き出しは `pkgs/theta-theme/theta_theme.py` の `render_*`
 - VM ではぼかし (blur) を自動でオフにしています（`theta.isVM`）
 
+## 実機で確かめる
+
+クラウドで作った機能のうち、実機でしか確かめられないものは [docs/HARDWARE_CHECK.md](docs/HARDWARE_CHECK.md) に並んでいます。実機のローカルの Claude Code に確かめて直してもらうときの文は [docs/PROMPT_LOCAL_CLAUDE.md](docs/PROMPT_LOCAL_CLAUDE.md)。
+
 ## トラブル時
 
 - **Hyprland が真っ黒 / すぐ落ちる (VM)**: 3D アクセラレーション（UTM は GPU Supported）を確認してください。ログイン画面で `Ctrl+Alt+F2` を押すと TTY に入れて、そこで設定を直せます
