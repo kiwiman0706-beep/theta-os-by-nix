@@ -23,8 +23,6 @@
   hardware.cpu.intel.updateMicrocode = true;
   hardware.graphics.extraPackages = [ pkgs.intel-vaapi-driver ]; # 動画の再生を GPU で（Ivy Bridge は i965）
   environment.sessionVariables.LIBVA_DRIVER_NAME = "i965";
-  hardware.bluetooth.enable = true;
-  services.blueman.enable = true;
   boot.kernelModules = [ "applesmc" ];          # ファン・温度・キーボードの明かり
   # インストール時の自動設定（hardware-configuration.nix）が Broadcom 純正の wl を選ぶことがある。
   # nixpkgs では「古い」印が付いていて組み立てが止まるので、これだけ許す。wl を使うときは中の別ドライバーを止める
@@ -41,6 +39,4 @@
   # ── 保存容量（SSD 128〜256 GB）とメモリ（8 GB）
   boot.loader.systemd-boot.configurationLimit = lib.mkForce 5;
   nix.settings.auto-optimise-store = true;
-  services.fstrim.enable = true;
-  zramSwap.enable = true;
 }

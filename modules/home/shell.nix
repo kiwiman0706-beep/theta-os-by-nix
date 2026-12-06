@@ -17,8 +17,8 @@ in
       ls = "eza --icons=auto";
       ll = "eza -l --icons=auto --git";
       cat = "bat";
-      # 手元の変更を反映
-      rebuild = "sudo nixos-rebuild switch --flake ~/theta-os-by-nix#$(cat /etc/theta-host)";
+      # 手元の変更を反映（nh：進み具合と、何の版が変わったかの一覧が出る）
+      rebuild = "nh os switch -H $(cat /etc/theta-host)";
     };
   };
 

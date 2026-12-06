@@ -367,6 +367,26 @@ def render_kitty(t: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def render_ghostty(t: dict) -> str:
+    term, f = t["terminal"], t["fonts"]
+    bg, alpha = glass(t, term["background"])
+    out = [
+        f"# theta-theme: {t['name']}",
+        f"font-family = {f['terminal']}",
+        f"background = {bg}",
+        f"foreground = {term['foreground']}",
+        f"cursor-color = {term['cursor']}",
+        f"selection-background = {term['selection_background']}",
+        f"selection-foreground = {term['selection_foreground']}",
+        f"background-opacity = {alpha}",
+        f"window-padding-x = {14 if t['style'] == 'gazee' else 10}",
+        f"window-padding-y = {14 if t['style'] == 'gazee' else 10}",
+    ]
+    for i, col in enumerate(term.get("ansi", [])[:16]):
+        out.append(f"palette = {i}={col}")
+    return "\n".join(out) + "\n"
+
+
 def render_rofi(t: dict) -> str:
     c, f = t["colors"], t["fonts"]
     label = {"gazee": "アプリ", "agency": "SECURE LAUNCH"}.get(t["style"], "RUN")
@@ -1542,6 +1562,7 @@ def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     make_preview(t, wp).save(out / "preview.png")
     (out / "hyprland.conf").write_text(render_hyprland(t))
     (out / "kitty.conf").write_text(render_kitty(t))
+    (out / "ghostty.conf").write_text(render_ghostty(t))
     (out / "rofi.rasi").write_text(render_rofi(t))
     (out / "mako.conf").write_text(render_mako(t))
     (out / "gtk.css").write_text(render_gtk_css(t))
@@ -1734,6 +1755,7 @@ def apply(name: str, reload: bool = True, transition: bool = True, only_if_stale
     start_shell()
     start_notifier(t)
     run("pkill", "-USR1", "-x", "kitty")
+    run("pkill", "-USR2", "-x", "ghostty")  # Ghostty は USR2 で設定を読み直す
     if running("mako"):
         run("makoctl", "reload")
     run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme",

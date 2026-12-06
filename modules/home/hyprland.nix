@@ -115,6 +115,9 @@ in
         # 範囲を選んで、書き込み画面（satty）へ。Enter でコピー、Ctrl+S で ~/Pictures/Screenshots に保存
         ", Print, exec, mkdir -p ~/Pictures/Screenshots && grim -g \"$(slurp)\" - | ${sw}satty -f - -o ~/Pictures/Screenshots/%Y%m%d-%H%M%S.png --copy-command wl-copy --early-exit --actions-on-enter save-to-clipboard"
         "SHIFT, Print, exec, grim - | wl-copy"
+        "$mod SHIFT, T, exec, theta-ocr" # 範囲の文字を読み取ってコピー（OCR）
+        "$mod SHIFT, R, exec, theta-record" # 画面の録画（もう一度押すと止める）
+        "$mod SHIFT, C, exec, hyprpicker -a -n" # 画面の色を拾ってコピー（#RRGGBB）
 
         "$mod, left, movefocus, l"
         "$mod, right, movefocus, r"

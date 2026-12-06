@@ -21,9 +21,6 @@
   hardware.cpu.intel.updateMicrocode = true;
   hardware.graphics.extraPackages = [ pkgs.intel-media-driver ]; # 動画の再生を GPU で（省電力）
   environment.sessionVariables.LIBVA_DRIVER_NAME = "iHD";
-  hardware.bluetooth.enable = true;
-  services.blueman.enable = true;
-  services.fwupd.enable = true;
 
   # ── 電池と熱
   services.thermald.enable = true;
@@ -35,6 +32,4 @@
   boot.loader.systemd-boot.configurationLimit = lib.mkForce 4; # 起動メニューに残す古い版
   nix.gc.options = lib.mkForce "--delete-older-than 5d";
   nix.settings.auto-optimise-store = true;                     # 同じ中身のファイルを 1 つにまとめる
-  services.fstrim.enable = true;
-  zramSwap.enable = true;                                       # メモリを圧縮して実質的に増やす
 }

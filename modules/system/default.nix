@@ -12,5 +12,6 @@
     ./accounts.nix
     ./tailscale.nix
     ./auto-upgrade.nix
+    ./everyday.nix
   ];
 }

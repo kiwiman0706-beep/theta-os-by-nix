@@ -5,6 +5,7 @@
     ./theme.nix
     ./apps.nix
     ./shell.nix
+    ./everyday.nix
   ];
 
   home.username = vars.userName;

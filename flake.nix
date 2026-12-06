@@ -14,9 +14,15 @@
       url = "github:ipeglin/artcraft-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # 「入っていないコマンド」をどのパッケージが持つかの一覧（毎週作られたものを使う）。comma（`, コマンド`）が使う
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, home-manager, artcraft, ... }@inputs:
+  outputs = { self, nixpkgs, home-manager, artcraft, nix-index-database, ... }@inputs:
     let
       # ここを変えるとホスト名・ユーザー名が全ホストで変わる
       vars = {
@@ -46,6 +52,7 @@
             ./modules/system
             { nixpkgs.overlays = [ overlay ]; }
             artcraft.nixosModules.default
+            nix-index-database.nixosModules.nix-index
             home-manager.nixosModules.home-manager
             {
               home-manager = {

@@ -221,7 +221,9 @@ git add -A && git commit -m "vbox: 実機の hardware-configuration を反映" &
 
 - **GitHub で設定を書き換える** → 翌朝 4:00 ごろ自動で反映
 - **今すぐ反映**: `sudo nixos-rebuild switch --flake github:kiwiman0706-beep/theta-os-by-nix#theta-vbox --refresh`
-- **手元のクローンで試す**: `~/theta-os-by-nix` を編集して `rebuild`（zsh のエイリアス）
+- **手元のクローンで試す**: `~/theta-os-by-nix` を編集して `rebuild`（zsh のエイリアス。中身は `nh os switch`：進み具合と、何の版が変わったかの一覧が出る）
+- **夜の色**: 19 時から 6 時まで画面を暖かい色に（hyprsunset）
+- **メモリが足りないとき**: 固まる前に一番重いアプリだけが止まる（systemd-oomd）
 - **元に戻す**: 起動メニューで前の世代を選ぶ、または `sudo nixos-rebuild switch --rollback`
 - **ソフトを更新**: `nix flake update` → commit → push
 
@@ -455,6 +457,11 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 | ブラウザ | Google Chrome | テーマに合わせた Chrome のテーマ入り |
 | Office・クリエイティブ | ArtCraft（PhotoCraft・WordCraft など） | |
 | 開発 | VS Code・Vim・Claude Code・Gemini CLI・Codex | |
+| アプリを入れる | Bazaar（Flathub のストア）・Gear Lever（AppImage） | Nix に無いアプリは Flathub から。`, コマンド`（comma）で入っていないコマンドを一度だけ使える |
+| 送り合う | LocalSend | 同じ LAN のスマホ・PC と（iPhone・Android・Windows・Mac にもある） |
+| タスクマネージャー | Mission Center | CPU・メモリ・GPU・動いているアプリ |
+| プリンタ | 自動で見つかる（設定は「プリンタ」） | |
+| 端末 | Kitty（ふだん）・Ghostty（実機。テーマの色つき） | Ctrl+R で履歴を検索（atuin）。フォルダに入ると開発環境が切り替わる（direnv） |
 
 Yazi のおもなキー：Enter 開く ／ ←→ 上下の階層 ／ Space 選ぶ ／ y コピー・x 切り取り・p 貼り付け ／ d ゴミ箱 ／ a 新規（最後に `/` でフォルダ）／ r 名前の変更 ／ `/` 絞り込み ／ z 最近のフォルダへ ／ . 隠しファイル ／ t 新しいタブ ／ O 開くアプリを選ぶ ／ ~ ヘルプ ／ q 終わる
 
@@ -468,6 +475,9 @@ Yazi のおもなキー：Enter 開く ／ ←→ 上下の階層 ／ Space 選�
 | Super + E | ファイラー (Nautilus。Space で中身をのぞく) |
 | Super + Ctrl + E | ファイラー (Yazi。Kitty の中で) |
 | Super + Q | ウィンドウを閉じる（下のドックのアイコンを右クリック →「閉じる」、窓の上の帯の × でも） |
+| Super + Shift + T | 範囲の文字を読み取ってコピー（OCR。日本語・英語） |
+| Super + Shift + R | 画面の録画（範囲を選ぶ。Esc で画面全体。もう一度押すと止める → ~/Videos/Screencasts） |
+| Super + Shift + C | 画面の色を拾ってコピー |
 | Super + F | 全画面 |
 | Super + V | フローティング切替 |
 | Super + 矢印 / Super + Shift + 矢印 | フォーカス移動 / ウィンドウ移動 |
