@@ -45,6 +45,19 @@ in
   environment.pathsToLink = [ "/share/thumbnailers" ];
   programs.gdk-pixbuf.modulePackages = with pkgs; [ webp-pixbuf-loader libavif libheif.lib ];
 
+  # ── もう 1 つのファイラー：Thunar（軽い GTK3。ツリー表示・タブ・一括の名前変更。テーマの透け具合がよく効く）
+  #    ふだんは Nautilus のまま。START の「Thunar ファイルマネージャー」か `thunar` で開く
+  programs.thunar = {
+    enable = true;
+    plugins = with pkgs; [
+      thunar-archive-plugin   # 右クリックで圧縮・展開
+      thunar-volman           # USB メモリなどをつないだとき
+      thunar-media-tags-plugin # 音楽ファイルの情報・一括の名前変更
+    ];
+  };
+  programs.xfconf.enable = true; # Thunar の設定（表示の形・ツリー表示など）を覚える
+  services.tumbler.enable = true; # Thunar の縮小表示（動画・PDF・画像）
+
   environment.systemPackages = with pkgs; [
     nautilus
     ffmpegthumbnailer       # 動画の縮小表示

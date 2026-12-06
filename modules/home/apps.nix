@@ -14,6 +14,14 @@ in
     extraConfig = "include ${cur}/kitty.conf";
   };
 
+  # Thunar の見た目：左はフォルダの木（ツリー表示）、メニューバーは隠して ⋮ のボタンに、縮小表示はいつも
+  #   （rebuild のたびにこの形に戻る。変えたいときはここを直す）
+  xfconf.settings.thunar = {
+    "last-side-pane" = "ThunarTreePane";
+    "last-menubar-visible" = false;
+    "misc-thumbnail-mode" = "THUNAR_THUMBNAIL_MODE_ALWAYS";
+  };
+
   programs.rofi = {
     enable = true;
     theme = "${cur}/rofi.rasi";

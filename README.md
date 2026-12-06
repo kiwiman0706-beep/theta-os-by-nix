@@ -496,6 +496,7 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 | ファイラー（キーボード） | Yazi（`Super + Ctrl + E`） | ターミナルで動く速いファイラー。端末で `y` と打つと開き、閉じたときのフォルダに移る |
 | 画像 | Loupe | GTK4 の画像ビューア |
 | PDF | Papers | GTK4 の文書ビューア |
+| もう 1 つのファイラー | Thunar | 軽い。ツリー表示（Ctrl+E）・タブ・一括の名前変更。透け具合がよく効く。START から |
 | 動画・音楽 | mpv | |
 | 音量の設定 | pwvucontrol | PipeWire 用の新しい音量設定 |
 | スクリーンショット | grim + slurp + satty | 範囲を選んで、矢印や文字を書き込める |
