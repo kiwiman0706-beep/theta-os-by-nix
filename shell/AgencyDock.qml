@@ -78,15 +78,15 @@ PanelWindow {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: dock.band
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(0.04, 0.10, 0.24, 0.90) }
-            GradientStop { position: 1; color: Qt.rgba(0.02, 0.05, 0.13, 0.96) }
+            GradientStop { position: 0; color: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.90)) }
+            GradientStop { position: 1; color: Qt.rgba(0.02, 0.05, 0.13, Theme.a(0.96)) }
         }
     }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: Qt.rgba(0.04, 0.10, 0.24, 0.96)
+            fillColor: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.96))
             strokeColor: dock.gold
             strokeWidth: 1.5
             startX: 0; startY: dock.top

@@ -148,6 +148,27 @@ def glass(t: dict, fallback: str) -> tuple[str, float]:
     return (g["color"], float(g.get("alpha", 0.78))) if g else (fallback, 1.0)
 
 
+def opacity_pref(name: str) -> float | None:
+    """透け具合のつまみ（テーマごと。0.5〜1.0）。決めていなければ None（テーマのまま）"""
+    v = (prefs().get("opacity") or {}).get(name)
+    try:
+        return max(0.5, min(1.0, float(v))) if v is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def with_opacity(t: dict) -> dict:
+    """つまみの値でテーマの glass を上書きした写し。shell.json 用に opacity（0.5〜1.0）も入れる"""
+    v = opacity_pref(t["name"])
+    base = t.get("glass")
+    t = dict(t, glass_base=base)
+    if v is not None:
+        t["glass"] = {"color": (base or {}).get("color", t["terminal"]["background"]), "alpha": v}
+    t["opacity"] = v if v is not None else (float(base.get("alpha", 0.78)) if base else 1.0)
+    t["glass_k"] = v if v is not None else 1.0  # シェルの帯（上下のバー）の透け具合に掛ける
+    return t
+
+
 def aa(alpha: float) -> str:
     """不透明度を #RRGGBBAA の AA に"""
     return f"{round(alpha * 255):02X}"
@@ -294,8 +315,11 @@ def render_hyprland(t: dict) -> str:
         f"    inactive_opacity = {e['inactive_opacity']}",
         "    blur {",
         f"        enabled = {'true' if blur else 'false'}",
-        "        size = 8",
-        "        passes = 3",
+        # 軽いぼかし（後ろの壁紙がほぼそのまま見える。内蔵 GPU の GPD・MacBook Air でも軽い）
+        "        size = 5",
+        "        passes = 1",
+        "        vibrancy = 0.2",
+        "        new_optimizations = true",
         "    }",
         "    shadow {",
         f"        enabled = {'false' if shadow == 'none' else 'true'}",
@@ -341,6 +365,11 @@ def render_hyprland(t: dict) -> str:
         "}",
         *render_windowbar(t),
     ]
+    if blur:
+        # バー・ドック・板・ランチャー・通知の後ろもすりガラスに（透けている所だけ。デスクトップの絵の層は除く）
+        ns = "^(theta-(bar|dock|dock-menu|drawer|notes|overview|rail|search|stage|start|toast)|rofi|notifications)$"
+        lines += [f"layerrule = blur on, match:namespace {ns}",
+                  f"layerrule = ignore_alpha 0.02, match:namespace {ns}"]
     return "\n".join(lines) + "\n"
 
 
@@ -502,6 +531,11 @@ def render_gtk_css(t: dict) -> str:
         "dialog_fg_color": c["fg"],
         "borders": c["line"],
     }
+    op = t.get("opacity", 1.0) if opacity_pref(t["name"]) is not None else 1.0
+    if op < 1.0:
+        # 透け具合のつまみ：窓の地・見出し・横の列を半透明に（後ろは Hyprland がぼかす）
+        for k in ("window_bg_color", "view_bg_color", "headerbar_bg_color", "sidebar_bg_color"):
+            pairs[k] = f"alpha({pairs[k]}, {op:.2f})"
     return f"/* theta-theme: {t['name']} */\n" + "".join(f"@define-color {k} {v};\n" for k, v in pairs.items())
 
 
@@ -1346,6 +1380,52 @@ rules = [
 """
 
 
+def render_glassy(t: dict, out: Path) -> None:
+    """透け具合で変わるものだけを書き直す（壁紙などは作り直さない）"""
+    (out / "kitty.conf").write_text(render_kitty(t))
+    (out / "ghostty.conf").write_text(render_ghostty(t))
+    (out / "rofi.rasi").write_text(render_rofi(t))
+    (out / "mako.conf").write_text(render_mako(t))
+    (out / "gtk.css").write_text(render_gtk_css(t))
+    (out / "foot.ini").write_text(render_foot(t))
+
+
+def set_opacity(value: str) -> None:
+    """theta-theme opacity 80（%）／menu（選ぶ）／reset（テーマのまま）"""
+    name = current_name()
+    t0 = load_themes().get(name)
+    if not t0:
+        return
+    if value == "menu":
+        cur = with_opacity(t0)["opacity"]
+        choices = {f"{'● ' if abs(cur * 100 - p) < 3 else '   '}{p} %" + ("（透けない）" if p == 100 else ""): str(p)
+                   for p in (100, 90, 85, 80, 75, 70, 60)}
+        choices["   テーマのまま"] = "reset"
+        picked = rofi_select([(k, "") for k in choices], "透け具合")
+        if not picked or picked not in choices:
+            return
+        value = choices[picked]
+    ops = dict(prefs().get("opacity") or {})
+    if value == "reset":
+        ops.pop(name, None)
+    else:
+        try:
+            ops[name] = max(50, min(100, int(str(value).rstrip("%")))) / 100
+        except ValueError:
+            sys.exit("theta-theme opacity 60〜100 か menu・reset")
+    set_pref("opacity", ops)
+    t = with_opacity(t0)
+    out = STATE / "current"
+    render_glassy(t, out)
+    write_shell_state(t, out.resolve())
+    run("pkill", "-USR1", "-x", "kitty")
+    run("pkill", "-USR2", "-x", "ghostty")
+    if running("mako"):
+        run("makoctl", "reload")
+    shell_reload()
+    run("notify-send", "-a", "Theta", "透け具合", f"{round(t['opacity'] * 100)} %（開いている GTK のアプリは開き直すと変わります）")
+
+
 def write_app_themes(t: dict, out: Path) -> None:
     """各アプリ用の書き出し（current の中に置き、アプリの設定から読む）。"""
     (out / "fcitx5-theme.conf").write_text(render_fcitx5(t))
@@ -1588,7 +1668,9 @@ def make_map(t: dict, width: int = 2400) -> Image.Image:
 
 def render_stamp(t: dict, size: tuple[int, int]) -> str:
     """書き出しの「何で作ったか」：この版の theta-theme・テーマの中身・画面の大きさ・タイトルバーの有無。同じなら作り直さない。"""
-    h = hashlib.sha256(json.dumps(t, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+    base = {k: v for k, v in t.items() if k not in ("glass", "opacity", "glass_base", "glass_k")}
+    base["glass"] = t.get("glass_base", t.get("glass"))  # つまみの値では作り直さない（透けるものだけ書き直す）
+    h = hashlib.sha256(json.dumps(base, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
     return f"{Path(__file__).resolve()}|{h}|{size[0]}x{size[1]}|{windowbar_on()}|{prefs().get('core_mode', '')}"
 
 
@@ -1779,7 +1861,7 @@ def apply(name: str, reload: bool = True, transition: bool = True, only_if_stale
     themes = load_themes()
     if name not in themes:
         sys.exit(f"テーマ「{name}」がありません。theta-theme list で確認してください。")
-    t = themes[name]
+    t = with_opacity(themes[name])
     out = STATE / "render" / name
     size = screen_size()
     try:
@@ -1788,6 +1870,8 @@ def apply(name: str, reload: bool = True, transition: bool = True, only_if_stale
         fresh = False
     if not fresh:
         render(t, out, size)
+    else:
+        render_glassy(t, out)  # 透け具合のつまみは絵を作り直さずに効かせる
     cur = STATE / "current"
     tmp = STATE / "current.tmp"
     if tmp.is_symlink() or tmp.exists():
@@ -1888,6 +1972,7 @@ def menu() -> None:
         actions.append((f"✦ 中央の表示を{'金の紋章' if nxt == 'seal' else '世界地図'}にする", "preferences-desktop"))
     actions += [
         (f"✦ 窓のタイトルバー（×）を{'消す' if windowbar_on() else '出す'}", "window-close"),
+        (f"✦ 透け具合（今 {round(with_opacity(themes[cur])['opacity'] * 100) if cur in themes else 100} %）", "preferences-desktop-display"),
         ("✦ アイコンを Gemini で描き直す（今のテーマ）", "image-x-generic"),
         ("✦ Gemini の API キーを入れる", "dialog-password"),
     ]
@@ -1903,6 +1988,9 @@ def menu() -> None:
         return
     if pick.startswith("✦ 窓のタイトルバー"):
         set_windowbar("toggle")
+        return
+    if pick.startswith("✦ 透け具合"):
+        set_opacity("menu")
         return
     if pick.startswith("✦ アイコン"):
         spawn(sys.executable, "-I", str(Path(__file__).resolve()), "icons", "--notify")
@@ -2325,6 +2413,8 @@ def main() -> None:
     sub.add_parser("search")
     sub.add_parser("overview")
     sub.add_parser("stage")
+    p = sub.add_parser("opacity", help="透け具合（60〜100 %・menu・reset）")
+    p.add_argument("value", nargs="?", default="menu")
     sub.add_parser("voice")
     sub.add_parser("key")
     p = sub.add_parser("windowbar", help="窓の上の帯（× ボタン）を出す・消す")
@@ -2365,6 +2455,8 @@ def main() -> None:
         overview()
     elif a.cmd == "stage":
         stage()
+    elif a.cmd == "opacity":
+        set_opacity(a.value)
     elif a.cmd == "voice":
         voice()
     elif a.cmd == "core":

@@ -265,6 +265,7 @@ git add -A && git commit -m "vbox: 実機の hardware-configuration を反映" &
 - **GitHub で設定を書き換える** → 翌朝 4:00 ごろ自動で反映
 - **今すぐ反映**: `sudo nixos-rebuild switch --flake github:kiwiman0706-beep/theta-os-by-nix#theta-vbox --refresh`
 - **手元のクローンで試す**: `~/theta-os-by-nix` を編集して `rebuild`（zsh のエイリアス。中身は `nh os switch`：進み具合と、何の版が変わったかの一覧が出る）
+- **透け具合**: システムメニュー（または検索）の TRANSPARENCY か、テーマの選択（Super + T）の「透け具合」で 60〜100 %。端末・GTK のアプリ・ランチャー・通知・バーがまとめて変わり、後ろは軽くぼける（実機。VM ではぼかしなし）。テーマごとに覚える。コマンドは `theta-theme opacity 80`
 - **夜の色**: 19 時から 6 時まで画面を暖かい色に（hyprsunset）
 - **メモリが足りないとき**: 固まる前に一番重いアプリだけが止まる（systemd-oomd）
 - **元に戻す**: 起動メニューで前の世代を選ぶ、または `sudo nixos-rebuild switch --rollback`
@@ -521,7 +522,7 @@ Yazi のおもなキー：Enter 開く ／ ←→ 上下の階層 ／ Space 選�
 | Super + Tab（3 本指で上・下のバーの DESK・Mac の F3） | ミッションコントロール：窓を並べて見せる。上の列でデスクトップを選ぶ・窓をドラッグして移す・＋で新しいデスクトップ。3 本指で左右＝隣のデスクトップ |
 | Super + S | ステージマネージャの入・切：今のアプリだけを真ん中に、ほかのアプリは左の列に縮小図で並ぶ。押すと入れ替わる（ドック・Alt+Tab・新しく開いたアプリでも入れ替わる）。切ると窓は元に戻る |
 | Super + Shift + T | 範囲の文字を読み取ってコピー（OCR。日本語・英語） |
-| Super + Shift + R | 画面の録画（範囲を選ぶ。Esc で画面全体。もう一度押すと止める → ~/Videos/Screencasts） |
+| Super + Shift + R | 画面の録画（範囲を選ぶ。Esc で画面全体。もう一度押すか、上のバーの「● REC」を押すと止める → ~/Videos/Screencasts） |
 | Super + Shift + C | 画面の色を拾ってコピー |
 | Super + F | 全画面 |
 | Super + V | フローティング切替 |

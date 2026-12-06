@@ -37,8 +37,12 @@ let
       args=()
       if area=$(slurp 2>/dev/null); then args=(-g "$area"); fi
       [ "''${1:-}" = audio ] && args+=(--audio)
-      notify-send -a Theta "録画しています" "止めるときはもう一度 Super+Shift+R"
-      exec wf-recorder "''${args[@]}" -f "$file"
+      notify-send -a Theta "録画しています" "止めるときはもう一度 Super+Shift+R か、上のバーの REC"
+      # 上のバーが「● REC 経った時間」を出すための印（始めた時刻）
+      mark="''${XDG_RUNTIME_DIR:-/tmp}/theta-record"
+      date +%s > "$mark"
+      trap 'rm -f "$mark"' EXIT
+      wf-recorder "''${args[@]}" -f "$file"
     '';
   };
 in

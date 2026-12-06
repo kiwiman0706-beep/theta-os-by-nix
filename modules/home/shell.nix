@@ -43,7 +43,23 @@ in
   programs.zoxide.enable = true;
   programs.btop = {
     enable = true;
-    settings.color_theme = "theta"; # theta-theme が ~/.config/btop/themes/theta.theme に書く
+    settings = {
+      color_theme = "theta"; # theta-theme が ~/.config/btop/themes/theta.theme に書く
+      theme_background = false; # 地を塗らない（端末の透け具合がそのまま効く）
+    };
+  };
+
+  # fastfetch：ロゴを Theta の紋章の絵に（kitty・Ghostty は絵、ほかの端末は文字のロゴ）
+  xdg.configFile."fastfetch/config.jsonc".text = builtins.toJSON {
+    logo = {
+      type = "auto";
+      source = "${pkgs.theta-plymouth}/share/plymouth/themes/theta/seal.png";
+      width = 30;
+      padding = { top = 1; right = 4; };
+    };
+    display.separator = "  ";
+    modules = [ "title" "separator" "os" "host" "kernel" "uptime" "packages" "shell" "wm" "terminal"
+                "cpu" "gpu" "memory" "disk" "battery" "break" "colors" ];
   };
 
   # vim：テーマの配色を読む

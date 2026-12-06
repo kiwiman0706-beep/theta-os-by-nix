@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.UPower
@@ -27,8 +28,8 @@ PanelWindow {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: Ui.band
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(0.02, 0.05, 0.13, 0.96) }
-            GradientStop { position: 1; color: Qt.rgba(0.04, 0.10, 0.24, 0.90) }
+            GradientStop { position: 0; color: Qt.rgba(0.02, 0.05, 0.13, Theme.a(0.96)) }
+            GradientStop { position: 1; color: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.90)) }
         }
     }
 
@@ -37,7 +38,7 @@ PanelWindow {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: Qt.rgba(0.04, 0.10, 0.24, 0.96)
+            fillColor: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.96))
             strokeColor: bar.gold
             strokeWidth: 1.5
             startX: 0; startY: Ui.band
@@ -85,13 +86,59 @@ PanelWindow {
         }
         Chamfer {
             anchors.fill: parent; cut: 9; double: true
-            fill: parent.containsMouse || Ui.isOpen("menu", bar.screen) ? Qt.rgba(0.85, 0.7, 0.35, 0.14) : Qt.rgba(0.03, 0.08, 0.2, 0.9)
+            fill: parent.containsMouse || Ui.isOpen("menu", bar.screen) ? Qt.rgba(0.85, 0.7, 0.35, 0.14) : Qt.rgba(0.03, 0.08, 0.2, Theme.a(0.9))
         }
         Row {
             id: plateRow
             anchors.centerIn: parent
             spacing: 8
             Text { text: "THETA"; color: bar.gold; font { family: Theme.display; pixelSize: 24; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
+        }
+    }
+
+    // ── 録画中（Super+Shift+R の theta-record）：赤い ● と経った時間。押すと止める
+    property int recStart: 0
+    property int now: 0
+    FileView {
+        id: recFile
+        path: (Quickshell.env("XDG_RUNTIME_DIR") ?? "/tmp") + "/theta-record"
+        printErrors: false
+        onLoaded: bar.recStart = parseInt(text()) || 0
+        onLoadFailed: bar.recStart = 0
+    }
+    Timer {
+        interval: 1000; running: true; repeat: true
+        onTriggered: { recFile.reload(); bar.now = Math.floor(Date.now() / 1000); }
+    }
+    MouseArea {
+        id: recPlate
+        visible: bar.recStart > 0
+        anchors { right: statusPlate.left; rightMargin: 10; verticalCenter: statusPlate.verticalCenter }
+        width: recRow.implicitWidth + 24; height: 28
+        hoverEnabled: true
+        onClicked: Quickshell.execDetached(["theta-record"])
+        Chamfer {
+            anchors.fill: parent; cut: 7
+            fill: recPlate.containsMouse ? Qt.rgba(0.88, 0.25, 0.25, 0.25) : Qt.rgba(0.03, 0.08, 0.2, Theme.a(0.9))
+            stroke: "#E05050"; strokeWidth: 1
+        }
+        Row {
+            id: recRow
+            anchors.centerIn: parent
+            spacing: 7
+            Rectangle {
+                width: 9; height: 9; radius: 5; color: "#E05050"
+                anchors.verticalCenter: parent.verticalCenter
+                SequentialAnimation on opacity { running: recPlate.visible; loops: Animation.Infinite
+                    NumberAnimation { to: 0.25; duration: 700 } NumberAnimation { to: 1; duration: 700 } }
+            }
+            Text {
+                readonly property int sec: Math.max(0, bar.now - bar.recStart)
+                text: recPlate.containsMouse ? "STOP" : "REC " + String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0")
+                color: Theme.fg
+                font { family: Theme.mono; pixelSize: 12; letterSpacing: 1 }
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
     }
 
@@ -104,7 +151,7 @@ PanelWindow {
         onClicked: Ui.toggle("status", bar.screen)
         Chamfer {
             anchors.fill: parent; cut: 9; double: true
-            fill: parent.containsMouse || Ui.isOpen("status", bar.screen) ? Qt.rgba(0.85, 0.7, 0.35, 0.14) : Qt.rgba(0.03, 0.08, 0.2, 0.9)
+            fill: parent.containsMouse || Ui.isOpen("status", bar.screen) ? Qt.rgba(0.85, 0.7, 0.35, 0.14) : Qt.rgba(0.03, 0.08, 0.2, Theme.a(0.9))
         }
 
         component Meter: Row {

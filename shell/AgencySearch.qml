@@ -153,15 +153,15 @@ PanelWindow {
         Rectangle {
             width: win.width; height: Ui.band
             gradient: Gradient {
-                GradientStop { position: 0; color: Qt.rgba(0.02, 0.05, 0.13, 0.96) }
-                GradientStop { position: 1; color: Qt.rgba(0.04, 0.10, 0.24, 0.90) }
+                GradientStop { position: 0; color: Qt.rgba(0.02, 0.05, 0.13, Theme.a(0.96)) }
+                GradientStop { position: 1; color: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.90)) }
             }
         }
         Shape {
             width: win.width; height: Ui.tabH + 2
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                fillColor: Qt.rgba(0.04, 0.10, 0.24, 0.96)
+                fillColor: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.96))
                 strokeColor: win.gold
                 strokeWidth: 1.5
                 startX: 0; startY: Ui.band

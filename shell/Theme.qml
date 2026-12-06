@@ -42,6 +42,10 @@ Singleton {
                             : Qt.rgba(0.02, 0.06, 0.16, 0.97)
 
 
+    // 透け具合のつまみ（theta-theme opacity）。上下の帯の不透明度に掛ける（決めていなければ 1）
+    readonly property real glassK: t.glass_k ?? 1.0
+    function a(alpha) { return Math.min(1, alpha * glassK); }
+
     readonly property string display: f.display ?? "Oswald"
     readonly property string mono: f.mono ?? "Share Tech Mono"
     readonly property string ui: f.ui ?? "Noto Sans CJK JP"
