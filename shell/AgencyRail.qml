@@ -143,6 +143,14 @@ PanelWindow {
             readonly property int w0: drawer.shownTab?.width ?? 420
             x: drawer.tab !== null ? (rail.isLeft ? 4 : 8) : (rail.isLeft ? -w0 - 8 : w0 + 20)
             Behavior on x { NumberAnimation { id: slide; duration: 200; easing.type: Easing.OutCubic } }
+            // 引き出すとき：画面の端を軸に、少し開いた扉のような角度から正面へ
+            property real open: drawer.tab !== null ? 1 : 0
+            Behavior on open { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            transform: Rotation {
+                origin.x: rail.isLeft ? 0 : panel.width; origin.y: panel.height / 2
+                axis { x: 0; y: 1; z: 0 }
+                angle: (1 - panel.open) * (rail.isLeft ? 28 : -28)
+            }
             focus: true
             Keys.onEscapePressed: Ui.close()
             HoverHandler {

@@ -277,4 +277,7 @@ PanelWindow {
             color: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.7); font { family: Theme.mono; pixelSize: 12; letterSpacing: 1 }
         }
     }
+
+    // 動く壁紙と音のグラフ（いちばん上に重ねる。クリックは下へ通す）
+    Ambient { z: 100 }
 }

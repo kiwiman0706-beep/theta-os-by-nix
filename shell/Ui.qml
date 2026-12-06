@@ -51,6 +51,7 @@ Singleton {
         { id: "theme",    en: "CHANGE THEME",  glyph: "󰏘", keys: "theme テーマ 見た目",                cmd: ["theta-theme", "menu"] },
         { id: "windowbar", en: "WINDOW TITLE BARS", glyph: "󰖲", keys: "title bar タイトルバー 窓 閉じる × ボタン 帯", cmd: ["theta-theme", "windowbar", "toggle"] },
         { id: "opacity",  en: "TRANSPARENCY",  glyph: "󰂵", keys: "transparency opacity glass blur 透け 透明 半透明 すりガラス", cmd: ["theta-theme", "opacity", "menu"] },
+        { id: "live",     en: "LIVE WALLPAPER", glyph: "󰸉", keys: "live wallpaper animation 動く壁紙 アニメ 音 グラフ cava", cmd: ["theta-theme", "live", "toggle"] },
         { id: "stage",    en: "STAGE MANAGER", glyph: "󰕮", keys: "stage manager ステージマネージャ 窓 整理 一つ", cmd: ["theta-theme", "stage"] },
         { id: "monitor",  en: "SYSTEM MONITOR", glyph: "󰍛", keys: "monitor btop process タスク プロセス", cmd: ["kitty", "-e", "btop"] },
         { id: "sound",    en: "SOUND SETTINGS", glyph: "󰕾", keys: "sound audio volume 音量 サウンド",   cmd: ["pwvucontrol"] },

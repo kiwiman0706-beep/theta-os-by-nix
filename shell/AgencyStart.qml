@@ -64,7 +64,14 @@ PanelWindow {
         anchors.fill: parent
         opacity: win.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { id: fade; duration: 140 } }
-        transform: Translate { y: win.shown ? 0 : 24; Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } }
+        // 開くとき：下（ドック）を軸に、少し奥へ倒れた所から起き上がって出てくる
+        property real rise: win.shown ? 1 : 0
+        Behavior on rise { NumberAnimation { duration: win.shown ? 260 : 150; easing.type: win.shown ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.1 } }
+        transform: [
+            Rotation { origin.x: body.width / 2; origin.y: body.height; axis { x: 1; y: 0; z: 0 } angle: (1 - body.rise) * 16 },
+            Scale { origin.x: body.width / 2; origin.y: body.height; xScale: 0.94 + 0.06 * body.rise; yScale: 0.94 + 0.06 * body.rise },
+            Translate { y: (1 - body.rise) * 24 }
+        ]
 
         Chamfer {
             anchors.fill: parent; cut: 14; double: true

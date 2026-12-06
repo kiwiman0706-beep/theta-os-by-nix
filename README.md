@@ -266,6 +266,7 @@ git add -A && git commit -m "vbox: 実機の hardware-configuration を反映" &
 - **今すぐ反映**: `sudo nixos-rebuild switch --flake github:kiwiman0706-beep/theta-os-by-nix#theta-vbox --refresh`
 - **手元のクローンで試す**: `~/theta-os-by-nix` を編集して `rebuild`（zsh のエイリアス。中身は `nh os switch`：進み具合と、何の版が変わったかの一覧が出る）
 - **透け具合**: システムメニュー（または検索）の TRANSPARENCY か、テーマの選択（Super + T）の「透け具合」で 60〜100 %。端末・GTK のアプリ・ランチャー・通知・バーがまとめて変わり、後ろは軽くぼける（実機。VM ではぼかしなし）。テーマごとに覚える。コマンドは `theta-theme opacity 80`
+- **動く壁紙と音のグラフ**（SECURED）: ベルベットの上を青と金の淡い光が流れ、金の粒が漂う。音楽・動画の再生中はドックの上に金の棒（cava）。電池のとき・全画面のアプリがあるとき・VM では止まる。入・切はシステムメニューの LIVE WALLPAPER か `theta-theme live`
 - **夜の色**: 19 時から 6 時まで画面を暖かい色に（hyprsunset）
 - **メモリが足りないとき**: 固まる前に一番重いアプリだけが止まる（systemd-oomd）
 - **元に戻す**: 起動メニューで前の世代を選ぶ、または `sudo nixos-rebuild switch --rollback`

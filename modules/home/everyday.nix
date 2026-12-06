@@ -47,7 +47,7 @@ let
   };
 in
 {
-  home.packages = [ ocr record pkgs.hyprpicker ] ++ lib.optionals (!isVM) [ pkgs.ghostty ];
+  home.packages = [ ocr record pkgs.hyprpicker pkgs.cava ] ++ lib.optionals (!isVM) [ pkgs.ghostty ];
 
   # ── 夜の色：19 時から画面を暖かい色に、6 時に戻す
   services.hyprsunset = {

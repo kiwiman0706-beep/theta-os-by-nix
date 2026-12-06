@@ -1426,6 +1426,18 @@ def set_opacity(value: str) -> None:
     run("notify-send", "-a", "Theta", "透け具合", f"{round(t['opacity'] * 100)} %（開いている GTK のアプリは開き直すと変わります）")
 
 
+def set_live(mode: str) -> None:
+    """動く壁紙と音のグラフ（SECURED）の入・切。電池・全画面・VM では入にしていても止まる"""
+    on = prefs().get("live", True) is not False
+    on = (not on) if mode == "toggle" else mode == "on"
+    set_pref("live", on)
+    t0 = load_themes().get(current_name())
+    if t0:
+        write_shell_state(with_opacity(t0), (STATE / "current").resolve())
+        shell_reload()
+    run("notify-send", "-a", "Theta", "動く壁紙", "入れました（電源につないでいるときだけ動きます）" if on else "止めました")
+
+
 def write_app_themes(t: dict, out: Path) -> None:
     """各アプリ用の書き出し（current の中に置き、アプリの設定から読む）。"""
     (out / "fcitx5-theme.conf").write_text(render_fcitx5(t))
@@ -1758,7 +1770,8 @@ def write_shell_state(t: dict, out: Path) -> None:
     if t.get("core"):
         t["core"] = dict(t["core"], mode=prefs().get("core_mode", t["core"].get("mode", "seal")),
                          map=dict(MAP_DEFAULT, **(t["core"].get("map") or {})))
-    data = json.dumps(dict(t, render=str(out), wallpaper_path=str(out / "wallpaper.png")), ensure_ascii=False)
+    data = json.dumps(dict(t, render=str(out), wallpaper_path=str(out / "wallpaper.png"),
+                           live=prefs().get("live", True) is not False), ensure_ascii=False)
     p = STATE / "shell.json"
     with open(p, "w", encoding="utf-8") as f:
         f.write(data)
@@ -2413,6 +2426,8 @@ def main() -> None:
     sub.add_parser("search")
     sub.add_parser("overview")
     sub.add_parser("stage")
+    p = sub.add_parser("live", help="動く壁紙と音のグラフの入・切")
+    p.add_argument("mode", choices=["on", "off", "toggle"], nargs="?", default="toggle")
     p = sub.add_parser("opacity", help="透け具合（60〜100 %・menu・reset）")
     p.add_argument("value", nargs="?", default="menu")
     sub.add_parser("voice")
@@ -2455,6 +2470,8 @@ def main() -> None:
         overview()
     elif a.cmd == "stage":
         stage()
+    elif a.cmd == "live":
+        set_live(a.mode)
     elif a.cmd == "opacity":
         set_opacity(a.value)
     elif a.cmd == "voice":
