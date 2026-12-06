@@ -72,7 +72,11 @@
       packages = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system:
         let pkgs = import nixpkgs { inherit system; overlays = [ overlay ]; };
         in { inherit (pkgs) theta-theme theta-fonts; default = pkgs.theta-theme; }
-          // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") { inherit (pkgs) theta-music-hatch; });
+          // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+            inherit (pkgs) theta-music-hatch;
+            # LiveUSB の ISO（result/iso/theta-os-live-….iso）
+            live-iso = self.nixosConfigurations.theta-live.config.system.build.isoImage;
+          });
 
       nixosConfigurations = {
         # Windows + VirtualBox
@@ -89,6 +93,8 @@
         theta-mba = mkHost { name = "theta-mba"; system = "x86_64-linux"; };
         # 将来の実機 PC
         theta-pc = mkHost { name = "theta-pc"; system = "x86_64-linux"; };
+        # LiveUSB（USB から起動して試す。ISO を作る：nix build .#live-iso）
+        theta-live = mkHost { name = "theta-live"; system = "x86_64-linux"; };
       };
     };
 }

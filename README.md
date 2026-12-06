@@ -27,6 +27,7 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 | `theta-gpd` | GPD Pocket 2（7 インチ。画面の向き・1.5 倍・US 配列・省電力） | x86_64 |
 | `theta-mba` | MacBook Air 13 インチ 2012（8 GB・JIS 配列。英数／かなキー・ファン制御・省電力） | x86_64 |
 | `theta-pc` | 将来の実機 PC | x86_64 |
+| `theta-live` | LiveUSB（USB から起動して試す。入れない） | x86_64 |
 
 ホスト名 `theta`・ユーザー名 `kiwi` は `flake.nix` の `vars` で変えられます。
 
@@ -77,6 +78,33 @@ curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/
 - 中身のあるディスクには手を付けません（消すのは空のディスクだけ。消す前に 10 秒待ちます）
 - VM の名前や大きさを変えるなら、先に `$ThetaName = "theta2"; $ThetaMemGB = 16` のように決めてから貼ります
 - スクリプトの中身：[`scripts/vmware.ps1`](scripts/vmware.ps1)、[`scripts/install.sh`](scripts/install.sh)
+
+## LiveUSB で試す（いろいろな PC で）
+
+USB メモリから起動して、**PC の中身には触らずに** Theta OS を試せます。電源を切ると、試した変更は消えます。
+
+**1. ISO を作る**（Nix が入った Linux：Theta OS の VM など。30 分〜1 時間ほど、空き 30 GB ほど）
+
+```sh
+nix build github:kiwiman0706-beep/theta-os-by-nix#live-iso
+ls result/iso/        # theta-os-live-….iso
+```
+
+**2. USB メモリに書き込む**（16 GB 以上。**中身は消えます**）
+- Windows：[Rufus](https://rufus.ie/) で ISO を選び、聞かれたら「DD イメージ」で書き込む（または balenaEtcher）
+- Mac：[balenaEtcher](https://etcher.balena.io/)
+- Linux：`sudo dd if=result/iso/theta-os-live-*.iso of=/dev/sdX bs=4M status=progress oflag=sync`（`sdX` は `lsblk` で USB メモリを確かめて）
+- Ventoy の USB メモリなら、ISO を置くだけで選べます
+
+**3. 起動する**：USB メモリを挿して電源を入れ、すぐ起動するものを選ぶキー
+- よくあるキー：F12・F11・F10・Esc・F2（メーカーで違う）、GPD Pocket 2 は Fn + F7、Mac（Intel）は **option（⌥）を押したまま**
+- 起動しないときは、BIOS／UEFI の設定で **セキュアブートを切る**
+- 起動するとそのままデスクトップに入ります（ユーザー `kiwi`・パスワード `theta`。ロックしたときに使う）。無線 LAN は上のバー右のネットワークから
+
+**気に入ったら入れる**：LiveUSB の中でターミナル（Super + Enter）を開き、上の「GPD Pocket 2 に入れる」の手順 3 と同じコマンドを、`THETA_HOST` をその PC に合う名前（`theta-pc` など）にして実行します。**入れる先のディスクは消えます。**
+
+- 試すだけの環境なので、Steam・Android（Waydroid）・ArtCraft のクリエイティブ系・Flatpak のストアは入っていません（入れた後には入ります）
+- NVIDIA の GPU は中のドライバー（nouveau）で映すので、動きが重いことがあります
 
 ## GPD Pocket 2 に入れる
 
