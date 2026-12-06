@@ -387,6 +387,26 @@ def render_ghostty(t: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def render_niri(t: dict) -> str:
+    """Niri（2 つめのセッション）の色。~/.config/niri/config.kdl が include する。Niri はファイルの変化で読み直す"""
+    c = t["colors"]
+    return f"""// theta-theme: {t['name']}
+layout {{
+    focus-ring {{
+        width 2
+        active-color "{c['accent']}"
+        inactive-color "{c['line']}"
+    }}
+    insert-hint {{
+        color "{c['accent']}80"
+    }}
+}}
+overview {{
+    backdrop-color "{c['bg']}"
+}}
+"""
+
+
 def render_rofi(t: dict) -> str:
     c, f = t["colors"], t["fonts"]
     label = {"gazee": "アプリ", "agency": "SECURE LAUNCH"}.get(t["style"], "RUN")
@@ -558,7 +578,26 @@ def font(name: str, size: int) -> ImageFont.ImageFont:
     return ImageFont.load_default(size)
 
 
+def on_niri() -> bool:
+    """2 つめのセッション（Niri）で動いているか"""
+    return bool(os.environ.get("NIRI_SOCKET"))
+
+
 def screen_size() -> tuple[int, int]:
+    if on_niri():
+        try:
+            out = subprocess.run(["niri", "msg", "-j", "outputs"], capture_output=True, text=True, timeout=3).stdout
+            sizes = []
+            for o in json.loads(out).values():
+                i = o.get("current_mode")
+                if i is not None:
+                    m = o["modes"][i]
+                    sizes.append((m["width"], m["height"]))
+            if sizes:
+                return max(max(w for w, _ in sizes), 1280), max(max(h for _, h in sizes), 720)
+        except Exception:
+            pass
+        return 2560, 1440
     try:
         out = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=3).stdout
         mons = json.loads(out)
@@ -1563,6 +1602,7 @@ def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     (out / "hyprland.conf").write_text(render_hyprland(t))
     (out / "kitty.conf").write_text(render_kitty(t))
     (out / "ghostty.conf").write_text(render_ghostty(t))
+    (out / "niri.kdl").write_text(render_niri(t))
     (out / "rofi.rasi").write_text(render_rofi(t))
     (out / "mako.conf").write_text(render_mako(t))
     (out / "gtk.css").write_text(render_gtk_css(t))
@@ -1661,13 +1701,19 @@ def search() -> None:
 
 
 def overview() -> None:
-    """Super+Tab・3 本指で上：ミッションコントロール（窓を並べて見せる）。どのテーマでも"""
+    """Super+Tab・3 本指で上：ミッションコントロール（窓を並べて見せる）。どのテーマでも。Niri では Niri の概観"""
+    if on_niri():
+        run("niri", "msg", "action", "toggle-overview")
+        return
     subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "overview"],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def stage() -> None:
     """Super+S：ステージマネージャの入・切（今のアプリだけ真ん中、ほかは左の列に）"""
+    if on_niri():
+        run("notify-send", "-a", "Theta", "ステージマネージャ", "Niri のセッションでは使えません（Hyprland のセッションで使えます）")
+        return
     r = subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "stage"], capture_output=True, text=True)
     if r.returncode == 0:
         run("notify-send", "-a", "Theta", "ステージマネージャ",

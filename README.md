@@ -79,6 +79,21 @@ curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/
 - VM の名前や大きさを変えるなら、先に `$ThetaName = "theta2"; $ThetaMemGB = 16` のように決めてから貼ります
 - スクリプトの中身：[`scripts/vmware.ps1`](scripts/vmware.ps1)、[`scripts/install.sh`](scripts/install.sh)
 
+## 2 つめのセッション：Niri（試しに）
+
+ログイン画面の **SESSION ◀ ▶** で「Niri」を選ぶと、Hyprland の代わりに [Niri](https://github.com/YaLTeR/niri) で入れます。窓を横一列に並べて、画面の外へ流していく新しい形のデスクトップで、軽いのが特長です。バー・ドック・通知・テーマはそのままです。
+
+| キー | Niri での動き |
+|---|---|
+| Super + ←→ | 隣の窓へ（並びが流れる）。Shift で窓ごと動かす |
+| Super + ↑↓・1〜9 | デスクトップ（縦に積まれている）。Shift で窓を移す |
+| Super + Tab（4 本指で上） | 概観（全部のデスクトップと窓を縮めて見る。Niri に付いているもの） |
+| Super + R ／ F ／ C | 窓の幅を切り替える ／ 画面の幅いっぱい ／ 真ん中に寄せる |
+| Super + , ／ . | 窓を隣の列に重ねる ／ 外す |
+| Super + Shift + / | キーの一覧 |
+
+ほかのキー（Super + Enter・Space・E・Q・T、OCR・録画など）は Hyprland と同じです。Hyprland だけのもの（ステージマネージャ、窓の上の帯と ×、夜の色）は Niri では使えません。設定は `modules/home/niri.nix`。
+
 ## LiveUSB で試す（いろいろな PC で）
 
 USB メモリから起動して、**PC の中身には触らずに** Theta OS を試せます。電源を切ると、試した変更は消えます。

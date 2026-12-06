@@ -13,5 +13,6 @@
     ./tailscale.nix
     ./auto-upgrade.nix
     ./everyday.nix
+    ./niri.nix
   ];
 }

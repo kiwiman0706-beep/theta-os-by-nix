@@ -138,7 +138,8 @@ PanelWindow {
         width: deskRow.implicitWidth + 22; height: 26
         hoverEnabled: true
         readonly property bool on: Ui.isOpen("overview", dock.screen)
-        onClicked: Ui.toggle("overview", dock.screen)
+        // Niri のセッションでは、Niri の概観を開く
+        onClicked: Quickshell.env("NIRI_SOCKET") ? Quickshell.execDetached(["niri", "msg", "action", "toggle-overview"]) : Ui.toggle("overview", dock.screen)
         onWheel: w => Hyprland.dispatch("workspace " + (w.angleDelta.y > 0 ? "e-1" : "e+1"))
         Chamfer {
             anchors.fill: parent; cut: 7
