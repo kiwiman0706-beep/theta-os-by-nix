@@ -92,6 +92,7 @@
 - [ ] プリンタが自動で見つかる（「プリンタ」アプリ）
 - [ ] メモリが足りなくなったとき、固まらずに重いアプリだけが止まる（systemd-oomd）
 - [ ] `fwupdmgr get-updates` が動く。Bluetooth の機器がつながる
+- [ ] `theta-theme icons` で描いたアイコンが、終わった直後に START・ドック・検索・ミッションコントロールに出る（シェルは描いた PNG を直接使う：shell.json の `app_icons`）— `shell/Theme.qml`・`theta_theme.py` の `app_icon_files()`
 - [ ] GIMP・Inkscape・Krita・darktable・Blender・Kdenlive・Audacity が START から開く（GPD・MBA で Blender・Kdenlive が重すぎないか）— `modules/system/creative.nix`
 - [ ] Ardour で音が出る（PipeWire・JACK）。プラグインの一覧に Surge XT・Vital・Dexed・LSP が出る（`LV2_PATH`・`VST3_PATH`）。音の遅れが気にならない — `creative.nix`
 - [ ] `pc`：DaVinci Resolve が開く（GPU が要る。NVIDIA なら `hosts/pc` に設定を足す）。毎晩の更新で Resolve の取得が失敗して止まらないか — `creative.nix`・`hosts/pc/default.nix`

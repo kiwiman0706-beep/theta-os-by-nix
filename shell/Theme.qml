@@ -16,6 +16,13 @@ Singleton {
     readonly property var f: t.fonts ?? ({})
 
     readonly property string name: t.name ?? "dark"
+    // Gemini で描いたアプリのアイコン（theta-theme icons）。名前 → PNG の場所。無ければ今までのアイコンテーマ
+    // （Qt は gsettings のアイコンテーマを見ないので、描いた絵はここから直接使う）
+    readonly property var appIcons: t.app_icons ?? ({})
+    function icon(name, fallback) {
+        const p = name ? root.appIcons[name] : undefined;
+        return p ? "file://" + p : Quickshell.iconPath(name, fallback);
+    }
     readonly property string style: t.style ?? "hud"
     readonly property string label: t.label ?? "DARK"
     readonly property bool dark: (t.mode ?? "dark") === "dark"

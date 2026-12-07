@@ -1764,6 +1764,16 @@ def write_greeter(t: dict, out: Path) -> None:
         f.write(json.dumps(data, ensure_ascii=False))
 
 
+def app_icon_files(t: dict) -> dict:
+    """Gemini で描いたアイコン（~/.local/share/icons/theta-<名前>/）の 名前 → 場所。シェルはこれを直接使う。
+    描き直したら新しく読むように、場所の後ろに ?v=<更新時刻> を付ける"""
+    d = DATA / "icons" / f"theta-{t['name']}" / "256x256" / "apps"
+    try:
+        return {p.stem: f"{p}?v={int(p.stat().st_mtime)}" for p in d.glob("*.png")}
+    except OSError:
+        return {}
+
+
 def write_shell_state(t: dict, out: Path) -> None:
     """Quickshell が読むテーマ。置き換えずに中身を書き換える（ファイルの見張りが外れないように）。"""
     t = dict(t)
@@ -1771,7 +1781,8 @@ def write_shell_state(t: dict, out: Path) -> None:
         t["core"] = dict(t["core"], mode=prefs().get("core_mode", t["core"].get("mode", "seal")),
                          map=dict(MAP_DEFAULT, **(t["core"].get("map") or {})))
     data = json.dumps(dict(t, render=str(out), wallpaper_path=str(out / "wallpaper.png"),
-                           live=prefs().get("live", True) is not False), ensure_ascii=False)
+                           live=prefs().get("live", True) is not False, app_icons=app_icon_files(t)),
+                      ensure_ascii=False)
     p = STATE / "shell.json"
     with open(p, "w", encoding="utf-8") as f:
         f.write(data)
@@ -2299,6 +2310,7 @@ def generate_icons(name: str | None, limit: int, force: bool, only: list[str], n
     if t["name"] == current_name():
         apply(t["name"], reload=False)  # Rofi のアイコンテーマを書き直す
         run("gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icon_theme_name(t))
+        shell_reload()  # START・ドックに新しい絵を読ませる
     say(f"{t['label']}：できました（新しく {ok} 個、全部で {count} 個）")
 
 

@@ -243,7 +243,7 @@ PanelWindow {
                             id: ico
                             x: 12; width: 24; height: 24
                             anchors.verticalCenter: parent.verticalCenter
-                            readonly property string path: row.modelData.icon ? Quickshell.iconPath(row.modelData.icon, true) : ""
+                            readonly property string path: row.modelData.icon ? Theme.icon(row.modelData.icon, true) : ""
                             IconImage { anchors.fill: parent; visible: ico.path !== ""; source: ico.path }
                             Text {
                                 anchors.centerIn: parent

@@ -284,7 +284,7 @@ PanelWindow {
                     IconImage {
                         readonly property var e: DesktopEntries.heuristicLookup(card.modelData.wayland?.appId ?? "")
                         implicitSize: 18
-                        source: e ? Quickshell.iconPath(e.icon, true) : ""
+                        source: e ? Theme.icon(e.icon, true) : ""
                         visible: source !== ""
                         anchors.verticalCenter: parent.verticalCenter
                     }

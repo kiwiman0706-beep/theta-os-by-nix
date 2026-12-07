@@ -14,7 +14,7 @@ MouseArea {
         if (!n.icon) return "";
         if (n.icon.startsWith("/")) return "file://" + n.icon;
         if (n.icon.includes("://")) return n.icon;
-        return Quickshell.iconPath(n.icon, true);
+        return Theme.icon(n.icon, true);
     }
     implicitHeight: col.implicitHeight + 20
     hoverEnabled: true

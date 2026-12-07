@@ -93,7 +93,7 @@ PanelWindow {
                 IconImage {
                     implicitSize: 18
                     visible: bar.entry !== null
-                    source: bar.entry ? Quickshell.iconPath(bar.entry.icon, "application-x-executable") : ""
+                    source: bar.entry ? Theme.icon(bar.entry.icon, "application-x-executable") : ""
                 }
                 Text {
                     width: Math.min(implicitWidth, 250)

@@ -283,7 +283,7 @@ PanelWindow {
                         visible: !row.modelData.sys
                         x: table.colNo; anchors.verticalCenter: parent.verticalCenter
                         implicitSize: 22
-                        source: row.modelData.sys ? "" : Quickshell.iconPath(row.modelData.icon, "application-x-executable")
+                        source: row.modelData.sys ? "" : Theme.icon(row.modelData.icon, "application-x-executable")
                     }
                     Text {
                         visible: row.modelData.sys === true
@@ -359,7 +359,7 @@ PanelWindow {
                 spacing: 14
                 Row {
                     spacing: 16
-                    IconImage { implicitSize: 64; source: sorter.app ? Quickshell.iconPath(sorter.app.icon, "application-x-executable") : "" }
+                    IconImage { implicitSize: 64; source: sorter.app ? Theme.icon(sorter.app.icon, "application-x-executable") : "" }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
@@ -418,7 +418,7 @@ PanelWindow {
                     spacing: 10
                     Row {
                         spacing: 12
-                        IconImage { implicitSize: 36; source: win.menuFor ? Quickshell.iconPath(win.menuFor.icon, "application-x-executable") : "" }
+                        IconImage { implicitSize: 36; source: win.menuFor ? Theme.icon(win.menuFor.icon, "application-x-executable") : "" }
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
                             Text { text: win.menuFor?.name ?? ""; color: Theme.fg; font { family: Theme.ui; pixelSize: 15; weight: Font.DemiBold } }

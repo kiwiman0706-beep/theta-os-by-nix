@@ -73,7 +73,7 @@ PanelWindow {
                     IconImage {
                         anchors { left: parent.left; bottom: parent.bottom; leftMargin: -6; bottomMargin: -6 }
                         implicitSize: 30
-                        source: g.entry ? Quickshell.iconPath(g.entry.icon, true) : ""
+                        source: g.entry ? Theme.icon(g.entry.icon, true) : ""
                         visible: source !== ""
                     }
                 }

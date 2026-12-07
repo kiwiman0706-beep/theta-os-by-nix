@@ -197,7 +197,7 @@ PanelWindow {
                 required property var modelData
                 readonly property bool running: modelData.wins.length > 0
                 readonly property bool active: modelData.wins.some(w => w.activated)
-                readonly property string iconPath: modelData.entry ? Quickshell.iconPath(modelData.entry.icon, true) : ""
+                readonly property string iconPath: modelData.entry ? Theme.icon(modelData.entry.icon, true) : ""
                 width: dock.cell; height: dock.cell
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton

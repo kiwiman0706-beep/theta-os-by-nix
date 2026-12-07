@@ -27,7 +27,7 @@ Item {
             IconImage {
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 10 }
                 implicitSize: 40
-                source: Quickshell.iconPath(cell.modelData.icon, "application-x-executable")
+                source: Theme.icon(cell.modelData.icon, "application-x-executable")
             }
             Text {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 8; leftMargin: 4; rightMargin: 4 }
