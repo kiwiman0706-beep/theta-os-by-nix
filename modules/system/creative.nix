@@ -38,6 +38,11 @@ in
       lsp-plugins   # エフェクト一式
       qpwgraph      # 音のつなぎ（PipeWire）を線で見る
       musescore     # 楽譜
+      # 録画・画像の拡大・ものづくり
+      obs-studio    # 録画・配信
+      upscayl       # 画像を AI できれいに大きく（手元で。x86_64 のみ）
+      freecad       # 3D の CAD
+      kicad-small   # 電子回路の基板（3D の部品モデルは入れない。要れば kicad に）
     ] ++ lib.optionals x86 [
       yabridge yabridgectl # Windows の VST を DAW で使う（Wine で動かす）
     ]) ++ lib.optional (config.theta.resolve && x86) pkgs.davinci-resolve;

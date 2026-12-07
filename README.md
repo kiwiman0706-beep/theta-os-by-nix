@@ -12,6 +12,7 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 - ブラウザ: **Google Chrome**（ARM の UTM では Chromium）。今のテーマに合わせた Chrome のテーマを `theta-theme` が自動で作って入れる
 - Android: **Waydroid**（APK はダブルクリックか `theta-android apk`）
 - 作る: **GIMP・Inkscape・Krita・darktable・Blender・Kdenlive・Audacity**、DTM は **Ardour**＋シンセ（Surge XT・Vital・Dexed）＋LSP のエフェクト＋MuseScore。`pc` には **DaVinci Resolve** も（`theta.resolve = true` の機種だけ。速い GPU が要る）
+- 道具: **Obsidian・OnlyOffice・1Password（アプリ＋`op`）・Syncthing・Speech Note（Flathub）**、メールとカレンダーの TUI（**aerc・neomutt・gcalcli**）。`pc` には手元の AI（**Ollama＋Alpaca**）
 - Windows のアプリ: **Bottles**・Wine・winetricks。Office 2007 は `theta-office2007`（下の「Windows のアプリ」）
 - ゲーム: **Steam + Proton**（GE 版も）
 - 開発: Git / gh / Vim / VS Code / Python 3.12 / Node.js 24 (LTS)
@@ -489,6 +490,26 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 - DaVinci Resolve（無料版）は `pc` だけ（`hosts/pc` の `theta.resolve = true`）。Linux の無料版は H.264・AAC（スマホの動画）を読めないので、先に `ffmpeg -i in.mp4 -c:v dnxhd -profile:v dnxhr_hq -c:a pcm_s16le out.mov` などで変える
 - LiveUSB には入っていません（入れた後には入ります）
 
+### ふだんの道具
+
+- **Obsidian**（メモ）・**OnlyOffice**（Word・Excel の形式がずれにくい。x86_64 のみ）
+- **1Password**：START から。Chrome の拡張とつながります（拡張は Chrome ウェブストアから）。ターミナルでは `op`（設定 → 開発者 →「CLI と連携」を入れる）
+- **Syncthing**：いつも動いています。設定は Chrome で http://127.0.0.1:8384 。NAS やスマホ（Android の Syncthing-Fork、iPhone の Möbius Sync）と、クラウドを通さずに同期
+- **Speech Note**：声を文字に（オフラインの Whisper）。Flathub から自動で入ります（初回の起動のあと、少しして START に出る）。モデルはアプリの中で選んで落とす
+- **手元の AI**（`theta.localAI = true` の機種。今は `pc`）：`ollama pull qwen3:8b` などでモデルを落とし、**Alpaca** で話す。外には何も送りません。NVIDIA・AMD の GPU を使うときは `hosts/pc` で `services.ollama.package` を `pkgs.ollama-cuda`／`pkgs.ollama-rocm` に
+
+### メールとカレンダー（TUI）
+
+パスワードやトークンはリポジトリに書かず、鍵束（`secret-tool`）か `~/.config` の中に置きます。
+
+- **Gmail**：Google アカウントで 2 段階認証を入れ、「アプリ パスワード」を作る → 鍵束に入れる
+  ```
+  secret-tool store --label="Gmail" service gmail user <あなた>@gmail.com
+  ```
+  - **aerc**：`aerc` を起動すると最初に設定の案内が出る。IMAP は `imaps://<あなた>%40gmail.com@imap.gmail.com`、SMTP は `smtps://<あなた>%40gmail.com@smtp.gmail.com`。`~/.config/aerc/accounts.conf` のパスワードの代わりに `source-cred-cmd = secret-tool lookup service gmail user <あなた>@gmail.com`（`outgoing-cred-cmd` も同じ）
+  - **neomutt**：`~/.config/neomutt/neomuttrc` に `set imap_pass = "`secret-tool lookup service gmail user <あなた>@gmail.com`"` などを書く
+- **Google カレンダー**：`gcalcli init`。今の gcalcli は自分の OAuth クライアントが要ります（Google Cloud でプロジェクトを作り、Calendar API を有効にして「デスクトップ アプリ」の OAuth クライアントを作る）。初回はブラウザでログイン。あとは `gcalcli agenda`・`gcalcli calw`・`gcalcli quick "明日 15時 歯医者"`
+
 ### Windows のアプリ（Bottles・Office 2007）
 
 - ふつうの Windows のアプリは **Bottles**（START から）。アプリごとに箱（ボトル）を作って入れます。Proton は Steam のゲーム用なので、アプリはこちらで
@@ -534,6 +555,12 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 | 絵・写真・3D・動画 | GIMP・Inkscape・Krita・darktable・Blender・Kdenlive | `pc` は DaVinci Resolve も |
 | 音楽（DTM） | Ardour・Surge XT・Vital・Dexed・LSP・MuseScore・Audacity | プラグインは自動で見つかる |
 | Windows のアプリ | Bottles・`theta-office2007` | Office 2007 は Wine で |
+| メモ・文書 | Obsidian・OnlyOffice | |
+| パスワード | 1Password（アプリ＋`op`） | Chrome の拡張とつながる |
+| 同期 | Syncthing | http://127.0.0.1:8384 |
+| メール・カレンダー（TUI） | aerc・neomutt・gcalcli | |
+| 録画・ものづくり | OBS Studio・Upscayl・FreeCAD・KiCad | |
+| 声を文字に・手元の AI | Speech Note・Ollama＋Alpaca（`pc`） | 外に送らない |
 | 開発 | VS Code・Vim・Claude Code・Gemini CLI・Codex | |
 | アプリを入れる | Bazaar（Flathub のストア）・Gear Lever（AppImage） | Nix に無いアプリは Flathub から。`, コマンド`（comma）で入っていないコマンドを一度だけ使える |
 | 送り合う | LocalSend | 同じ LAN のスマホ・PC と（iPhone・Android・Windows・Mac にもある） |

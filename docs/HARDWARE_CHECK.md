@@ -96,6 +96,13 @@
 - [ ] GIMP・Inkscape・Krita・darktable・Blender・Kdenlive・Audacity が START から開く（GPD・MBA で Blender・Kdenlive が重すぎないか）— `modules/system/creative.nix`
 - [ ] Ardour で音が出る（PipeWire・JACK）。プラグインの一覧に Surge XT・Vital・Dexed・LSP が出る（`LV2_PATH`・`VST3_PATH`）。音の遅れが気にならない — `creative.nix`
 - [ ] `pc`：DaVinci Resolve が開く（GPU が要る。NVIDIA なら `hosts/pc` に設定を足す）。毎晩の更新で Resolve の取得が失敗して止まらないか — `creative.nix`・`hosts/pc/default.nix`
+- [ ] OBS Studio で画面が録れる（Hyprland の画面共有：PipeWire・portal）。Upscayl が GPU（Vulkan）で動く。FreeCAD・KiCad が開く — `creative.nix`
+- [ ] 1Password：START から開いてログインでき、Chrome の拡張とつながる。システムの認証（polkit）で開ける。`op` が使える — `modules/system/tools.nix`
+- [ ] Syncthing が動いている（http://127.0.0.1:8384）。同じ LAN の機器が見つかる — `tools.nix`
+- [ ] Speech Note が Flathub から自動で入り、START に出る。日本語の声が文字になる — `tools.nix`（`theta-flatpaks.service`）
+- [ ] Obsidian・OnlyOffice が開き、日本語が打てる（Electron・Qt の fcitx5）
+- [ ] aerc・neomutt で Gmail が読める・送れる（アプリ パスワードを鍵束から）。`gcalcli agenda` が出る — README の「メールとカレンダー（TUI）」
+- [ ] `pc`：`ollama pull` でモデルが落ちて、Alpaca で話せる。GPU が使われているか（`ollama ps`）— `tools.nix`・`hosts/pc/default.nix`
 - [ ] Bottles が開き、箱を作って Windows のアプリが入る — `modules/system/windows-apps.nix`
 - [ ] `theta-office2007 <setup.exe>`：下ごしらえ（msxml6・riched20 の取得）が通り、Office 2007 が入って START に Word・Excel・PowerPoint が出る — `windows-apps.nix`
 - [ ] Office 2007 の中で日本語が打てる（fcitx5。XWayland なので候補の位置がずれないか）。MS 明朝・MS ゴシックの文書のレイアウトが大きくずれない。認証が通る（だめなら電話）

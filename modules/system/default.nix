@@ -11,6 +11,7 @@
     ./apps.nix
     ./creative.nix
     ./windows-apps.nix
+    ./tools.nix
     ./accounts.nix
     ./tailscale.nix
     ./auto-upgrade.nix
