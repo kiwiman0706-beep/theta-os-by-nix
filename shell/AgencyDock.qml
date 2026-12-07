@@ -121,24 +121,30 @@ PanelWindow {
     }
     MouseArea {
         id: startBtn
-        anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 9 }
-        width: 92; height: 26
+        // START：文字は置かず、紋章（カドゥケウス）を置く。バーから少しはみ出すくらいの大きさ
+        anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 3 }
+        width: 40; height: 40
         hoverEnabled: true
         // 長押し＝声でアプリを起動（押し続けなくてよい。言い終わると自動で止まる）
         pressAndHoldInterval: 450
         onPressAndHold: { if (!Ui.isOpen("start", dock.screen)) Ui.toggle("start", dock.screen); Voice.start(); }
         onClicked: Ui.toggle("start", dock.screen)
         readonly property bool on: Ui.isOpen("start", dock.screen)
-        Chamfer {
-            anchors.fill: parent; cut: 7
-            fill: startBtn.on ? dock.gold : startBtn.containsMouse ? Qt.rgba(dock.gold.r, dock.gold.g, dock.gold.b, 0.18) : "transparent"
-            stroke: dock.gold; strokeWidth: 1
-        }
-        Row {
+        // 開いている・乗せているときは、後ろに金の光
+        Rectangle {
             anchors.centerIn: parent
-            spacing: 7
-            Text { text: "󰀻"; color: startBtn.on ? Theme.onAccent : dock.gold; font { family: "JetBrainsMono Nerd Font"; pixelSize: 14 } anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "START"; color: startBtn.on ? Theme.onAccent : Theme.fg; font { family: Theme.display; pixelSize: 15; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
+            width: parent.width + 10; height: width; radius: width / 2
+            color: "transparent"
+            border { width: startBtn.on ? 2 : 1; color: Qt.rgba(dock.gold.r, dock.gold.g, dock.gold.b, startBtn.on ? 0.9 : startBtn.containsMouse ? 0.5 : 0) }
+            Behavior on border.color { ColorAnimation { duration: 140 } }
+        }
+        Image {
+            anchors.fill: parent
+            source: Qt.resolvedUrl("images/seal.png")
+            sourceSize: Qt.size(128, 128)
+            smooth: true; mipmap: true
+            scale: startBtn.pressed ? 0.94 : startBtn.containsMouse ? 1.08 : 1
+            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         }
     }
     Rectangle { anchors { left: startBtn.right; leftMargin: 10; verticalCenter: startBtn.verticalCenter } width: 1; height: 18; color: dock.goldDim }

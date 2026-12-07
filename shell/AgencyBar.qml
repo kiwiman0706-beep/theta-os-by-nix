@@ -7,7 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.UPower
 
 // SECURED の上のバー。飾りの文字は置かず、どの部分も押せば役に立つものにする。
-//   左　：THETA の銘板 … システムメニュー（ロック・ログアウト・再起動・電源・テーマ）。右クリックでテーマ一覧
+//   （システムの操作・電源は、下のバーの紋章（START）のメニューにまとめた）
 //   中央：出っ張り … 検索。クリックか Super+Space で、下へ伸びて結果が出る
 //   右　：状態・常駐アプリ（トレイ）・時計 … ふだんは要点だけ。クリックで詳細
 PanelWindow {
@@ -82,29 +82,6 @@ PanelWindow {
             text: "SUPER + SPACE"
             color: Theme.faint
             font { family: Theme.mono; pixelSize: 11; letterSpacing: 1 }
-        }
-    }
-
-    // ── 左：THETA の銘板（システムメニュー）
-    MouseArea {
-        id: plate
-        anchors { left: parent.left; leftMargin: 8; top: parent.top; topMargin: 5 }
-        width: plateRow.width + 34; height: 36
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        hoverEnabled: true
-        onClicked: mouse => {
-            if (mouse.button === Qt.RightButton) Ui.run(["theta-theme", "menu"]);
-            else Ui.toggle("menu", bar.screen);
-        }
-        Chamfer {
-            anchors.fill: parent; cut: 9; double: true
-            fill: parent.containsMouse || Ui.isOpen("menu", bar.screen) ? Qt.rgba(0.85, 0.7, 0.35, 0.14) : Qt.rgba(0.03, 0.08, 0.2, Theme.a(0.9))
-        }
-        Row {
-            id: plateRow
-            anchors.centerIn: parent
-            spacing: 8
-            Text { text: "THETA"; color: bar.gold; font { family: Theme.display; pixelSize: 24; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
         }
     }
 
@@ -248,15 +225,14 @@ PanelWindow {
 
     // ── バーから開く板
     AgencySearch { id: search; screen: bar.screen; screenName: bar.screen?.name ?? "" }
-    AgencyMenu { id: menu; bar: bar; anchorItem: plate }
     AgencyStatus { id: status; bar: bar; anchorItem: statusPlate }
 
     // 板の外を押したら閉じる（バー自身は含めるので、同じボタンでの開け閉めがそのまま効く）
     // このバーの板（検索・メニュー・状態）のときだけ。端のタブや START は、それぞれの側が受け持つ
     // （2 つが同時に効くと、互いに相手を閉じてしまい、開いた瞬間に消える）
     HyprlandFocusGrab {
-        active: ["search", "menu", "status"].includes(Ui.open) && Ui.screenName === (bar.screen?.name ?? "")
-        windows: [bar, search, menu, status]
+        active: ["search", "status"].includes(Ui.open) && Ui.screenName === (bar.screen?.name ?? "")
+        windows: [bar, search, status]
         onCleared: Ui.close()
     }
 }

@@ -30,6 +30,8 @@
 - [ ] 左右のタブ：マウスを乗せると開き、離れると閉じる。押すとピン留めで開いたまま。ピンのボタンで外せる — `shell/AgencyRail.qml`
 - [ ] 引き出しの外を押すと閉じる
 - [ ] START が XP くらいの大きさ（500×560）の表の形の一覧（番号・アイコン・名前と小さな説明・ジャンル、奇数行に薄い金の縞）。↑↓・PageUp/Down で選び、Enter で起動。右クリックのメニューも出る — `shell/AgencyStart.qml`
+- [ ] 左上の THETA の板がなくなり、下の START ボタンが紋章（カドゥケウス）だけになる。押すと光の輪が出て START が開く。長押しで声の入力 — `shell/AgencyBar.qml`・`AgencyDock.qml`・`shell/images/seal.png`
+- [ ] START の左の列に「システム」があり、設定などの道具が並ぶ。下の段のロック・ログアウト・再起動・電源を切るが効く（電源を切るは臙脂の枠）— `shell/AgencyStart.qml`
 - [ ] 上下のバーが壁紙より暗く、金の線の内側にバーガンディの縁が出っ張りに沿って通る。実機の画面で強すぎ・弱すぎでないか — `AgencyBar.qml`・`AgencyDock.qml`・`themes/secured.json` の `trim`
 - [ ] ドックのアイコンを右クリック → メニュー（閉じる・ピン留め・もう 1 つ開く）が全部見える — `shell/AgencyDock.qml`
 - [ ] GPD Pocket 2 の狭い画面（論理 1280×800）でバーのボタンがあふれない

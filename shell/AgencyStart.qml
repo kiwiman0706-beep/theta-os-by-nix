@@ -6,6 +6,7 @@ import Quickshell.Widgets
 // 下のバー左の START：アプリの一覧。左の列でジャンル（Genres.qml）を切り替え、打つとその場で絞り込み、
 // Enter で選んでいるものを起動（↑↓・PageUp/Down で選ぶ）、Esc で閉じる。一覧は表の形で、行ごとに縞。右クリックでジャンル・ピン留め・アイコンの描き直し。
 // 「SORT」で仕分け（HomeHatch の仕分けガイドと同じ：まだのアプリを 1 つずつ、ジャンルのボタンで振り分ける）。
+// 左の列の「システム」に設定の操作（テーマ・透け具合など）、いちばん下に電源の操作（ロック・ログアウト・再起動・電源を切る）。
 // START を長押し・Super+M で声で起動（Voice.qml）。
 PanelWindow {
     id: win
@@ -35,20 +36,31 @@ PanelWindow {
         else Voice.candidates = [];
     }
 
+    // システムの操作（Ui.actions のうち電源まわり以外）を、一覧の行と同じ形にしたもの
+    readonly property var power: ["lock", "logout", "reboot", "poweroff"]
+    readonly property var sysJa: ({
+        theme: "テーマ（見た目）を替える", windowbar: "窓の上の帯（× □）を出す・消す", opacity: "透け具合（すりガラス）",
+        live: "動く壁紙と音のグラフ", stage: "ステージマネージャ", monitor: "システムモニター（btop）",
+        sound: "音の設定", network: "ネットワークの設定"
+    })
+    readonly property var sysItems: Ui.actions.filter(a => !power.includes(a.id)).map(a => ({
+        sys: true, id: "sys:" + a.id, name: a.en, comment: sysJa[a.id] ?? "", glyph: a.glyph, keys: a.keys, cmd: a.cmd
+    }))
     readonly property var base: {
         Genres.apps;
-        return genre === "" ? Genres.all : genre === "?" ? Genres.unsorted : Genres.of(genre);
+        return genre === "" ? Genres.all : genre === "?" ? Genres.unsorted : genre === "!sys" ? sysItems : Genres.of(genre);
     }
     readonly property var shownApps: {
         const q = input.text.trim().toLowerCase();
         if (q === "" && Voice.candidates.length) return Voice.candidates;   // 声で決まらなかったときの候補
-        const list = q === "" ? base : Genres.all;   // 打ったら全部から探す
+        const list = q === "" ? base : Genres.all;   // 打ったら全部から探す（システムの操作も）
         if (q === "") return list;
         const r = Voice.readings;
         return list.filter(e => [e.name, e.genericName, e.comment, e.id, (e.keywords || []).join(" "), (r[e.id] || []).join(" ")]
-            .some(s => (s || "").toLowerCase().includes(q)));
+            .some(s => (s || "").toLowerCase().includes(q)))
+            .concat(sysItems.filter(e => [e.name, e.comment, e.keys].some(s => (s || "").toLowerCase().includes(q))));
     }
-    function launch(e) { Ui.close(); e.execute(); }
+    function launch(e) { if (e.sys) { Ui.run(e.cmd); return; } Ui.close(); e.execute(); }
 
     component Btn: MouseArea {
         id: b
@@ -85,7 +97,7 @@ PanelWindow {
             id: head
             x: 18; y: 16
             spacing: 12
-            Text { text: "󰀻"; color: Theme.accent; font { family: "JetBrainsMono Nerd Font"; pixelSize: 20 } anchors.verticalCenter: parent.verticalCenter }
+            Image { source: Qt.resolvedUrl("images/seal.png"); width: 26; height: 26; sourceSize: Qt.size(128, 128); smooth: true; mipmap: true; anchors.verticalCenter: parent.verticalCenter }
             Text { text: win.sorting ? "SORT APPS" : "START"; color: Theme.accent; font { family: Theme.display; pixelSize: 20; letterSpacing: 3 } anchors.verticalCenter: parent.verticalCenter }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -135,26 +147,28 @@ PanelWindow {
             id: side
             visible: !win.sorting
             x: 12; y: 66
-            width: 118; height: parent.height - 66 - 52
+            width: 118; height: parent.height - 66 - 54
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            model: [""].concat(Genres.genres).concat(["?"])
+            model: [""].concat(Genres.genres).concat(["?", "!sys"])
             delegate: MouseArea {
                 id: gi
                 required property string modelData
                 readonly property bool cur: win.genre === modelData
-                readonly property int n: { Genres.apps; return modelData === "" ? Genres.all.length : modelData === "?" ? Genres.unsorted.length : Genres.count(modelData); }
-                visible: modelData === "" || n > 0 || modelData === "?"
+                readonly property int n: { Genres.apps; return modelData === "" ? Genres.all.length : modelData === "?" ? Genres.unsorted.length : modelData === "!sys" ? win.sysItems.length : Genres.count(modelData); }
+                visible: modelData === "" || n > 0 || modelData === "?" || modelData === "!sys"
                 width: side.width; height: visible ? 30 : 0
                 hoverEnabled: true
                 onClicked: { win.genre = modelData; win.sel = 0; input.text = ""; input.forceActiveFocus(); }
                 Rectangle { anchors.fill: parent; color: gi.cur ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2) : gi.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent" }
                 Rectangle { visible: gi.cur; width: 3; height: parent.height; color: Theme.accent }
-                Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: gi.modelData === "" ? "󰀻" : gi.modelData === "?" ? "󰘥" : Genres.glyph(gi.modelData); color: Theme.accent; font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 } }
+                // システムの前に細線
+                Rectangle { visible: gi.modelData === "!sys"; width: parent.width; height: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3) }
+                Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: gi.modelData === "" ? "󰀻" : gi.modelData === "?" ? "󰘥" : gi.modelData === "!sys" ? "󰒓" : Genres.glyph(gi.modelData); color: Theme.accent; font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 } }
                 Text {
                     x: 32; width: parent.width - 64
                     anchors.verticalCenter: parent.verticalCenter
-                    text: gi.modelData === "" ? "すべて" : gi.modelData === "?" ? "未分類" : gi.modelData
+                    text: gi.modelData === "" ? "すべて" : gi.modelData === "?" ? "未分類" : gi.modelData === "!sys" ? "システム" : gi.modelData
                     color: gi.cur ? Theme.fg : Theme.muted
                     elide: Text.ElideRight
                     font { family: Theme.ui; pixelSize: 12 }
@@ -162,12 +176,48 @@ PanelWindow {
                 Text { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: gi.n; color: Theme.faint; font { family: Theme.mono; pixelSize: 10 } }
             }
         }
-        Btn {
+        // ── いちばん下：仕分ける・電源の操作（XP の「ログオフ」「電源を切る」の所）
+        Item {
+            id: foot
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 48
             visible: !win.sorting
-            x: 12; anchors { bottom: parent.bottom; bottomMargin: 16 }
-            width: 118
-            label: Genres.unsorted.length > 0 ? "󰒺  仕分ける（" + Genres.unsorted.length + "）" : "󰒺  仕分けなおす"
-            onClicked: { win.sorting = true; sorter.i = 0; }
+            Rectangle { x: 12; width: parent.width - 24; height: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3) }
+            Rectangle { anchors { fill: parent; topMargin: 1 } color: Qt.rgba(0, 0, 0, 0.25) }
+            Btn {
+                x: 12; anchors.verticalCenter: parent.verticalCenter
+                width: 118
+                label: Genres.unsorted.length > 0 ? "󰒺  仕分ける（" + Genres.unsorted.length + "）" : "󰒺  仕分けなおす"
+                onClicked: { win.sorting = true; sorter.i = 0; }
+            }
+            Row {
+                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                spacing: 6
+                Repeater {
+                    model: Ui.actions.filter(a => win.power.includes(a.id))
+                    delegate: MouseArea {
+                        id: pb
+                        required property var modelData
+                        readonly property bool off: modelData.id === "poweroff"
+                        readonly property string ja: ({ lock: "ロック", logout: "ログアウト", reboot: "再起動", poweroff: "電源を切る" })[modelData.id] ?? modelData.en
+                        width: pr.implicitWidth + 16; height: 28
+                        hoverEnabled: true
+                        onClicked: Ui.run(modelData.cmd)
+                        Rectangle {
+                            anchors.fill: parent
+                            color: pb.containsMouse ? (pb.off ? Theme.trim : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)) : "transparent"
+                            border { width: 1; color: pb.off ? Qt.rgba(Theme.trim.r, Theme.trim.g, Theme.trim.b, 0.9) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) }
+                        }
+                        Row {
+                            id: pr
+                            anchors.centerIn: parent
+                            spacing: 5
+                            Text { text: pb.modelData.glyph; color: pb.off && !pb.containsMouse ? "#E0707C" : Theme.accent; font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 } anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: pb.ja; color: Theme.fg; font { family: Theme.ui; pixelSize: 11 } anchors.verticalCenter: parent.verticalCenter }
+                        }
+                    }
+                }
+            }
         }
 
         // ── アプリの一覧（表の形。奇数行と偶数行で地の色を変える）
@@ -175,7 +225,7 @@ PanelWindow {
             id: table
             visible: !win.sorting
             x: side.x + side.width + 8; y: 66
-            width: parent.width - x - 14; height: parent.height - 80
+            width: parent.width - x - 14; height: parent.height - 66 - 54
             readonly property real colNo: 28
             readonly property real colIcon: 30
             readonly property real colGenre: width >= 320 ? 70 : 0
@@ -208,10 +258,10 @@ PanelWindow {
                     width: list.width; height: 38
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: m => { if (m.button === Qt.RightButton) win.menuFor = modelData; else win.launch(modelData); }
+                    onClicked: m => { if (m.button === Qt.RightButton) { if (!modelData.sys) win.menuFor = modelData; } else win.launch(modelData); }
                     onContainsMouseChanged: if (containsMouse) win.sel = index
                     readonly property bool cur: index === win.sel
-                    readonly property string genre: { Genres.apps; return Genres.apps[modelData.id] ?? ""; }
+                    readonly property string genre: { Genres.apps; return modelData.sys ? "システム" : (Genres.apps[modelData.id] ?? ""); }
 
                     // 縞：奇数行に薄い金の地
                     Rectangle { anchors.fill: parent; color: row.index % 2 === 1 ? table.stripe : "transparent" }
@@ -230,9 +280,17 @@ PanelWindow {
                         font { family: Theme.mono; pixelSize: 11 }
                     }
                     IconImage {
+                        visible: !row.modelData.sys
                         x: table.colNo; anchors.verticalCenter: parent.verticalCenter
                         implicitSize: 22
-                        source: Quickshell.iconPath(row.modelData.icon, "application-x-executable")
+                        source: row.modelData.sys ? "" : Quickshell.iconPath(row.modelData.icon, "application-x-executable")
+                    }
+                    Text {
+                        visible: row.modelData.sys === true
+                        x: table.colNo + 2; anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.glyph ?? ""
+                        color: Theme.accent
+                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 17 }
                     }
                     // 名前と、その下に小さく説明（2 段）
                     Column {
