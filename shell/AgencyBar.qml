@@ -28,8 +28,8 @@ PanelWindow {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: Ui.band
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(0.02, 0.05, 0.13, Theme.a(0.96)) }
-            GradientStop { position: 1; color: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.90)) }
+            GradientStop { position: 0; color: Qt.rgba(0.005, 0.015, 0.045, Theme.a(0.98)) }
+            GradientStop { position: 1; color: Qt.rgba(0.015, 0.035, 0.09, Theme.a(0.96)) }
         }
     }
 
@@ -38,7 +38,7 @@ PanelWindow {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.96))
+            fillColor: Qt.rgba(0.015, 0.035, 0.09, Theme.a(0.98))
             strokeColor: bar.gold
             strokeWidth: 1.5
             startX: 0; startY: Ui.band
@@ -47,6 +47,18 @@ PanelWindow {
             PathLine { x: bar.x0 + Ui.tabW; y: Ui.tabH }
             PathLine { x: bar.x0 + Ui.tabW + Ui.slope; y: Ui.band }
             PathLine { x: bar.width; y: Ui.band }
+        }
+        // 金の線のすぐ内側に、バーガンディの縁（ホテルの絨毯の縁取りのように。出っ張りにも沿う）
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Theme.trim
+            strokeWidth: 2
+            startX: 0; startY: Ui.band - 4
+            PathLine { x: bar.x0 - Ui.slope - 1.5; y: Ui.band - 4 }
+            PathLine { x: bar.x0 - 1.5; y: Ui.tabH - 4 }
+            PathLine { x: bar.x0 + Ui.tabW + 1.5; y: Ui.tabH - 4 }
+            PathLine { x: bar.x0 + Ui.tabW + Ui.slope + 1.5; y: Ui.band - 4 }
+            PathLine { x: bar.width; y: Ui.band - 4 }
         }
     }
 

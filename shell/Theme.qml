@@ -39,6 +39,7 @@ Singleton {
     property color accent3: c.accent3 ?? accent
     property color launch: c.launch ?? accent3
     property color highlight: c.highlight ?? "#FFFFFF"
+    property color trim: c.trim ?? accent        // 縁取り（SECURED はバーガンディ）
     property color shade: c.shade ?? "#9A9A9A"
     // 板（メニュー・検索の結果・状態の詳細）の地。テーマに glass があれば、その色の半透明
     readonly property var g: t.glass ?? null

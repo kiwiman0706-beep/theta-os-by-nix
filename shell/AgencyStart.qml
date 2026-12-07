@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 
 // 下のバー左の START：アプリの一覧。左の列でジャンル（Genres.qml）を切り替え、打つとその場で絞り込み、
-// Enter で先頭を起動、Esc で閉じる。右クリックでジャンル・ピン留め・アイコンの描き直し。
+// Enter で選んでいるものを起動（↑↓・PageUp/Down で選ぶ）、Esc で閉じる。一覧は表の形で、行ごとに縞。右クリックでジャンル・ピン留め・アイコンの描き直し。
 // 「SORT」で仕分け（HomeHatch の仕分けガイドと同じ：まだのアプリを 1 つずつ、ジャンルのボタンで振り分ける）。
 // START を長押し・Super+M で声で起動（Voice.qml）。
 PanelWindow {
@@ -30,7 +30,7 @@ PanelWindow {
     property bool sorting: false
     property var menuFor: null           // 右クリックしたアプリ
     onShownChanged: {
-        if (shown) { input.text = ""; sel = 0; sorting = false; menuFor = null; input.forceActiveFocus(); grid.positionViewAtBeginning(); }
+        if (shown) { input.text = ""; sel = 0; sorting = false; menuFor = null; input.forceActiveFocus(); list.positionViewAtBeginning(); }
         else Voice.candidates = [];
     }
 
@@ -118,10 +118,12 @@ PanelWindow {
                 Keys.onEscapePressed: { if (win.menuFor) win.menuFor = null; else Ui.close(); }
                 Keys.onReturnPressed: if (win.shownApps[win.sel]) win.launch(win.shownApps[win.sel])
                 Keys.onEnterPressed: if (win.shownApps[win.sel]) win.launch(win.shownApps[win.sel])
-                Keys.onRightPressed: e => { if (cursorPosition === text.length) win.sel = Math.min(win.sel + 1, win.shownApps.length - 1); else e.accepted = false; }
-                Keys.onLeftPressed: e => { if (cursorPosition === text.length && win.sel > 0) win.sel--; else e.accepted = false; }
-                Keys.onDownPressed: win.sel = Math.min(win.sel + grid.cols, win.shownApps.length - 1)
-                Keys.onUpPressed: win.sel = Math.max(win.sel - grid.cols, 0)
+                Keys.onDownPressed: win.sel = Math.min(win.sel + 1, win.shownApps.length - 1)
+                Keys.onUpPressed: win.sel = Math.max(win.sel - 1, 0)
+                Keys.onPressed: e => {
+                    if (e.key === Qt.Key_PageDown) { win.sel = Math.min(win.sel + 10, win.shownApps.length - 1); e.accepted = true; }
+                    else if (e.key === Qt.Key_PageUp) { win.sel = Math.max(win.sel - 10, 0); e.accepted = true; }
+                }
                 Text { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: input.text === ""; text: "TYPE TO FILTER"; color: Theme.faint; font { family: Theme.mono; pixelSize: 12; letterSpacing: 2 } }
             }
         }
@@ -167,55 +169,115 @@ PanelWindow {
             onClicked: { win.sorting = true; sorter.i = 0; }
         }
 
-        // ── アプリの格子
-        GridView {
-            id: grid
+        // ── アプリの一覧（表の形。奇数行と偶数行で地の色を変える）
+        Item {
+            id: table
             visible: !win.sorting
-            readonly property int cols: Math.max(1, Math.floor(width / 104))
             x: side.x + side.width + 8; y: 66
             width: parent.width - x - 14; height: parent.height - 80
-            cellWidth: width / cols; cellHeight: 96
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            model: win.shownApps
-            currentIndex: win.sel
-            onCurrentIndexChanged: positionViewAtIndex(currentIndex, GridView.Contain)
-            delegate: MouseArea {
-                id: cell
-                required property var modelData
-                required property int index
-                width: grid.cellWidth; height: grid.cellHeight
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: m => { if (m.button === Qt.RightButton) win.menuFor = modelData; else win.launch(modelData); }
-                onContainsMouseChanged: if (containsMouse) win.sel = index
-                readonly property bool cur: index === win.sel
+            readonly property real colNo: 34
+            readonly property real colIcon: 34
+            readonly property real colName: Math.min(220, width * 0.36)
+            readonly property real colGenre: Ui.narrow ? 0 : 96
+            readonly property color stripe: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.09)
+
+            // 見出しの行
+            Item {
+                id: thead
+                width: parent.width; height: 24
+                Rectangle { anchors.fill: parent; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16) }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.accent }
+                component Th: Text { color: Theme.accent; font { family: Theme.mono; pixelSize: 10; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
+                Th { x: 8; text: "NO." }
+                Th { x: table.colNo + table.colIcon + 4; text: "APPLICATION" }
+                Th { x: table.colNo + table.colIcon + table.colName + 12; text: "DESCRIPTION" }
+                Th { visible: table.colGenre > 0; anchors.right: parent.right; anchors.rightMargin: 10; text: "GENRE" }
+            }
+
+            ListView {
+                id: list
+                anchors { top: thead.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: win.shownApps
+                currentIndex: win.sel
+                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+                delegate: MouseArea {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    width: list.width; height: 40
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: m => { if (m.button === Qt.RightButton) win.menuFor = modelData; else win.launch(modelData); }
+                    onContainsMouseChanged: if (containsMouse) win.sel = index
+                    readonly property bool cur: index === win.sel
+                    readonly property string genre: { Genres.apps; return Genres.apps[modelData.id] ?? ""; }
+
+                    // 縞：奇数行に薄い金の地
+                    Rectangle { anchors.fill: parent; color: row.index % 2 === 1 ? table.stripe : "transparent" }
+                    // 選んでいる行：金の地・左に金の帯・上下に細線
+                    Rectangle {
+                        anchors.fill: parent; visible: row.cur
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
+                        border { width: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.7) }
+                    }
+                    Rectangle { visible: row.cur; width: 3; height: parent.height; color: Theme.accent }
+
+                    Text {
+                        x: 8; anchors.verticalCenter: parent.verticalCenter
+                        text: ("00" + (row.index + 1)).slice(-2)
+                        color: row.cur ? Theme.accent : Theme.faint
+                        font { family: Theme.mono; pixelSize: 11 }
+                    }
+                    IconImage {
+                        x: table.colNo; anchors.verticalCenter: parent.verticalCenter
+                        implicitSize: 24
+                        source: Quickshell.iconPath(row.modelData.icon, "application-x-executable")
+                    }
+                    Text {
+                        x: table.colNo + table.colIcon + 4; width: table.colName
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.name
+                        color: row.cur ? Theme.fg : Qt.lighter(Theme.muted, 1.15)
+                        elide: Text.ElideRight
+                        font { family: Theme.ui; pixelSize: 13; weight: row.cur ? Font.DemiBold : Font.Normal }
+                    }
+                    Text {
+                        x: table.colNo + table.colIcon + table.colName + 12
+                        width: parent.width - x - table.colGenre - 26
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.genericName || row.modelData.comment || ""
+                        color: Theme.faint
+                        elide: Text.ElideRight
+                        font { family: Theme.ui; pixelSize: 11 }
+                    }
+                    Text {
+                        visible: table.colGenre > 0
+                        anchors { right: parent.right; rightMargin: 26; verticalCenter: parent.verticalCenter }
+                        width: table.colGenre - 10; horizontalAlignment: Text.AlignRight
+                        text: row.genre !== "" ? row.genre : "—"
+                        color: row.genre !== "" ? Theme.muted : Theme.faint
+                        elide: Text.ElideRight
+                        font { family: Theme.ui; pixelSize: 10 }
+                    }
+                    Text {
+                        visible: win.dock && win.dock.pins.includes(row.modelData.id)
+                        anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        text: "󰐃"; color: Theme.accent
+                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                    }
+                }
+                // 下に続きがあるとき、うすく消える
                 Rectangle {
-                    anchors { fill: parent; margins: 3 }
-                    color: cell.cur ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : "transparent"
-                    border { width: cell.cur ? 1 : 0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) }
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: 24; visible: !list.atYEnd
+                    gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.45) } }
                 }
-                IconImage {
-                    anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 12 }
-                    implicitSize: 40
-                    source: Quickshell.iconPath(cell.modelData.icon, "application-x-executable")
-                }
-                Text {
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 8; leftMargin: 6; rightMargin: 6 }
-                    horizontalAlignment: Text.AlignHCenter
-                    text: cell.modelData.name
-                    color: cell.cur ? Theme.fg : Theme.muted
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    font { family: Theme.ui; pixelSize: 11 }
-                }
-                Text {
-                    visible: win.dock && win.dock.pins.includes(cell.modelData.id)
-                    anchors { right: parent.right; top: parent.top; margins: 8 }
-                    text: "󰐃"; color: Theme.accent
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
-                }
+            }
+            Text {
+                anchors.centerIn: parent; visible: win.shownApps.length === 0
+                text: "見つかりません"; color: Theme.faint; font { family: Theme.ui; pixelSize: 13 }
             }
         }
 

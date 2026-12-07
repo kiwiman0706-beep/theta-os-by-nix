@@ -78,15 +78,15 @@ PanelWindow {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: dock.band
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.90)) }
-            GradientStop { position: 1; color: Qt.rgba(0.02, 0.05, 0.13, Theme.a(0.96)) }
+            GradientStop { position: 0; color: Qt.rgba(0.015, 0.035, 0.09, Theme.a(0.96)) }
+            GradientStop { position: 1; color: Qt.rgba(0.005, 0.015, 0.045, Theme.a(0.98)) }
         }
     }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: Qt.rgba(0.04, 0.10, 0.24, Theme.a(0.96))
+            fillColor: Qt.rgba(0.015, 0.035, 0.09, Theme.a(0.98))
             strokeColor: dock.gold
             strokeWidth: 1.5
             startX: 0; startY: dock.top
@@ -95,6 +95,18 @@ PanelWindow {
             PathLine { x: dock.x0 + dock.tw; y: dock.top - 10 }
             PathLine { x: dock.x0 + dock.tw + Ui.slope; y: dock.top }
             PathLine { x: dock.width; y: dock.top }
+        }
+        // バーガンディの縁（金の線のすぐ内側。張り出しにも沿う）
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Theme.trim
+            strokeWidth: 2
+            startX: 0; startY: dock.top + 4
+            PathLine { x: dock.x0 - Ui.slope - 1.5; y: dock.top + 4 }
+            PathLine { x: dock.x0 - 1.5; y: dock.top - 6 }
+            PathLine { x: dock.x0 + dock.tw + 1.5; y: dock.top - 6 }
+            PathLine { x: dock.x0 + dock.tw + Ui.slope + 1.5; y: dock.top + 4 }
+            PathLine { x: dock.width; y: dock.top + 4 }
         }
     }
 
