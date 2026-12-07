@@ -146,6 +146,7 @@
 - [ ] ISO が作れる（頼む文は PROMPT_LOCAL_CLAUDE.md の「LiveUSB を作ってもらうとき」）：`nix build .#live-iso`（VS Code など配布元から落とす物があるので、ネットにつながった PC で）
 - [ ] USB から起動して、そのままデスクトップに入る（kiwi / theta）。UEFI・古い BIOS・Mac（option キー）
 - [ ] 無線 LAN がつながる
+- [ ] GPD Pocket 2 で LiveUSB を起動すると、デスクトップが横向き・1.5 倍で出る（上下が逆なら `hosts/live/default.nix` の `transform,1` を 3 に）。タッチも合う。インストーラーの機種で「GPD Pocket 2」が選ばれている — `hosts/live/default.nix`・`shell/installer.qml`
 - [ ] 起動して 3 秒ほどで「ようこそ」の画面（インストーラー）が真ん中に浮いて出る。「試してみる」で閉じ、START の「Theta OS をインストール」でまた開く — `shell/installer.qml`・`pkgs/theta-installer`・`hosts/live/default.nix`
 - [ ] インストーラーのネットワーク：無線 LAN の一覧が出て、選んでパスワードでつながる。つながると緑の点と「次へ」（`nmcli --ask` にパスワードを渡す）
 - [ ] 機種の見当が合う（MacBook Air 2012 → mba、VM → その VM、GPD → gpd になるか。GPD は DMI の名前しだいで外れるかも：`cat /sys/class/dmi/id/{sys_vendor,product_name}` を記録）

@@ -37,7 +37,7 @@ ShellRoot {
     // ── 機種の見当（VM の種類・DMI の名前）
     Process {
         running: true
-        command: ["sh", "-c", "systemd-detect-virt 2>/dev/null; echo '|'; cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null"]
+        command: ["sh", "-c", "systemd-detect-virt 2>/dev/null; echo '|'; cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null; ls /sys/class/drm 2>/dev/null | grep -q -- -DSI- && echo DSI-PANEL"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const [virt, dmi] = text.split("|").map(x => x.trim());
@@ -47,6 +47,8 @@ ShellRoot {
                 else if (virt === "microsoft") h = "theta-hyperv";
                 else if (/MacBookAir5,/.test(dmi)) h = "theta-mba";
                 else if (/GPD/i.test(dmi) && /P2|Pocket ?2/i.test(dmi)) h = "theta-gpd";
+                // Pocket 2 は DMI が「Default string」のことが多い。縦向きの DSI の画面がある小さな PC は Pocket 2 と見る
+                else if (/DSI-PANEL/.test(dmi)) h = "theta-gpd";
                 root.hostGuess = h;
                 root.host = h;
             }

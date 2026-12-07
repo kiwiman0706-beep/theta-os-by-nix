@@ -129,6 +129,7 @@ ls result/iso/        # theta-os-live-….iso
 
 - 試すだけの環境なので、Steam・Android（Waydroid）・ArtCraft のクリエイティブ系・Flatpak のストアは入っていません（入れた後には入ります）
 - NVIDIA の GPU は中のドライバー（nouveau）で映すので、動きが重いことがあります
+- ISO は 1 つで、ふつうの PC・MacBook Air（Intel）・GPD Pocket 2 に共通です。GPD Pocket 2 のように内蔵の画面が縦向きの部品なら、起動したときに自動で横にして 1.5 倍にします（インストーラーの機種も GPD Pocket 2 が選ばれます）
 
 ## GPD Pocket 2 に入れる
 

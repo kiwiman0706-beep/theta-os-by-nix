@@ -58,8 +58,19 @@
     (callPackage ../../pkgs/theta-installer { userName = vars.userName; })
     gparted parted dosfstools e2fsprogs btrfs-progs # 手で区切るときの道具
   ];
-  home-manager.users.${vars.userName}.wayland.windowManager.hyprland.settings = {
-    exec-once = [ "sleep 3 && /run/current-system/sw/bin/theta-install" ];
+  home-manager.users.${vars.userName}.wayland.windowManager.hyprland.settings = let
+    rotatePanel = pkgs.writeShellScript "theta-live-rotate" ''
+      m=$(${config.programs.hyprland.package}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r \
+        '.[] | select((.name | test("^(DSI|eDP)")) and .height > .width) | .name' | head -n1)
+      [ -n "$m" ] || exit 0
+      ${config.programs.hyprland.package}/bin/hyprctl --batch "keyword monitor $m,preferred,auto,1.5,transform,1 ; keyword input:touchdevice:transform 1"
+    '';
+  in {
+    exec-once = [
+      # 内蔵の画面が縦向きの部品（GPD Pocket 2 など）なら、横にして 1.5 倍に（入れたあとは hosts/<機種> の theta.panel が同じことをする）
+      "${rotatePanel}"
+      "sleep 3 && /run/current-system/sw/bin/theta-install"
+    ];
     windowrule = [
       "float on, match:title ^(Theta OS をインストール)$"
       "center on, match:title ^(Theta OS をインストール)$"
