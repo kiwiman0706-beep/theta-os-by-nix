@@ -49,3 +49,36 @@ docs/HARDWARE_CHECK.md の「実機で確かめること」の <範囲> を、�
 
 - 結果は `docs/HARDWARE_CHECK.md` に残るので、クラウドのセッションに「HARDWARE_CHECK の ✗ を直して」と頼むこともできます
 - 新しい機能を足したセッションは、確かめられなかったものを `docs/HARDWARE_CHECK.md` に足していきます
+
+---
+
+## LiveUSB を作ってもらうとき
+
+Nix が入った x86_64 の Linux（Theta OS の実機・VM など）で `claude` を開き、下の枠の中を貼ります（`<USB>` は「まだ挿していない」でも可）。
+Mac・Windows の Claude に貼った場合は、作れる場所（VM など）を案内するところから始めます。
+
+```
+Theta OS（このリポジトリ）の LiveUSB を作りたいです。ISO を作って、USB メモリに書き込むところまで手伝ってください。
+
+進め方：
+1. まず CLAUDE.md と README.md の「LiveUSB で試す」、hosts/live/default.nix を読む
+2. この PC で作れるかを自分で確かめて、短く報告する
+   - uname -m が x86_64 か、nix が使えるか（nix --version）、flakes が有効か
+   - 空きが 30 GB ほどあるか（df -h /nix /tmp）、ネットにつながるか
+   - 作れない（Mac・Windows・ARM・Nix なし）なら、作れる場所（Theta OS の VM・WSL に Nix など）と手順を示して止まる
+3. ISO を作る：このリポジトリの中で nix build .#live-iso -L（30 分〜1 時間）
+   - 失敗したらログから原因を調べ、直す案を出す。リポジトリを直すのは私が「いい」と言ってから
+   - できたら ls -lh result/iso/ と sha256sum を見せる
+4. USB メモリに書き込む（中身は全部消える）
+   - lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS で、挿す前と挿した後を比べて、USB メモリ（TRAN が usb）を見つける
+   - 書き込む先（/dev/sdX など）と、その大きさ・名前を私に見せ、私が「その USB で書いて」と言うまで書かない
+   - 内蔵ディスク（nvme・TRAN が sata/nvme）や、/ や /home がある所には、何があっても書かない
+   - マウントされていたら外してから：sudo dd if=result/iso/<ISO> of=/dev/sdX bs=4M status=progress oflag=sync conv=fsync
+   - 書いたら sync して、lsblk で THETA_OS_LIVE のラベルが見えるか確かめる
+5. 起動のしかた（起動キー・セキュアブートを切る・ユーザー kiwi／パスワード theta）を短く案内する
+6. 試した結果は docs/HARDWARE_CHECK.md の「LiveUSB（live）」に、[x] と「✓ <どの PC で> 日付」、だめなら「✗ …」で残す。commit はしてよい。push は私が「push して」と言ってから
+
+守ること：
+- API キー・パスワード・トークンはリポジトリに書かない
+- 返事は日本語で、短く
+```

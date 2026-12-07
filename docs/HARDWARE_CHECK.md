@@ -120,7 +120,7 @@
 - [ ] GPU（NVIDIA なら設定を足す）・画面を 2 つ
 
 ### LiveUSB（live）
-- [ ] ISO が作れる：`nix build .#live-iso`（VS Code など配布元から落とす物があるので、ネットにつながった PC で）
+- [ ] ISO が作れる（頼む文は PROMPT_LOCAL_CLAUDE.md の「LiveUSB を作ってもらうとき」）：`nix build .#live-iso`（VS Code など配布元から落とす物があるので、ネットにつながった PC で）
 - [ ] USB から起動して、そのままデスクトップに入る（kiwi / theta）。UEFI・古い BIOS・Mac（option キー）
 - [ ] 無線 LAN がつながる。LiveUSB の中から入れられる（`scripts/install.sh`）
 
