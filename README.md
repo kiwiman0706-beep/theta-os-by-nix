@@ -108,6 +108,13 @@ nix build github:kiwiman0706-beep/theta-os-by-nix#live-iso
 ls result/iso/        # theta-os-live-….iso
 ```
 
+**入れるだけなら軽い USB でも**：アプリ（ブラウザ・開発・Office・1Password・Wine など）を抜いた、インストール用の ISO も作れます。インストーラーはネットから取ってきて入れるので、**入れ終わった Theta OS は同じ**です（作るのも書くのも速い）
+
+```sh
+nix build github:kiwiman0706-beep/theta-os-by-nix#live-mini-iso
+ls result/iso/        # theta-os-installer-….iso
+```
+
 **2. USB メモリに書き込む**（16 GB 以上。**中身は消えます**）
 - Windows：[Rufus](https://rufus.ie/) で ISO を選び、聞かれたら「DD イメージ」で書き込む（または balenaEtcher）
 - Mac：[balenaEtcher](https://etcher.balena.io/)

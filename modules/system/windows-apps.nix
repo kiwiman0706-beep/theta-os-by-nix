@@ -1,7 +1,7 @@
 # Windows のアプリ（Wine）：Bottles と、Office 2007 を入れる手助け（theta-office2007）
 #   x86_64 だけ。Proton（Steam）はゲーム用なので、ふつうのアプリはこちらで
 #   Office の中身（インストーラー・プロダクトキー）はリポジトリに入れない。手元の CD やファイルから入れる
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
   wine = pkgs.wineWow64Packages.stagingFull;
 
@@ -72,7 +72,7 @@ in
     </fontconfig>
   '';
 
-  environment.systemPackages = lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+  environment.systemPackages = lib.optionals (config.theta.apps && pkgs.stdenv.hostPlatform.isx86_64) [
     pkgs.bottles   # Windows のアプリを、箱（ボトル）ごとに GUI で入れる
     wine
     pkgs.winetricks

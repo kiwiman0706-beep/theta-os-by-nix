@@ -1,5 +1,5 @@
 # 入れておくアプリ（厳選）
-{ pkgs, lib, vars, ... }:
+{ config, pkgs, lib, vars, ... }:
 let
   x86 = pkgs.stdenv.hostPlatform.isx86_64;
   # Chrome は x86_64 だけ。ARM（UTM）では Chromium
@@ -7,7 +7,7 @@ let
   browserDesktop = if x86 then "google-chrome.desktop" else "chromium-browser.desktop";
 in
 {
-  environment.systemPackages = [
+  environment.systemPackages = lib.optionals config.theta.apps ([
     browser
     pkgs.waydroid-helper   # Waydroid の設定と拡張（ARM 用アプリのための libndk／libhoudini、GApps など）
     pkgs.theta-android     # theta-android setup / apk / show
@@ -18,7 +18,7 @@ in
     pkgs.codex             # codex（ChatGPT の OpenAI）
   ] ++ lib.optionals x86 [
     pkgs.theta-music-hatch # Theta Music Hatch（NAS の音楽。Hatch シリーズの Linux 版。x86_64 のみ）
-  ];
+  ]);
 
   # ── ArtCraft：クリエイティブ系 7 本（PhotoCraft・VectorCraft・DesignCraft・LightCraft・FilmCraft・EffectCraft・PdfCraft）は
   # artcraft-nix のパッケージで（x86_64 のみ）。Office 系（WordCraft など）は ArtCraft Launcher（artcraft）から

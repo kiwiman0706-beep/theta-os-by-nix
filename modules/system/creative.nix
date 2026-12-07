@@ -19,7 +19,7 @@ in
     description = "DaVinci Resolve（無料版）を入れる。速い GPU のある機種だけ";
   };
 
-  config = lib.mkIf config.theta.creative {
+  config = lib.mkIf (config.theta.creative && config.theta.apps) {
     environment.systemPackages = lib.filter ok (with pkgs; [
       # 絵・写真・図
       gimp          # 写真の加工（3 系）

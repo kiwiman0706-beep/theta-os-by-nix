@@ -10,7 +10,7 @@ in
     description = "手元で動く LLM（Ollama）とチャットの画面（Alpaca）を入れる。GPU のある機種だけ";
   };
 
-  config = {
+  config = lib.mkIf config.theta.apps {
     environment.systemPackages = lib.filter ok (with pkgs; [
       obsidian                  # Markdown のメモ（ファイルは手元に）
       onlyoffice-desktopeditors # Word・Excel の形式がずれにくい Office（x86_64 のみ）

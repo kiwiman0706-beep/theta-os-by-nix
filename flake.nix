@@ -76,6 +76,14 @@
             inherit (pkgs) theta-music-hatch;
             # LiveUSB の ISO（result/iso/theta-os-live-….iso）
             live-iso = self.nixosConfigurations.theta-live.config.system.build.isoImage;
+            # インストール用の軽い USB（アプリを抜いた LiveUSB。入れ終わった Theta OS は同じ）
+            live-mini-iso = (self.nixosConfigurations.theta-live.extendModules {
+              modules = [ ({ config, lib, pkgs, ... }: {
+                theta.apps = false;
+                image.baseName = lib.mkOverride 40 "theta-os-installer-${config.system.nixos.label}-${pkgs.stdenv.hostPlatform.system}";
+                isoImage.appendToMenuLabel = lib.mkOverride 40 " Theta OS Installer";
+              }) ];
+            }).config.system.build.isoImage;
           });
 
       nixosConfigurations = {

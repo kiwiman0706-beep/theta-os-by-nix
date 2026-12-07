@@ -57,6 +57,7 @@ docs/HARDWARE_CHECK.md の「実機で確かめること」の <範囲> を、�
 Nix が入った x86_64 の Linux（Theta OS の実機・VM など）で `claude` を開き、下の枠の中を貼ります。どのフォルダで開いてもかまいません（リポジトリの場所は文の中に書いてあり、なければ clone します）。
 Mac・Windows の Claude に貼った場合は、作れる場所（VM など）を案内するところから始めます。
 ISO は 1 つで、どの PC（GPD Pocket 2・MacBook Air・ふつうの PC）にも共通です。
+入れるだけなら、アプリを抜いた軽い ISO（`nix build .#live-mini-iso`、`theta-os-installer-….iso`）でもよく、入れ終わった Theta OS は同じです。文の中の `.#live-iso` を `.#live-mini-iso` に替えて貼ります。
 
 ```
 Theta OS の LiveUSB を作りたいです。ISO を作って、USB メモリに書き込むところまで手伝ってください。

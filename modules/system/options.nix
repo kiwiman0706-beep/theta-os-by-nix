@@ -24,6 +24,12 @@
     default = null;
   };
 
+  options.theta.apps = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "ふだんのアプリ（ブラウザ・開発・Office・1Password など）を入れる。false はインストール用の軽い USB（live-mini-iso）";
+  };
+
   # どのホスト設定で動いているかを記録 (rebuild エイリアスが使う)
   config.environment.etc."theta-host".text = flakeHost;
 }
