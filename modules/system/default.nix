@@ -9,6 +9,8 @@
     ./dev.nix
     ./media.nix
     ./apps.nix
+    ./creative.nix
+    ./windows-apps.nix
     ./accounts.nix
     ./tailscale.nix
     ./auto-upgrade.nix

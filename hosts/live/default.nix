@@ -8,6 +8,9 @@
     "${modulesPath}/profiles/all-hardware.nix" # いろいろな PC の部品のドライバーを最初の段階から
   ];
 
+  # 絵・3D・動画・音楽のアプリは入れない（ISO が大きくなりすぎる。入れたあとの Theta OS には入る）
+  theta.creative = false;
+
   # ── ISO の作り
   image.baseName = lib.mkForce "theta-os-live-${config.system.nixos.label}-${pkgs.stdenv.hostPlatform.system}";
   isoImage = {

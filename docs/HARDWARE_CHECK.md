@@ -92,6 +92,12 @@
 - [ ] プリンタが自動で見つかる（「プリンタ」アプリ）
 - [ ] メモリが足りなくなったとき、固まらずに重いアプリだけが止まる（systemd-oomd）
 - [ ] `fwupdmgr get-updates` が動く。Bluetooth の機器がつながる
+- [ ] GIMP・Inkscape・Krita・darktable・Blender・Kdenlive・Audacity が START から開く（GPD・MBA で Blender・Kdenlive が重すぎないか）— `modules/system/creative.nix`
+- [ ] Ardour で音が出る（PipeWire・JACK）。プラグインの一覧に Surge XT・Vital・Dexed・LSP が出る（`LV2_PATH`・`VST3_PATH`）。音の遅れが気にならない — `creative.nix`
+- [ ] `pc`：DaVinci Resolve が開く（GPU が要る。NVIDIA なら `hosts/pc` に設定を足す）。毎晩の更新で Resolve の取得が失敗して止まらないか — `creative.nix`・`hosts/pc/default.nix`
+- [ ] Bottles が開き、箱を作って Windows のアプリが入る — `modules/system/windows-apps.nix`
+- [ ] `theta-office2007 <setup.exe>`：下ごしらえ（msxml6・riched20 の取得）が通り、Office 2007 が入って START に Word・Excel・PowerPoint が出る — `windows-apps.nix`
+- [ ] Office 2007 の中で日本語が打てる（fcitx5。XWayland なので候補の位置がずれないか）。MS 明朝・MS ゴシックの文書のレイアウトが大きくずれない。認証が通る（だめなら電話）
 
 ## 8. Niri のセッション
 

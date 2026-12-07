@@ -11,6 +11,8 @@ kiwi の NixOS 設定です。GitHub のこのリポジトリが「OS の設計�
 - AI: **Claude・ChatGPT・Gemini** をアプリとして（Chrome の PWA。アプリ一覧に並ぶ）、ターミナル用に **Claude Code（`claude`）・Gemini CLI（`gemini`）・Codex（`codex`）**
 - ブラウザ: **Google Chrome**（ARM の UTM では Chromium）。今のテーマに合わせた Chrome のテーマを `theta-theme` が自動で作って入れる
 - Android: **Waydroid**（APK はダブルクリックか `theta-android apk`）
+- 作る: **GIMP・Inkscape・Krita・darktable・Blender・Kdenlive・Audacity**、DTM は **Ardour**＋シンセ（Surge XT・Vital・Dexed）＋LSP のエフェクト＋MuseScore。`pc` には **DaVinci Resolve** も（`theta.resolve = true` の機種だけ。速い GPU が要る）
+- Windows のアプリ: **Bottles**・Wine・winetricks。Office 2007 は `theta-office2007`（下の「Windows のアプリ」）
 - ゲーム: **Steam + Proton**（GE 版も）
 - 開発: Git / gh / Vim / VS Code / Python 3.12 / Node.js 24 (LTS)
 - メディア: ffmpeg / ImageMagick / Tesseract（日本語・縦書き）/ yt-dlp / jq / HandBrake / mpv
@@ -478,6 +480,27 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 - アプリ一覧の Steam から。Windows のゲームは Steam の 設定 → 互換性 で Proton を有効に（`GE-Proton` も選べます）
 - VM の中では 3D の性能が限られるので、軽いゲーム向きです。実機 PC ならそのまま
 
+### 作るためのアプリ
+
+- 絵・写真・図：GIMP（写真の加工）・Inkscape（線の図・ロゴ）・Krita（絵を描く）・darktable（RAW の現像）
+- 3D・動画・音：Blender・Kdenlive（動画の編集。スマホの動画もそのまま）・Audacity
+- DTM：Ardour（録音と曲作り）に、シンセの Surge XT・Vital・Dexed、エフェクトの LSP を入れてあります。DAW はプラグインを自動で見つけます（`LV2_PATH`・`VST3_PATH` など）。音のつなぎは qpwgraph、楽譜は MuseScore
+  - Windows の VST を使うときは yabridge：`yabridgectl add "<VST のフォルダ>"` → `yabridgectl sync`
+- DaVinci Resolve（無料版）は `pc` だけ（`hosts/pc` の `theta.resolve = true`）。Linux の無料版は H.264・AAC（スマホの動画）を読めないので、先に `ffmpeg -i in.mp4 -c:v dnxhd -profile:v dnxhr_hq -c:a pcm_s16le out.mov` などで変える
+- LiveUSB には入っていません（入れた後には入ります）
+
+### Windows のアプリ（Bottles・Office 2007）
+
+- ふつうの Windows のアプリは **Bottles**（START から）。アプリごとに箱（ボトル）を作って入れます。Proton は Steam のゲーム用なので、アプリはこちらで
+- **Office 2007**：手元のインストーラーを渡すと、下ごしらえ（Wine の箱・msxml6・riched20・フォントの置き換え）をしてから入れます
+  ```
+  theta-office2007 /run/media/$USER/<CD>/setup.exe
+  ```
+  - 箱は `~/.local/share/wine/office2007`。入ると START に Word・Excel・PowerPoint が出ます
+  - MS 明朝・MS ゴシック・メイリオは Noto CJK に、Calibri・Cambria・Arial などは幅が同じ Carlito・Caladea・Liberation に置き換えます（LibreOffice で開いてもずれにくい）。本物のフォントがあれば `~/.local/share/wine/office2007/drive_c/windows/Fonts` に置く
+  - ネットの認証が通らないときは電話の認証で。サポートの切れた版なので、よそから来たマクロ付きのファイルは開かない
+  - Outlook は不安定なので入れないのがおすすめ。インストーラーやプロダクトキーはリポジトリに入れない
+
 ### テーマを増やす
 
 `~/.config/theta/themes/<名前>.json` に置くだけで一覧に出ます（ビルド不要）。`themes/dark.json` を写して色を変えるのが早いです。みんなに配るなら、このリポジトリの `themes/` に足して push してください。
@@ -508,6 +531,9 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 | スクリーンショット | grim + slurp + satty | 範囲を選んで、矢印や文字を書き込める |
 | ブラウザ | Google Chrome | テーマに合わせた Chrome のテーマ入り |
 | Office・クリエイティブ | ArtCraft（PhotoCraft・WordCraft など） | |
+| 絵・写真・3D・動画 | GIMP・Inkscape・Krita・darktable・Blender・Kdenlive | `pc` は DaVinci Resolve も |
+| 音楽（DTM） | Ardour・Surge XT・Vital・Dexed・LSP・MuseScore・Audacity | プラグインは自動で見つかる |
+| Windows のアプリ | Bottles・`theta-office2007` | Office 2007 は Wine で |
 | 開発 | VS Code・Vim・Claude Code・Gemini CLI・Codex | |
 | アプリを入れる | Bazaar（Flathub のストア）・Gear Lever（AppImage） | Nix に無いアプリは Flathub から。`, コマンド`（comma）で入っていないコマンドを一度だけ使える |
 | 送り合う | LocalSend | 同じ LAN のスマホ・PC と（iPhone・Android・Windows・Mac にもある） |
