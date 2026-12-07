@@ -19,6 +19,10 @@
 - [ ] デスクトップで `rebuild` しても文字の画面に落ちない（greetd が止まらない）
 - [ ] `rebuild` が nh で動く（進み具合が出て、最後に「何の版が変わったか」の一覧）— `modules/home/shell.nix`・`modules/system/everyday.nix`
 - [ ] ログイン画面の SESSION ◀ ▶ に Hyprland と Niri が並び、選べる — `shell/greeter.qml`
+- [ ] 起動の画面：カドゥケウスの紋章（少し上）、その下に THETA TERMINAL・横の金の進み具合・Loading...・今していること、いちばん下に ⚠ の警告の札。金の輪を光が回る。Esc で起動ログ — `pkgs/theta-plymouth/`（`render.py`・`theta.script`）
+- [ ] 起動の画面 → ログイン画面で、紋章が同じ大きさ・同じ位置のまま。進み具合があった所に名前とパスワードの欄が出る。ログインした後、紋章が大きくなりながら消えてデスクトップへ — `shell/BootScene.qml`・`greeter.qml`・`AgencyIntro.qml`
+- [ ] ディスクの暗号化を使うとき、起動の画面のパスフレーズの欄が進み具合の下に出る
+- [ ] GPD（縦長の画面を回す）・MacBook Air（1440×900）で、紋章と下の文字・警告の札が重ならない
 
 ## 2. バー・ドック・板（SECURED）
 

@@ -5,7 +5,7 @@ import Quickshell.Services.Greetd
 
 // Theta OS のログイン画面（greetd + cage の中で動く）。
 // 今のテーマ（theta-theme が /var/lib/theta/greeter に置く shell.json と壁紙）で描く。
-//   agency（SECURED）… 起動の画面の続き（BootScene）。紋章の内盤に名前とパスワードの欄
+//   agency（SECURED）… 起動の画面の続き（BootScene）。紋章の下に名前とパスワードの欄
 //   gazee            … 立体の窓に黄色い札「ログイン」
 //   hud（DARK・LIGHT）… 計器盤の細い線
 ShellRoot {
@@ -270,13 +270,14 @@ ShellRoot {
         // Enter でログイン、Tab で欄を移る
         Shortcut { sequences: ["Return", "Enter"]; onActivated: { root.user = win.agency ? aUser.text : userField.input.text; root.login(); } }
 
-        // ── SECURED：起動の画面の続き。同じ背景・空のバー・紋章のまま、内盤に名前とパスワードの欄
+        // ── SECURED：起動の画面の続き。同じ背景・空のバー・紋章のまま、紋章の下（進み具合があった所）に名前とパスワードの欄
         //    認証が通ったら欄を消して ACCESS GRANTED。デスクトップ側（AgencyIntro.qml）が紋章を消して地図とバーを出す
         BootScene {
             id: scene
             visible: win.agency
-            readonly property real w: discR * 1.25          // 欄の幅（内盤の中に収まる）
-            readonly property real fs: Math.max(13, discR * 0.075)
+            showBar: false
+            readonly property real w: ro * f * 1.5            // 欄の幅（紋章より少し細く）
+            readonly property real fs: Math.max(13, shortSide * 0.016)
 
             component AField: Rectangle {
                 id: af
@@ -307,13 +308,13 @@ ShellRoot {
                     KeyNavigation.tab: af === aUser ? aPass : aUser
                 }
             }
-            AField { id: aUser; label: "USER"; y: scene.cy - scene.discR * 0.10; Component.onCompleted: text = root.user }
+            AField { id: aUser; label: "USER"; y: scene.contentY; Component.onCompleted: text = root.user }
             AField {
-                id: aPass; label: "PASSWORD"; y: scene.cy + scene.discR * 0.14
+                id: aPass; label: "PASSWORD"; y: aUser.y + aUser.height + scene.fs * 0.6
                 Component.onCompleted: { input.echoMode = TextInput.Password; if (win.agency) input.forceActiveFocus(); }
             }
             Text {
-                x: scene.cx - width / 2; y: scene.cy + scene.discR * 0.44
+                x: scene.cx - width / 2; y: aPass.y + aPass.height + scene.fs * 0.9
                 text: root.granted ? "ACCESS GRANTED" : root.busy ? "VERIFYING…" : "ENTER  ▸  AUTHENTICATE"
                 color: root.granted ? "#F6E3A1" : "#AEB7CC"
                 font { family: Theme.display; pixelSize: scene.fs * (root.granted ? 1.5 : 0.9); letterSpacing: 3 }
@@ -321,7 +322,7 @@ ShellRoot {
             // 失敗したとき（紋章の下）
             Text {
                 visible: root.message !== ""
-                x: scene.cx - width / 2; y: scene.cy + scene.ro * scene.f * 1.42
+                x: scene.cx - width / 2; y: aPass.y + aPass.height + scene.fs * 3
                 text: root.message
                 color: Theme.launch
                 font { family: Theme.ui; pixelSize: scene.fs }

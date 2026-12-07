@@ -1,10 +1,10 @@
-# Theta OS の起動画面（Plymouth）の絵を作る。デスクトップの SECURED の紋章（shell/AgencyCore.qml）と同じ形。
-#   使い方: python3 render.py <出力先> <フォント（Oswald）> <壁紙>
+# Theta OS の起動画面（Plymouth）の絵を作る。紋章はカドゥケウスの絵（assets/seal/secured.png）。ログイン画面（shell/BootScene.qml）も同じ絵を使う。
+#   使い方: python3 render.py <出力先> <フォント（Oswald）> <壁紙> <紋章の絵（assets/seal/secured.png）>
 # 動くもの（秒の目盛り・8 つの青い菱形）は小さな部品で出し、script（theta.script）が並べて動かす。
 import math, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageFilter
 
-out, f_disp, wall = sys.argv[1:4]
+out, f_disp, wall, seal_src = sys.argv[1:5]
 import os
 if os.path.exists(f"{out}/boot.script"): os.remove(f"{out}/boot.script")
 S = 1200                 # 絵の一辺（画面の高さに合わせて script が縮める）
@@ -44,64 +44,26 @@ def vgrad(stops):
                 break
     return g.resize((S * SS, S * SS))
 
+# ── 紋章：カドゥケウスの絵（assets/seal/secured.png。背景を抜いた正方形）を、外輪の半径が RO になるよう置く
+emblem = Image.open(seal_src).convert("RGBA")
+er = emblem.width * 0.498                     # 絵の中の外輪の半径（正方形の一辺の約半分）
+k = RO / er * SS
+emblem = emblem.resize((int(emblem.width * k), int(emblem.height * k)), Image.LANCZOS)
 seal = big()
-# 影
-sh = big(); ImageDraw.Draw(sh).polygon(rosette(8, 16), fill=(0, 0, 0, 115))
+sh = Image.new("RGBA", seal.size); a = emblem.getchannel("A").point(lambda v: int(v * 0.5))
+shadow = Image.new("RGBA", emblem.size, (0, 0, 0, 255)); shadow.putalpha(a)
+sh.alpha_composite(shadow, (int(C * SS - emblem.width / 2 + 8 * SS), int(C * SS - emblem.height / 2 + 16 * SS)))
 seal.alpha_composite(sh.filter(ImageFilter.GaussianBlur(6 * SS)))
-mask = Image.new("L", (S * SS, S * SS)); ImageDraw.Draw(mask).polygon(rosette(), fill=255)
-gold = vgrad([(0, hexc("#FFF4C4")), (.2, hexc("#E9C979")), (.45, hexc("#B8923A")), (.62, hexc("#7A5A20")), (.82, hexc("#C9A24A")), (1, hexc("#F2D98E"))])
-seal.paste(gold, (0, 0), mask)
-d = ImageDraw.Draw(seal)
-d.polygon(rosette(), outline=hexc("#281C08"), width=int(1.5 * SS))
-circle(d, R1, fill=hexc("#0A1838"), outline=hexc("#281C08"), width=SS)
-circle(d, R1 - 6, outline=hexc("#D9B45A"), width=int(2.5 * SS))
-circle(d, R2 + 5, outline=hexc("#D9B45A"), width=int(2.5 * SS))
-# 内盤（中心が明るい深い青）
-disc = big(); dd = ImageDraw.Draw(disc)
-c0, c1, c2 = hexc("#163C78"), hexc("#0B2050"), hexc("#040C22")
-for i in range(200, 0, -1):
-    t = i / 200
-    col = [round(c0[j] + (c1[j] - c0[j]) * t / .55) for j in range(3)] if t < .55 else [round(c1[j] + (c2[j] - c1[j]) * (t - .55) / .45) for j in range(3)]
-    circle(dd, RI * t, fill=tuple(col) + (255,))
-seal.alpha_composite(disc)
-
-# ── 帯の文字（1 文字ずつ円周に。最初の語が真上の中央。THETA は内盤の見出しにだけ出す）
-ring = "SECURED SYSTEM  ·  BOOT SEQUENCE  ·  AUTHORIZED PERSONNEL ONLY  ·  "
-font = ImageFont.truetype(f_disp, int(RO * 0.105 * SS))
-rt = (R1 + R2) / 2
-circ = 2 * math.pi * rt
-unit_w = font.getlength(ring) / SS * 1.08
-reps = max(1, min(4, round(circ / unit_w)))
-text = ring * reps
-widths = [font.getlength(ch) / SS * 1.08 for ch in text]
-k = circ / sum(widths)
-ang = -90 - (font.getlength(ring.split("  ·  ")[0]) / SS * 1.08 * k / rt) * 90 / math.pi
-for ch, w in zip(text, widths):
-    cw = w * k
-    mid = ang + (cw / 2 / rt) * 180 / math.pi
-    if ch.strip():
-        g = Image.new("RGBA", (int(RO * 0.2 * SS),) * 2)
-        gd = ImageDraw.Draw(g)
-        gc = g.width / 2
-        gd.text((gc + SS, gc + SS), ch, font=font, fill=hexc("#3A2A0C"), anchor="mm")
-        gd.text((gc, gc), ch, font=font, fill=hexc("#E9C979"), anchor="mm")
-        g = g.rotate(-(mid + 90), resample=Image.BICUBIC)
-        r = math.radians(mid)
-        seal.alpha_composite(g, (int((C + rt * math.cos(r)) * SS - gc), int((C + rt * math.sin(r)) * SS - gc)))
-    ang += (cw / rt) * 180 / math.pi
-
-# 内盤の中は空けておく（起動中は THETA OS と進み具合、ログイン画面では名前とパスワードの欄が入る）
+seal.alpha_composite(emblem, (int(C * SS - emblem.width / 2), int(C * SS - emblem.height / 2)))
 down(seal).save(f"{out}/seal.png")
 
-# ── 金の外輪を走る光（磨いた金に光が回る）。外輪は 72 の歯なので 5° ごとに同じ形：
-#    5° ずつ回した 72 枚を作り、起動の画面はそれを順に出す（ログイン画面・デスクトップは 1 枚目を 5° ずつ回す）
+# ── 金の外輪を走る光（磨いた金に光が回る）。外輪の内側の金の輪（円）にだけ光を当てるので、回しても形がずれない：
+#    5° ずつ回した 72 枚を作り、起動の画面はそれを順に出す（ログイン画面は 1 枚目を 5° ずつ回す）
 NGLINT = 72
 gmask = Image.new("L", (S * SS, S * SS)); gm = ImageDraw.Draw(gmask)
-gm.polygon(rosette(), fill=255)
-gm.ellipse([(C - R1 + 7) * SS, (C - R1 + 7) * SS, (C + R1 - 7) * SS, (C + R1 - 7) * SS], fill=0)
-gm.ellipse([(C - R1 + 4) * SS, (C - R1 + 4) * SS, (C + R1 - 4) * SS, (C + R1 - 4) * SS], outline=255, width=int(3 * SS))   # 帯の外の金の線も
-gm.ellipse([(C - R2 - 7) * SS, (C - R2 - 7) * SS, (C + R2 + 7) * SS, (C + R2 + 7) * SS], outline=255, width=int(3 * SS))   # 帯の内の金の線も
-gmask = gmask.resize((S, S), Image.LANCZOS)
+circle(gm, RO * 0.955, fill=255)
+circle(gm, RO * 0.86, fill=0)
+gmask = ImageChops.multiply(gmask, seal.getchannel("A")).resize((S, S), Image.LANCZOS)
 light = Image.new("L", (S, S)); lp = light.load()
 for y in range(S):
     for x in range(S):
@@ -129,14 +91,14 @@ with open(f"{out}/boot.script", "a") as fh:
         fh.write(f"gl_x[{k}] = {bb[0]}; gl_y[{k}] = {bb[1]};\n")
     fh.write(f"NGLINT = {NGLINT};\n")
 
-# ── 光の輪（青。目盛りの外）
+# ── 光の輪（青。紋章の外。下の文字にかからないよう 2 本）
 halo = big(); hd = ImageDraw.Draw(halo)
-for m in (1.32, 1.18, 1.08):
+for m in (1.16, 1.07):
     circle(hd, RO * m, outline=(79, 168, 232, 31), width=6 * SS)
     circle(hd, RO * m, outline=(153, 209, 255, 90), width=int(1.2 * SS))
 down(halo).save(f"{out}/halo.png")
 
-# ── 中央の見出し「THETA OS」（Oswald。字間を空ける）
+# ── 紋章の下の見出し「THETA TERMINAL」と、警告の札（⚠ と注意書き）
 def spaced(text, font, fill, track):
     w = sum(font.getlength(ch) for ch in text) + track * (len(text) - 1)
     asc, desc = font.getmetrics()
@@ -147,30 +109,38 @@ def spaced(text, font, fill, track):
         d.text((x, 4), ch, font=font, fill=fill)
         x += font.getlength(ch) + track
     return im
-title = spaced("THETA OS", ImageFont.truetype(f_disp, int(RI * 0.20 * SS)), hexc("#E9C979"), RI * 0.05 * SS)
+title = spaced("THETA  TERMINAL", ImageFont.truetype(f_disp, int(RO * 0.13 * SS)), hexc("#E9C979"), RO * 0.03 * SS)
 title.resize((title.width // SS, title.height // SS), Image.LANCZOS).save(f"{out}/title.png")
 
-# ── 円形の進み具合（内盤のふち。120 の区切りを 1 つずつ灯す）
-NSEG, RR, TH = 120, RI * 0.90, RI * 0.035
-def arc(i0, i1, col):
-    im = big(); d = ImageDraw.Draw(im)
-    box = [(C - RR) * SS, (C - RR) * SS, (C + RR) * SS, (C + RR) * SS]
-    d.arc(box, -90 + i0 * 360 / NSEG, -90 + i1 * 360 / NSEG, fill=col, width=int(TH * SS))
-    return down(im)
-arc(0, NSEG, hexc("#8A6A2A", 110)).save(f"{out}/track.png")   # まだの所：くすんだ金
-arc(0, NSEG, hexc("#D9B45A")).save(f"{out}/ring-full.png")
-segs = []
-for i in range(NSEG):
-    im = arc(i, i + 1.15, hexc("#D9B45A"))
-    bb = im.getbbox(); im.crop(bb).save(f"{out}/seg-{i}.png"); segs.append((i, bb[0], bb[1]))
-hs = int(TH * 3)
+def warn_icon(h):
+    im = Image.new("RGBA", (int(h * 1.15) * SS, h * SS)); d = ImageDraw.Draw(im)
+    W2, H2 = im.size
+    d.polygon([(W2 / 2, SS), (W2 - SS, H2 - SS), (SS, H2 - SS)], outline=hexc("#D9B45A"), width=int(2 * SS))
+    f = ImageFont.truetype(f_disp, int(h * 0.62 * SS))
+    d.text((W2 / 2, H2 * 0.66), "!", font=f, fill=hexc("#D9B45A"), anchor="mm")
+    return im.resize((W2 // SS, H2 // SS), Image.LANCZOS)
+NOTE = ["THIS IS A SECURED SYSTEM.  AUTHORIZED USE ONLY.",
+        "ALL ACTIVITY ON THIS DEVICE STAYS ON THIS DEVICE  ·  NOTHING IS SENT WITHOUT YOUR CONSENT."]
+nf = ImageFont.truetype(f_disp, int(15 * SS))
+lines = [spaced(t, nf, hexc("#AEB7CC"), 1.5 * SS) for t in NOTE]
+ic = warn_icon(34)
+tw = max(l.width for l in lines) // SS
+note = Image.new("RGBA", (tw + ic.width * 2 + 48, 48))
+for n, l in enumerate(lines):
+    l = l.resize((l.width // SS, l.height // SS), Image.LANCZOS)
+    note.alpha_composite(l, ((note.width - l.width) // 2, 2 + n * 22))
+note.alpha_composite(ic, (0, 7)); note.alpha_composite(ic, (note.width - ic.width, 7))
+note.save(f"{out}/notice.png")
+
+# ── 横の進み具合（見出しの下）。地と金の 2 枚を、script が幅を変えて使う
+part_w = 8
+Image.new("RGBA", (part_w, 4), hexc("#8A6A2A", 110)).save(f"{out}/bar-track.png")
+Image.new("RGBA", (part_w, 4), hexc("#D9B45A")).save(f"{out}/bar-fill.png")
+hs = 18
 ha = Image.new("L", (hs * SS,) * 2); ImageDraw.Draw(ha).ellipse([hs * SS * 0.2, hs * SS * 0.2, hs * SS * 0.8, hs * SS * 0.8], fill=255)
 ha = ha.filter(ImageFilter.GaussianBlur(SS * 2.5)).resize((hs, hs), Image.LANCZOS)
-head = Image.new("RGBA", (hs, hs), hexc("#F6E3A1")); head.putalpha(ha)   # 色は一面に塗り、透明さだけぼかす（縁が黒くならない）
+head = Image.new("RGBA", (hs, hs), hexc("#F6E3A1")); head.putalpha(ha)
 head.save(f"{out}/head.png")
-with open(f"{out}/boot.script", "a") as fh:
-    for i, x, y in segs: fh.write(f"seg_x[{i}] = {x}; seg_y[{i}] = {y};\n")
-    fh.write(f"NSEG = {NSEG}; RR = {RR};\n")
 
 def part(name, w, h, fill, rot=0):
     im = Image.new("RGBA", (w * SS, h * SS)); ImageDraw.Draw(im).rectangle([0, 0, w * SS - 1, h * SS - 1], fill=fill)
@@ -187,14 +157,14 @@ def vgrad_img(w, h, top, bot):
         t = y / max(1, h - 1)
         im.paste(tuple(round(top[j] + (bot[j] - top[j]) * t) for j in range(4)), (0, y, w, y + 1))
     return im
-TOPC, BOTC, TABC = (5, 13, 33, 245), (10, 26, 61, 230), (10, 26, 61, 245)
-GOLD = hexc("#D9B45A")
+TOPC, BOTC, TABC = (1, 4, 11, 250), (4, 9, 23, 245), (4, 9, 23, 250)
+GOLD = hexc("#D9B45A"); TRIM = hexc("#7E1F2C")   # シェルの AgencyBar・AgencyDock と同じ色（バーガンディの縁）
 def band_top():
     im = Image.new("RGBA", (4, BAND + 2)); im.alpha_composite(vgrad_img(4, BAND, TOPC, BOTC))
-    ImageDraw.Draw(im).rectangle([0, BAND, 3, BAND + 1], fill=GOLD[:3] + (230,)); return im
+    d = ImageDraw.Draw(im); d.rectangle([0, BAND, 3, BAND + 1], fill=GOLD[:3] + (230,)); d.rectangle([0, BAND - 4, 3, BAND - 3], fill=TRIM); return im
 def band_bot():
     im = Image.new("RGBA", (4, BBAND + 1)); im.alpha_composite(vgrad_img(4, BBAND, BOTC, TOPC), (0, 1))
-    ImageDraw.Draw(im).rectangle([0, 0, 3, 1], fill=GOLD[:3] + (230,)); return im
+    d = ImageDraw.Draw(im); d.rectangle([0, 0, 3, 1], fill=GOLD[:3] + (230,)); d.rectangle([0, 4, 3, 5], fill=TRIM); return im
 def tab(w, top):
     W, H2 = w + SLOPE * 2, (TABH + 2) if top else (BBAND + BTOP + 1)
     im = Image.new("RGBA", (W * SS, H2 * SS)); d = ImageDraw.Draw(im)
@@ -207,6 +177,8 @@ def tab(w, top):
     pts = [(x * SS, (y + (1 if not top else 0)) * SS) for x, y in pts]
     d.polygon(pts, fill=TABC)
     d.line(pts, fill=GOLD, width=int(1.5 * SS))
+    dy = -4 if top else 4
+    d.line([(x + (-1.5 if i < 2 else 1.5) * SS * (1 if i in (1, 2) else 0), y + dy * SS) for i, (x, y) in enumerate(pts)], fill=TRIM, width=int(2 * SS))
     return im.resize((W, H2), Image.LANCZOS)
 band_top().save(f"{out}/band-top.png"); band_bot().save(f"{out}/band-bot.png")
 for w in (520, 400): tab(w, True).save(f"{out}/tab-top-{w}.png")

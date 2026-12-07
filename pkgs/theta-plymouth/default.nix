@@ -9,13 +9,14 @@ stdenvNoCC.mkDerivation {
       ./render.py ./theta.script
       ../../assets/fonts/oswald_semibold.ttf
       ../../assets/wallpapers/velvet.jpg
+      ../../assets/seal/secured.png
     ];
   };
   nativeBuildInputs = [ (python3.withPackages (ps: [ ps.pillow ])) ];
   dontConfigure = true;
   buildPhase = ''
     mkdir -p work
-    python3 pkgs/theta-plymouth/render.py work assets/fonts/oswald_semibold.ttf assets/wallpapers/velvet.jpg
+    python3 pkgs/theta-plymouth/render.py work assets/fonts/oswald_semibold.ttf assets/wallpapers/velvet.jpg assets/seal/secured.png
   '';
   installPhase = ''
     d=$out/share/plymouth/themes/theta
@@ -25,7 +26,7 @@ stdenvNoCC.mkDerivation {
     cat > $d/theta.plymouth <<EOT
     [Plymouth Theme]
     Name=Theta
-    Description=Theta OS (SECURED seal)
+    Description=Theta OS (SECURED caduceus seal)
     ModuleName=script
 
     [script]

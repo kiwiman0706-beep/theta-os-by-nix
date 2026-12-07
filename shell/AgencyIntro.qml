@@ -28,12 +28,13 @@ PanelWindow {
     BootScene {
         id: scene
         anchors.fill: parent
+        showBar: false
         Text {
             id: hello
-            x: scene.cx - width / 2; y: scene.cy + scene.discR * 0.02
+            x: scene.cx - width / 2; y: scene.contentY + scene.shortSide * 0.02
             text: (Quickshell.env("USER") ?? "") !== "" ? "WELCOME,  " + Quickshell.env("USER").toUpperCase() : "WELCOME"
             color: "#F6E3A1"
-            font { family: Theme.display; pixelSize: Math.max(16, scene.discR * 0.11); letterSpacing: 3 }
+            font { family: Theme.display; pixelSize: Math.max(16, scene.shortSide * 0.028); letterSpacing: 3 }
         }
     }
     SequentialAnimation {
