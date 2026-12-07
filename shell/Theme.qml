@@ -20,6 +20,10 @@ Singleton {
     readonly property string label: t.label ?? "DARK"
     readonly property bool dark: (t.mode ?? "dark") === "dark"
     readonly property int radius: t.shape?.radius ?? 0
+    // 板（Chamfer）の形：角を切る量の倍率（0 で四角）・二重線・線の太さの上限
+    readonly property real cutK: t.shape?.chamfer ?? 1
+    readonly property bool doubleLine: t.shape?.double ?? true
+    readonly property real lineMax: t.shape?.line ?? 99
 
     // 色
     property color bg: c.bg ?? "#0A0A0B"

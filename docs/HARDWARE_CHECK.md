@@ -56,6 +56,7 @@
 - [ ] すりガラス（ぼかし）が実機で効く。GPD・MacBook Air で重くない（窓を動かしてカクつかない）
 - [ ] バー・ドック・タブ・ランチャー・通知の後ろもぼける（layerrule）。デスクトップの紋章・地図はぼけない
 - [ ] 透け具合を変えても、壁紙が作り直されない（すぐ終わる）
+- [ ] SECURED の板（START・検索・メニュー・タブ・通知など）が、角を切らない四角・1px の細い金の線・二重線なしで出る。窓の枠も 1px（`themes/secured.json` の `shape`）— `shell/Chamfer.qml`
 - [ ] START・メモが、少し奥から起き上がるように出る。左右のタブが扉のように開く — `AgencyStart.qml`・`AgencyNotes.qml`・`AgencyRail.qml`
 
 ## 6. 動く壁紙・音のグラフ（SECURED）
