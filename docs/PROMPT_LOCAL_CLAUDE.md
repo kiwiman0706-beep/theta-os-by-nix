@@ -54,11 +54,12 @@ docs/HARDWARE_CHECK.md の「実機で確かめること」の <範囲> を、�
 
 ## LiveUSB を作ってもらうとき
 
-Nix が入った x86_64 の Linux（Theta OS の実機・VM など）で `claude` を開き、下の枠の中を貼ります（`<USB>` は「まだ挿していない」でも可）。
+Nix が入った x86_64 の Linux（Theta OS の実機・VM など）で `claude` を開き、下の枠の中を貼ります。どのフォルダで開いてもかまいません（リポジトリの場所は文の中に書いてあり、なければ clone します）。
 Mac・Windows の Claude に貼った場合は、作れる場所（VM など）を案内するところから始めます。
 
 ```
-Theta OS（このリポジトリ）の LiveUSB を作りたいです。ISO を作って、USB メモリに書き込むところまで手伝ってください。
+Theta OS の LiveUSB を作りたいです。ISO を作って、USB メモリに書き込むところまで手伝ってください。
+リポジトリは https://github.com/kiwiman0706-beep/theta-os-by-nix （公開）。今いるフォルダがそれでなければ、~/theta-os-by-nix にあるか見て、なければ git clone してそこで作業する（Mac・Windows でも、読むために clone してよい）。
 
 進め方：
 1. まず CLAUDE.md と README.md の「LiveUSB で試す」、hosts/live/default.nix を読む
