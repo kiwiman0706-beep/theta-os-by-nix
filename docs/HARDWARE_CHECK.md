@@ -25,7 +25,7 @@
 - [ ] START と検索（Super+Space）が、ほかの窓を押すと閉じる（Esc を押さなくてよい）。マウスを動かしただけでは閉じない（follow_mouse との相性）— `shell/AgencyStart.qml`・`AgencySearch.qml`・`Ui.qml`
 - [ ] 左右のタブ：マウスを乗せると開き、離れると閉じる。押すとピン留めで開いたまま。ピンのボタンで外せる — `shell/AgencyRail.qml`
 - [ ] 引き出しの外を押すと閉じる
-- [ ] START が表の形の一覧（番号・アイコン・名前・説明・ジャンル、奇数行に薄い金の縞）。↑↓・PageUp/Down で選び、Enter で起動。右クリックのメニューも出る — `shell/AgencyStart.qml`
+- [ ] START が XP くらいの大きさ（500×560）の表の形の一覧（番号・アイコン・名前と小さな説明・ジャンル、奇数行に薄い金の縞）。↑↓・PageUp/Down で選び、Enter で起動。右クリックのメニューも出る — `shell/AgencyStart.qml`
 - [ ] 上下のバーが壁紙より暗く、金の線の内側にバーガンディの縁が出っ張りに沿って通る。実機の画面で強すぎ・弱すぎでないか — `AgencyBar.qml`・`AgencyDock.qml`・`themes/secured.json` の `trim`
 - [ ] ドックのアイコンを右クリック → メニュー（閉じる・ピン留め・もう 1 つ開く）が全部見える — `shell/AgencyDock.qml`
 - [ ] GPD Pocket 2 の狭い画面（論理 1280×800）でバーのボタンがあふれない

@@ -17,8 +17,9 @@ PanelWindow {
     margins { bottom: 6; left: 10 }
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
-    implicitWidth: Ui.narrow ? 640 : 820
-    implicitHeight: Math.min(660, (screen?.height ?? 900) - 130)
+    // 大きさは Windows XP のスタートメニューくらい（小さく、すぐ目が届く）
+    implicitWidth: 500
+    implicitHeight: Math.min(560, (screen?.height ?? 900) - 130)
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "theta-start"
@@ -104,7 +105,7 @@ PanelWindow {
             id: box
             visible: !win.sorting
             anchors { right: parent.right; rightMargin: 18; verticalCenter: head.verticalCenter }
-            width: 240; height: 30
+            width: 170; height: 30
             color: Qt.rgba(1, 1, 1, 0.05)
             border { width: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, input.activeFocus ? 0.8 : 0.4) }
             TextInput {
@@ -134,7 +135,7 @@ PanelWindow {
             id: side
             visible: !win.sorting
             x: 12; y: 66
-            width: 150; height: parent.height - 66 - 52
+            width: 118; height: parent.height - 66 - 52
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: [""].concat(Genres.genres).concat(["?"])
@@ -164,7 +165,7 @@ PanelWindow {
         Btn {
             visible: !win.sorting
             x: 12; anchors { bottom: parent.bottom; bottomMargin: 16 }
-            width: 150
+            width: 118
             label: Genres.unsorted.length > 0 ? "󰒺  仕分ける（" + Genres.unsorted.length + "）" : "󰒺  仕分けなおす"
             onClicked: { win.sorting = true; sorter.i = 0; }
         }
@@ -175,10 +176,9 @@ PanelWindow {
             visible: !win.sorting
             x: side.x + side.width + 8; y: 66
             width: parent.width - x - 14; height: parent.height - 80
-            readonly property real colNo: 34
-            readonly property real colIcon: 34
-            readonly property real colName: Math.min(220, width * 0.36)
-            readonly property real colGenre: Ui.narrow ? 0 : 96
+            readonly property real colNo: 28
+            readonly property real colIcon: 30
+            readonly property real colGenre: width >= 320 ? 70 : 0
             readonly property color stripe: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.09)
 
             // 見出しの行
@@ -190,7 +190,6 @@ PanelWindow {
                 component Th: Text { color: Theme.accent; font { family: Theme.mono; pixelSize: 10; letterSpacing: 2 } anchors.verticalCenter: parent.verticalCenter }
                 Th { x: 8; text: "NO." }
                 Th { x: table.colNo + table.colIcon + 4; text: "APPLICATION" }
-                Th { x: table.colNo + table.colIcon + table.colName + 12; text: "DESCRIPTION" }
                 Th { visible: table.colGenre > 0; anchors.right: parent.right; anchors.rightMargin: 10; text: "GENRE" }
             }
 
@@ -206,7 +205,7 @@ PanelWindow {
                     id: row
                     required property var modelData
                     required property int index
-                    width: list.width; height: 40
+                    width: list.width; height: 38
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: m => { if (m.button === Qt.RightButton) win.menuFor = modelData; else win.launch(modelData); }
@@ -232,30 +231,34 @@ PanelWindow {
                     }
                     IconImage {
                         x: table.colNo; anchors.verticalCenter: parent.verticalCenter
-                        implicitSize: 24
+                        implicitSize: 22
                         source: Quickshell.iconPath(row.modelData.icon, "application-x-executable")
                     }
-                    Text {
-                        x: table.colNo + table.colIcon + 4; width: table.colName
+                    // 名前と、その下に小さく説明（2 段）
+                    Column {
+                        x: table.colNo + table.colIcon + 4
+                        width: parent.width - x - table.colGenre - 22
                         anchors.verticalCenter: parent.verticalCenter
-                        text: row.modelData.name
-                        color: row.cur ? Theme.fg : Qt.lighter(Theme.muted, 1.15)
-                        elide: Text.ElideRight
-                        font { family: Theme.ui; pixelSize: 13; weight: row.cur ? Font.DemiBold : Font.Normal }
-                    }
-                    Text {
-                        x: table.colNo + table.colIcon + table.colName + 12
-                        width: parent.width - x - table.colGenre - 26
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: row.modelData.genericName || row.modelData.comment || ""
-                        color: Theme.faint
-                        elide: Text.ElideRight
-                        font { family: Theme.ui; pixelSize: 11 }
+                        Text {
+                            width: parent.width
+                            text: row.modelData.name
+                            color: row.cur ? Theme.fg : Qt.lighter(Theme.muted, 1.15)
+                            elide: Text.ElideRight
+                            font { family: Theme.ui; pixelSize: 12; weight: row.cur ? Font.DemiBold : Font.Normal }
+                        }
+                        Text {
+                            width: parent.width
+                            visible: text !== ""
+                            text: row.modelData.genericName || row.modelData.comment || ""
+                            color: Theme.faint
+                            elide: Text.ElideRight
+                            font { family: Theme.ui; pixelSize: 9 }
+                        }
                     }
                     Text {
                         visible: table.colGenre > 0
-                        anchors { right: parent.right; rightMargin: 26; verticalCenter: parent.verticalCenter }
-                        width: table.colGenre - 10; horizontalAlignment: Text.AlignRight
+                        anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
+                        width: table.colGenre - 8; horizontalAlignment: Text.AlignRight
                         text: row.genre !== "" ? row.genre : "—"
                         color: row.genre !== "" ? Theme.muted : Theme.faint
                         elide: Text.ElideRight
