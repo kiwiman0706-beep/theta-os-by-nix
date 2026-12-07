@@ -445,13 +445,20 @@ TODAY・CALENDAR の **CONNECT ACCOUNT** を押す（またはターミナルで
 
 ### Android アプリ（Waydroid）
 
+Google Play 付きの Android が最初から用意されます（入れたあと、最初にネットにつながったときに裏で 1GB ほど落とす。1 回だけ）。
+
 ```sh
-theta-android setup          # 初めだけ：Android の本体を落として初期化（VM ならソフトウェア描画に）
+theta-android setup          # 初めだけ：Android を起動できるようにする（本体がまだなら落とす。VM ならソフトウェア描画に）
+theta-android register       # 初めだけ：Google Play を使えるように、この Android を Google に登録する
+theta-android store          # Google Play ストアを開く（START にも Android のアプリとして並ぶ）
 theta-android apk アプリ.apk  # APK を入れる（ファイルマネージャーで APK をダブルクリックでも）
 theta-android show           # Android の画面を全部出す
 ```
 
-- x86 の PC では ARM 用のアプリがそのままでは動かないことがあります。アプリ一覧の「Waydroid Helper」の拡張機能から **libndk**（AMD の CPU）か **libhoudini**（Intel の CPU）を入れてください。Google Play が要るなら同じ所から GApps も入れられます
+- **Google への登録**（`register`）：Waydroid は Google に認められた端末ではないので、初めに 1 回だけ登録が要ります。ID をコピーして登録のページを開くので、Google にログインして貼り、「登録」。数分〜数十分待ってから `theta-android stop` → `theta-android store` でログインできます
+- 銀行・決済・Netflix・一部のゲームは、端末のチェック（Play Integrity）で動きません
+- Google を使わないなら、入れる前に `THETA_ANDROID_VANILLA=1 theta-android setup`（本体を落とす前なら Google なしで入る）。あとから Google Play 付きにするなら `sudo waydroid init -f -s GAPPS`
+- x86 の PC では ARM 用のアプリがそのままでは動かないことがあります。アプリ一覧の「Waydroid Helper」の拡張機能から **libhoudini**（Intel の CPU）か **libndk**（AMD の CPU）を入れてください
 
 ### ArtCraft（Office・クリエイティブ）
 

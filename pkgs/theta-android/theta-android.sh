@@ -1,6 +1,8 @@
 # theta-android — Waydroid（Android）をかんたんに使うための道具
 #
-#   theta-android setup        初めの準備（Android の本体を落として初期化。VM ならソフトウェア描画に）
+#   theta-android setup        初めの準備（Android の本体を Google Play 付きで落として初期化。VM ならソフトウェア描画に）
+#   theta-android register     Google Play を使えるように、この Android を Google に登録する（初めに 1 回）
+#   theta-android store        Google Play ストアを開く
 #   theta-android apk <file>   APK を入れる（ファイルをダブルクリックしても同じ）
 #   theta-android show         Android の画面を全部出す
 #   theta-android stop         止める
@@ -25,22 +27,57 @@ ensure_session() {
     fi
 }
 
+# 本体の種類：GAPPS（Google Play 付き。ふつう）か VANILLA（Google なし）。THETA_ANDROID_VANILLA=1 で Google なし
+system_type() { [ "${THETA_ANDROID_VANILLA:-}" = 1 ] && echo VANILLA || echo GAPPS; }
+
 case "${1:-help}" in
-    setup)
+    init)
+        # root で動く（起動のときの theta-android-init.service と、setup から）。本体が無ければ落として初期化
         if [ ! -e /var/lib/waydroid/images/system.img ]; then
-            echo "Android の本体を落として初期化します（数百 MB〜1GB 程度）"
-            sudo waydroid init
+            echo "Android の本体（$(system_type)）を落として初期化します（1GB ほど）"
+            waydroid init -s "$(system_type)"
         fi
         if is_vm; then
             # VM では Android 側の GPU が使えないことが多いので、ソフトウェア描画にしておく
-            echo "VM なので、Android の描画をソフトウェアにします"
-            sudo sh -c 'p=/var/lib/waydroid/waydroid_base.prop
+            p=/var/lib/waydroid/waydroid_base.prop
+            if [ -f "$p" ] && ! grep -q '^ro.hardware.egl=swiftshader' "$p"; then
+                echo "VM なので、Android の描画をソフトウェアにします"
                 sed -i "/^ro.hardware.gralloc=/d; /^ro.hardware.egl=/d" "$p"
-                printf "ro.hardware.gralloc=default\nro.hardware.egl=swiftshader\n" >> "$p"'
+                printf "ro.hardware.gralloc=default\nro.hardware.egl=swiftshader\n" >> "$p"
+            fi
         fi
+        ;;
+    setup)
+        sudo "$0" init
         sudo systemctl restart waydroid-container
         ensure_session
-        notify "準備ができました。ARM 用のアプリを動かすには、「Waydroid Helper」の拡張機能から libndk（AMD）か libhoudini（Intel）を入れてください"
+        notify "準備ができました。Google Play を使うには、続けて theta-android register（初めに 1 回）"
+        echo "ARM 用のアプリを動かすには、「Waydroid Helper」の拡張機能から libhoudini（Intel の CPU）か libndk（AMD）を入れてください"
+        ;;
+    register)
+        # Waydroid は Google に認められた端末ではないので、Android の ID を Google に登録しないと Play ストアに入れない
+        ensure_session
+        notify "Google Play の準備を確かめています…（Play ストアを一度開いておくと早い）"
+        waydroid app launch com.android.vending >/dev/null 2>&1 || true
+        id=""
+        for _ in $(seq 30); do
+            id=$(sudo waydroid shell -- sh -c 'ANDROID_RUNTIME_ROOT=/apex/com.android.runtime ANDROID_DATA=/data ANDROID_TZDATA_ROOT=/apex/com.android.tzdata ANDROID_I18N_ROOT=/apex/com.android.i18n sqlite3 /data/data/com.google.android.gsf/databases/gservices.db "select value from main where name = \"android_id\";"' 2>/dev/null | tr -dc '0-9')
+            [ -n "$id" ] && break
+            sleep 2
+        done
+        if [ -z "$id" ]; then
+            notify "Android の ID が取れませんでした。Google Play 付きの本体ですか？（theta-android setup。Google なしで入れたときは sudo waydroid init -f -s GAPPS）"
+            exit 1
+        fi
+        printf '%s' "$id" | wl-copy 2>/dev/null || true
+        echo "Android の ID：$id（コピーしました）"
+        echo "開いたページで Google にログインし、ID を貼って「登録」→ 数分〜数十分待ってから theta-android stop → theta-android store"
+        xdg-open "https://www.google.com/android/uncertified" >/dev/null 2>&1 || true
+        notify "ID をコピーしました。開いたページに貼って登録してください"
+        ;;
+    store)
+        ensure_session
+        waydroid app launch com.android.vending
         ;;
     apk)
         [ -n "${2:-}" ] && [ -f "$2" ] || { echo "使い方: theta-android apk <ファイル.apk>"; exit 1; }
@@ -92,6 +129,6 @@ case "${1:-help}" in
         notify "Hatch を入れました。ほかの Hatch や更新は Theta Home Hatch の設定 → HATCH から"
         ;;
     *)
-        sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '/^# theta-android —/,/^set -eu/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
         ;;
 esac
