@@ -7,6 +7,8 @@
 # やること：空のディスクを探す → 消してパーティションを作る → この PC 用のハードウェア設定を作る
 #           → GitHub の設定でインストール → 設定一式をユーザーのホームに置く → 電源を切る
 # 変えたいとき：THETA_HOST（初めは theta-vmware）、THETA_DISK（初めは自動）、THETA_FORCE=1（中身のあるディスクでも消す）
+# LiveUSB のインストーラー（theta-install）から使うとき：THETA_YES=1（10 秒待たない）、THETA_NO_POWEROFF=1（最後に電源を切らない）、
+#   THETA_PASSWORD_STDIN=1（最初の 1 行をパスワードとして読み、入れた後のユーザーに付ける）
 set -eu
 
 HOST="${THETA_HOST:-theta-vmware}"
@@ -19,6 +21,13 @@ die() { printf '\n\033[1;31m!! %s\033[0m\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || die "root で動かしてください（... | sudo sh）"
 [ -d /iso ] || [ -e /etc/NIXOS ] || die "NixOS のインストール用 ISO の中で動かしてください"
+
+# パスワード（インストーラーから渡されたときだけ。画面にもログにも出さない）
+PASSWORD=""
+if [ "${THETA_PASSWORD_STDIN:-0}" = 1 ]; then
+    IFS= read -r PASSWORD || true
+    exec </dev/null # この先のコマンドが入力を待って止まらないように
+fi
 
 # ── ディスクを選ぶ（取り外しできない最初のディスク）
 if [ -n "${THETA_DISK:-}" ]; then
@@ -48,8 +57,10 @@ if lsblk -no NAME "$DISK" | tail -n +2 | grep -q . && [ "${THETA_FORCE:-0}" != 1
 fi
 
 say "インストール先: $DISK（$(lsblk -dno SIZE "$DISK")）  ホスト: $HOST"
-echo "このディスクの中身はすべて消えます。やめるなら 10 秒以内に Ctrl+C"
-i=10; while [ $i -gt 0 ]; do printf '%s ' $i; sleep 1; i=$((i - 1)); done; echo
+if [ "${THETA_YES:-0}" != 1 ]; then
+    echo "このディスクの中身はすべて消えます。やめるなら 10 秒以内に Ctrl+C"
+    i=10; while [ $i -gt 0 ]; do printf '%s ' $i; sleep 1; i=$((i - 1)); done; echo
+fi
 
 # ── ネットにつながるまで待つ
 say "ネットワークを確認"
@@ -94,6 +105,18 @@ mkdir -p "/mnt/home/$USER_NAME"
 rm -rf "/mnt/home/$USER_NAME/theta-os-by-nix"
 cp -a "$WORK" "/mnt/home/$USER_NAME/theta-os-by-nix"
 chown -R 1000:100 "/mnt/home/$USER_NAME"
+
+if [ -n "$PASSWORD" ]; then
+    say "パスワードを付ける"
+    printf '%s:%s\n' "$USER_NAME" "$PASSWORD" | nixos-enter --root /mnt -c chpasswd >/dev/null 2>&1 \
+        || echo "パスワードを付けられませんでした。初めは theta で入り、passwd で変えてください"
+fi
+
+if [ "${THETA_NO_POWEROFF:-0}" = 1 ]; then
+    sync
+    say "完了"
+    exit 0
+fi
 
 say "完了。電源を切ります（PowerShell の続きが ISO を外して起動し直します）"
 echo "ログイン：ユーザー $USER_NAME / パスワード theta（入ったらすぐ passwd で変更）"

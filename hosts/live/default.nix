@@ -1,6 +1,6 @@
 # LiveUSB：USB から起動して、入れずに Theta OS を試す（いろいろな PC で）。作り方と書き込み方は README の「LiveUSB」
 #   起動するとそのままデスクトップに入る（ユーザー kiwi、パスワード theta）。変更は電源を切ると消える
-#   気に入ったら、この中から入れられる（README の「LiveUSB から入れる」）
+#   気に入ったら、この中から入れられる（ようこそ画面・START の「Theta OS をインストール」）
 { config, lib, pkgs, modulesPath, vars, ... }:
 {
   imports = [
@@ -50,6 +50,16 @@
   services.flatpak.enable = lib.mkForce false;   # ストアから入れても電源を切ると消えるので
   systemd.services.flathub.enable = false;
 
-  # 入れるときに使う道具（ディスクの区切り）
-  environment.systemPackages = with pkgs; [ gparted parted dosfstools e2fsprogs btrfs-progs ];
+  # ── この PC に入れる：インストーラー（theta-install）。起動するとようこそ画面（試す／入れる）が出る。START にもある
+  environment.systemPackages = with pkgs; [
+    (callPackage ../../pkgs/theta-installer { userName = vars.userName; })
+    gparted parted dosfstools e2fsprogs btrfs-progs # 手で区切るときの道具
+  ];
+  home-manager.users.${vars.userName}.wayland.windowManager.hyprland.settings = {
+    exec-once = [ "sleep 3 && /run/current-system/sw/bin/theta-install" ];
+    windowrule = [
+      "float on, match:title ^(Theta OS をインストール)$"
+      "center on, match:title ^(Theta OS をインストール)$"
+    ];
+  };
 }

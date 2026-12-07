@@ -122,7 +122,14 @@
 ### LiveUSB（live）
 - [ ] ISO が作れる（頼む文は PROMPT_LOCAL_CLAUDE.md の「LiveUSB を作ってもらうとき」）：`nix build .#live-iso`（VS Code など配布元から落とす物があるので、ネットにつながった PC で）
 - [ ] USB から起動して、そのままデスクトップに入る（kiwi / theta）。UEFI・古い BIOS・Mac（option キー）
-- [ ] 無線 LAN がつながる。LiveUSB の中から入れられる（`scripts/install.sh`）
+- [ ] 無線 LAN がつながる
+- [ ] 起動して 3 秒ほどで「ようこそ」の画面（インストーラー）が真ん中に浮いて出る。「試してみる」で閉じ、START の「Theta OS をインストール」でまた開く — `shell/installer.qml`・`pkgs/theta-installer`・`hosts/live/default.nix`
+- [ ] インストーラーのネットワーク：無線 LAN の一覧が出て、選んでパスワードでつながる。つながると緑の点と「次へ」（`nmcli --ask` にパスワードを渡す）
+- [ ] 機種の見当が合う（MacBook Air 2012 → mba、VM → その VM、GPD → gpd になるか。GPD は DMI の名前しだいで外れるかも：`cat /sys/class/dmi/id/{sys_vendor,product_name}` を記録）
+- [ ] ディスクの一覧に起動中の USB メモリが出ない。内蔵のディスクの今の中身（Windows など）が出る
+- [ ] 最後まで入る：進み具合（6 つの段階・部品の数 n / N・最後の数行）が動く。終わったら「再起動」で、USB を抜くと入れた Theta OS が起動し、決めたパスワードで入れる（`/tmp/theta-install.log` に記録）
+- [ ] 途中で止まった（ネットが切れたなど）ときに、赤い文字で理由が出て「もう一度」でやり直せる
+- [ ] 画面を使わずに入れる道（`curl … install.sh | sudo THETA_HOST=… sh`）も今まで通り動く
 
 ## 11. 前から残っているもの（progress/desk.md より）
 
