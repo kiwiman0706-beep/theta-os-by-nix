@@ -128,8 +128,9 @@ network() {
         wifi_menu
     else
         echo "No Wi-Fi device found. Plug in a LAN cable or phone USB tethering."
-        until wait_online 10; do echo "Waiting for the network ... (Ctrl+C for a shell)"; done
-        echo "Online."
+        printf 'Waiting for the network (Ctrl+C for a shell) '
+        until wait_online 10; do printf '.'; done
+        echo " online."
     fi
 }
 
