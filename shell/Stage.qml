@@ -74,9 +74,10 @@ Singleton {
     }
     function start(gaps) {
         savedGaps = gaps;
-        const g = gaps.split(/\s+/).map(x => parseInt(x)).filter(x => !isNaN(x));
+        const g = gaps.split(/[\s,]+/).map(x => parseInt(x)).filter(x => !isNaN(x));
         const [t, r, b, l] = g.length === 4 ? g : g.length === 1 ? [g[0], g[0], g[0], g[0]] : [10, 10, 10, 10];
-        Hyprland.dispatch("exec hyprctl keyword general:gaps_out '" + t + " " + r + " " + b + " " + (l + stripW) + "'");
+        // 4 つの値はカンマで区切る（空白で区切ると hyprctl は ok と返すのに効かない）
+        Hyprland.dispatch("exec hyprctl keyword general:gaps_out '" + [t, r, b, l + stripW].join(",") + "'");
         on = true;
         const c = cls(Hyprland.activeToplevel);
         if (c) { setApp(wsId(), c); hideOthers(c); }
@@ -88,7 +89,7 @@ Singleton {
             const m = wsName(t).match(/^special:stage(\d+)$/);
             if (m) Hyprland.dispatch("movetoworkspacesilent " + m[1] + ",address:" + addr(t));
         }
-        if (savedGaps !== "") Hyprland.dispatch("exec hyprctl keyword general:gaps_out '" + savedGaps + "'");
+        if (savedGaps !== "") Hyprland.dispatch("exec hyprctl keyword general:gaps_out '" + savedGaps.trim().split(/[\s,]+/).join(",") + "'");
         stageApp = ({});
         closeSpecialT.restart();
     }
