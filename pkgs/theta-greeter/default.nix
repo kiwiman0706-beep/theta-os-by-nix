@@ -1,8 +1,33 @@
 # ログイン画面：cage（ログイン画面専用の小さな表示役）の中で Quickshell の greeter.qml を動かす。
 # すぐ落ちたら（3D の描画が使えない VM など）ソフトウェア描画でもう一度、それも駄目なら
 # 引数で渡された文字のログイン画面（tuigreet）に戻る。ログインできなくなることがないように。
-{ writeShellApplication, writeShellScript, cage, quickshell, coreutils, wlr-randr, theta-theme }:
+{ writeShellApplication, writeShellScript, runCommand, python3, cage, quickshell, coreutils, wlr-randr, theta-theme, theta-fonts, dejavu_fonts }:
 let
+  # 入れたばかりで、まだ一度もログインしていないとき（theta-theme が /var/lib/theta/greeter に置く前）に使う、
+  # いつものテーマ（SECURED）のログイン画面の絵と設定。無いと、紋章のない素のログイン画面になってしまう
+  firstBoot = runCommand "theta-greeter-first-boot" {
+    nativeBuildInputs = [ (python3.withPackages (ps: [ ps.pillow ])) ];
+    THETA_THEMES_DIR = "${theta-theme}/share/theta/themes";
+    THETA_SHELL_DIR = "${theta-theme}/share/theta/shell";
+    THETA_ASSETS_DIR = "${theta-theme}/share/theta/assets";
+    THETA_FONTS_DIR = "${theta-fonts}/share/fonts/truetype";
+    THETA_GLYPH_DIR = "${dejavu_fonts}/share/fonts/truetype";
+  } ''
+    export HOME=$TMPDIR
+    mkdir -p $out
+    python3 -I - <<EOF
+    import json, sys
+    from pathlib import Path
+    sys.path.insert(0, "${theta-theme}/lib/theta")
+    import theta_theme as T
+    t = T.with_opacity(T.load_themes()[T.DEFAULT_THEME])
+    out = Path("$out")
+    T.render(t, out, (1920, 1080))
+    data = dict(t, render=str(out), wallpaper_path=str(out / "wallpaper.png"))
+    (out / "shell.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    EOF
+  '';
+
   # ログインした後のセッション（Hyprland など）を起こす役。greeter.qml が THETA_SESSION で受け取って使う。
   # 文字の画面を紺一色にしてカーソルを隠し、セッションの起動の文字（Hyprland のロゴや DEBUG の行）を画面に出さない
   session = writeShellScript "theta-session" ''
@@ -24,6 +49,8 @@ writeShellApplication {
     : > "$log" 2>/dev/null || log=/dev/null
     shell=${theta-theme}/share/theta/shell/greeter.qml
     export THETA_SHELL_JSON=/var/lib/theta/greeter/shell.json
+    # まだ一度もログインしていない（テーマが置かれていない）ときは、いつものテーマで
+    [ -s "$THETA_SHELL_JSON" ] || export THETA_SHELL_JSON=${firstBoot}/shell.json
     export XKB_DEFAULT_LAYOUT=''${XKB_DEFAULT_LAYOUT:-jp}
     export QT_WAYLAND_DISABLE_WINDOWDECORATION=1   # 窓のタイトルバーを出さない
 
