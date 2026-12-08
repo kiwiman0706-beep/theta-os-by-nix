@@ -103,7 +103,7 @@
 - [ ] Obsidian・OnlyOffice が開き、日本語が打てる（Electron・Qt の fcitx5）
 - [ ] aerc・neomutt で Gmail が読める・送れる（アプリ パスワードを鍵束から）。`gcalcli agenda` が出る — README の「メールとカレンダー（TUI）」
 - [ ] `pc`：`ollama pull` でモデルが落ちて、Alpaca で話せる。GPU が使われているか（`ollama ps`）— `tools.nix`・`hosts/pc/default.nix`
-- [ ] 入れたあと最初にネットにつながると、Android の本体（Google Play 付き）が裏で落ちてくる（`systemctl status theta-android-init`）。`theta-android setup` → `register` で ID がコピーされ、登録のページが開く。登録のあと Play ストアにログインしてアプリが入る — `pkgs/theta-android`・`modules/system/apps.nix`
+- [ ] 入れたあと最初にネットにつながると、Android の本体（Google Play 付き）が裏で落ちてくる（`systemctl status theta-android-init`）。libhoudini も入る（`ls /var/lib/waydroid/overlay/system/lib64/libhoudini.so`、Android の設定 → デバイス情報で ARM の ABI が並ぶ）。ARM 専用のアプリが Play ストアから入って動く。`theta-android setup` → `register` で ID がコピーされ、登録のページが開く。登録のあと Play ストアにログインしてアプリが入る — `pkgs/theta-android`・`modules/system/apps.nix`
 - [ ] Bottles が開き、箱を作って Windows のアプリが入る — `modules/system/windows-apps.nix`
 - [ ] `theta-office2007 <setup.exe>`：下ごしらえ（msxml6・riched20 の取得）が通り、Office 2007 が入って START に Word・Excel・PowerPoint が出る — `windows-apps.nix`
 - [ ] Office 2007 の中で日本語が打てる（fcitx5。XWayland なので候補の位置がずれないか）。MS 明朝・MS ゴシックの文書のレイアウトが大きくずれない。認証が通る（だめなら電話）

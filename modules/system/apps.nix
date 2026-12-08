@@ -71,14 +71,13 @@ in
 
   # ── Android アプリ（Waydroid）
   virtualisation.waydroid.enable = true;
-  # 入れたあと最初にネットにつながったとき、Android の本体（Google Play 付き）を落としておく（1GB ほど。1 回だけ）
-  # あとは theta-android setup → register（Google への登録）で Play ストアが使える
+  # 入れたあと最初にネットにつながったとき、Android の本体（Google Play 付き）と、ARM 用のアプリを動かす libhoudini を
+  # 落として入れておく（合わせて 1.3GB ほど。済んでいれば何もしない）。あとは theta-android setup → register で Play ストア
   systemd.services.theta-android-init = lib.mkIf (config.theta.apps && config.virtualisation.waydroid.enable) {
     description = "Android（Waydroid）の本体を Google Play 付きで用意する";
     wantedBy = [ "multi-user.target" ];
     wants = [ "network-online.target" ];
     after = [ "network-online.target" ];
-    unitConfig.ConditionPathExists = "!/var/lib/waydroid/images/system.img";
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${lib.getExe pkgs.theta-android} init";

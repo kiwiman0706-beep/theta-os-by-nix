@@ -30,29 +30,95 @@ ensure_session() {
 # 本体の種類：GAPPS（Google Play 付き。ふつう）か VANILLA（Google なし）。THETA_ANDROID_VANILLA=1 で Google なし
 system_type() { [ "${THETA_ANDROID_VANILLA:-}" = 1 ] && echo VANILLA || echo GAPPS; }
 
+CFG=${THETA_WAYDROID_CFG:-/var/lib/waydroid/waydroid.cfg}
+OVL=${THETA_WAYDROID_OVERLAY:-/var/lib/waydroid/overlay/system}   # Android の system に重ねる所（Waydroid が起動のときに重ねる）
+
+# waydroid.cfg の [properties] に 1 つ書く（同じ名前があれば置き換え）
+set_prop() {
+    [ -f "$CFG" ] || return 0
+    grep -q '^\[properties\]' "$CFG" || printf '\n[properties]\n' >> "$CFG"
+    sed -i "/^$1 *=/d" "$CFG"
+    sed -i "/^\[properties\]/a $1 = $2" "$CFG"
+}
+
+# libhoudini：x86 の PC で ARM 用のアプリを動かす（Intel の翻訳の部品。AMD でもたいてい動く）
+#   waydroid_script と同じ版を GitHub から取り、コミットの ID で中身を確かめてから入れる
+HOUDINI_REPO=https://github.com/supremegamers/vendor_intel_proprietary_houdini
+houdini_rev() {
+    case "${THETA_ANDROID_VERSION:-11}" in  # Waydroid の公式の本体は Android 11（LineageOS 18.1）
+        13) echo 2f8f088671182e17e67321e098e8411a3972a628 ;;
+        *)  echo 81f2a51ef539a35aead396ab7fce2adf89f46e88 ;;
+    esac
+}
+install_houdini() {
+    rev=$(houdini_rev)
+    tmp=$(mktemp -d)
+    echo "ARM 用のアプリを動かす部品（libhoudini）を入れます（250MB ほど）"
+    git -C "$tmp" init -q
+    if ! git -C "$tmp" fetch -q --depth 1 "$HOUDINI_REPO" "$rev"; then
+        echo "libhoudini を取れませんでした（ネットを確認）"; rm -rf "$tmp"; return 1
+    fi
+    git -C "$tmp" checkout -q FETCH_HEAD
+    if [ "$(git -C "$tmp" rev-parse HEAD)" != "$rev" ]; then
+        echo "libhoudini の中身が合わないので入れません"; rm -rf "$tmp"; return 1
+    fi
+    mkdir -p "$OVL"
+    cp -r "$tmp/prebuilts/." "$OVL/"
+    rm -rf "$tmp"
+    mkdir -p "$OVL/etc/init"
+    cat > "$OVL/etc/init/houdini.rc" <<'RC'
+on early-init
+    mount binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+
+on property:ro.enable.native.bridge.exec=1
+    exec -- /system/bin/sh -c "echo ':arm_exe:M::\\x7f\\x45\\x4c\\x46\\x01\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x28::/system/bin/houdini:P' > /proc/sys/fs/binfmt_misc/register"
+    exec -- /system/bin/sh -c "echo ':arm_dyn:M::\\x7f\\x45\\x4c\\x46\\x01\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x03\\x00\\x28::/system/bin/houdini:P' >> /proc/sys/fs/binfmt_misc/register"
+    exec -- /system/bin/sh -c "echo ':arm64_exe:M::\\x7f\\x45\\x4c\\x46\\x02\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\xb7::/system/bin/houdini64:P' >> /proc/sys/fs/binfmt_misc/register"
+    exec -- /system/bin/sh -c "echo ':arm64_dyn:M::\\x7f\\x45\\x4c\\x46\\x02\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x03\\x00\\xb7::/system/bin/houdini64:P' >> /proc/sys/fs/binfmt_misc/register"
+RC
+    # 持ち主と権限（waydroid_script と同じ：bin は root:shell(2000) で実行できるように、ほかは root:root で読めるように）
+    chown -R 0:0 "$OVL/bin" "$OVL/lib" "$OVL/lib64" "$OVL/etc/binfmt_misc" "$OVL/etc/init/houdini.rc"
+    chmod -R a+rX,u+w "$OVL/lib" "$OVL/lib64" "$OVL/etc/binfmt_misc" "$OVL/etc/init/houdini.rc"
+    chgrp -R 2000 "$OVL/bin"
+    chmod -R a+rx,u+w "$OVL/bin"
+    set_prop ro.product.cpu.abilist x86_64,x86,arm64-v8a,armeabi-v7a,armeabi
+    set_prop ro.product.cpu.abilist32 x86,armeabi-v7a,armeabi
+    set_prop ro.product.cpu.abilist64 x86_64,arm64-v8a
+    set_prop ro.dalvik.vm.native.bridge libhoudini.so
+    set_prop ro.enable.native.bridge.exec 1
+    set_prop ro.dalvik.vm.isa.arm x86
+    set_prop ro.dalvik.vm.isa.arm64 x86_64
+    echo "libhoudini を入れました"
+}
+
 case "${1:-help}" in
     init)
-        # root で動く（起動のときの theta-android-init.service と、setup から）。本体が無ければ落として初期化
+        # root で動く（起動のたびの theta-android-init.service と、setup から）。済んでいる所は飛ばす
+        changed=0; failed=0
         if [ ! -e /var/lib/waydroid/images/system.img ]; then
             echo "Android の本体（$(system_type)）を落として初期化します（1GB ほど）"
             waydroid init -s "$(system_type)"
         fi
-        if is_vm; then
+        if is_vm && ! grep -q '^ro.hardware.egl *= *swiftshader' "$CFG" 2>/dev/null; then
             # VM では Android 側の GPU が使えないことが多いので、ソフトウェア描画にしておく
-            p=/var/lib/waydroid/waydroid_base.prop
-            if [ -f "$p" ] && ! grep -q '^ro.hardware.egl=swiftshader' "$p"; then
-                echo "VM なので、Android の描画をソフトウェアにします"
-                sed -i "/^ro.hardware.gralloc=/d; /^ro.hardware.egl=/d" "$p"
-                printf "ro.hardware.gralloc=default\nro.hardware.egl=swiftshader\n" >> "$p"
-            fi
+            echo "VM なので、Android の描画をソフトウェアにします"
+            set_prop ro.hardware.gralloc default
+            set_prop ro.hardware.egl swiftshader
+            changed=1
         fi
+        if [ "$(uname -m)" = x86_64 ] && [ "${THETA_ANDROID_NO_HOUDINI:-}" != 1 ] && [ ! -e "$OVL/lib64/libhoudini.so" ]; then
+            if install_houdini; then changed=1; else failed=1; fi
+        fi
+        if [ "$changed" = 1 ]; then
+            waydroid upgrade -o   # 設定（waydroid.cfg）を Android の設定に書き直す（落とし直しはしない）
+        fi
+        [ "$failed" = 0 ]   # 失敗したら、起動のときのサービスがあとでやり直す
         ;;
     setup)
         sudo "$0" init
         sudo systemctl restart waydroid-container
         ensure_session
         notify "準備ができました。Google Play を使うには、続けて theta-android register（初めに 1 回）"
-        echo "ARM 用のアプリを動かすには、「Waydroid Helper」の拡張機能から libhoudini（Intel の CPU）か libndk（AMD）を入れてください"
         ;;
     register)
         # Waydroid は Google に認められた端末ではないので、Android の ID を Google に登録しないと Play ストアに入れない
