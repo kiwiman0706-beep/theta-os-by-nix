@@ -151,11 +151,12 @@ ls result/iso/        # theta-os-installer-….iso
    4. **ディスク**：入れる先（**中身は全部消える**。起動に使っている USB は出ない）
    5. **パスワード**（Enter だけなら theta）→ `ERASE` と打つと始まる → 30 分〜1 時間 → USB を抜いて Enter で再起動
 
-- **Wi-Fi の一覧を USB に入れておく**：FAT・exFAT のドライブ（別の USB メモリ、または netinstall の USB の空いた所に作った区画）に `theta-wifi.txt` を置くと、見つかった Wi-Fi に自動でつなぎます。1 行に 1 つ、`SSID` と `パスワード` をタブかカンマで区切る（`#` で始まる行は無視）
+- **Wi-Fi の一覧を USB に入れておく**：netinstall の USB には、書き込める小さな区画 **THETA-DATA**（32MB）が付いています。USB に書いたあと、パソコンに挿し直すと THETA-DATA というドライブが見えるので、そこに `theta-wifi.txt` を作ると、見つかった Wi-Fi に自動でつなぎます（中の `theta-wifi.example.txt` をコピーして名前を変えると楽）。1 行に 1 つ、`SSID` と `パスワード` をタブかカンマで区切る（`#` で始まる行は無視）。ほかの FAT・exFAT のドライブに置いても読みます
   ```
   MyHome-5G	パスワード
   Cafe Wifi,cafepass
   ```
+  - パスワードが書いてあるので、入れ終わったら消すと安心です。Windows で THETA-DATA が見えないときは、もう 1 つのドライブ（ISO の方）だけが出ていることがあります。そのときは別の USB メモリに置いても同じです
 - 途中でやめたら `sudo theta-netinstall` でもう一度。うまくいかなかったときのログは `/tmp/theta-install.log`
 - 機種を足したら `hosts/list.tsv` にも 1 行足す（netinstall はこの一覧を GitHub から読む）
 

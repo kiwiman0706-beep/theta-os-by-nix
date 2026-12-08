@@ -1,0 +1,4 @@
+# theta-wifi.txt の例（この名前のままでは読まれません。theta-wifi.txt にして使う）
+# 1 行に 1 つ：SSID とパスワードを、タブかカンマで区切る。# で始まる行は無視
+MyHome-5G,your-password
+Cafe Wifi,cafe-password

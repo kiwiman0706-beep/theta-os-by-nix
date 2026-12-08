@@ -106,7 +106,7 @@ Theta OS を入れるための netinstall の USB を作りたいです（手元
    - Windows：Rufus で「DD イメージ」モード（または balenaEtcher）
    - Mac：diskutil list で確かめ、diskutil unmountDisk → sudo dd if=<ISO> of=/dev/rdiskN bs=4m
    - Linux：lsblk で確かめ、sudo dd if=<ISO> of=/dev/sdX bs=4M status=progress oflag=sync conv=fsync
-4. 私が望めば、Wi-Fi の一覧ファイル theta-wifi.txt の作り方を案内する（1 行に「SSID<Tab>パスワード」。FAT・exFAT のドライブに置く）。パスワードはこの会話やリポジトリには書かず、私が自分でファイルに打つ
+4. 書いたあと USB を挿し直すと、THETA-DATA という小さなドライブが見えるはず。私が望めば、そこに theta-wifi.txt を作る手順を案内する（1 行に「SSID,パスワード」。中の theta-wifi.example.txt をコピーして名前を変える）。パスワードはこの会話やリポジトリには書かず、私が自分でファイルに打つ
 5. 起動のしかたを短くまとめる：USB を挿して電源を入れ、起動するものを選ぶキー（GPD Pocket 2 は Fn + F7、Mac は option、ほかは F12・F11・Esc など）→ 画面の案内どおり（Wi-Fi → 機種 → ディスク → パスワード → ERASE と打つ）
 
 守ること：

@@ -148,6 +148,7 @@
 - [ ] USB から起動して、そのままデスクトップに入る（kiwi / theta）。UEFI・古い BIOS・Mac（option キー）
 - [ ] 無線 LAN がつながる
 - [ ] netinstall の USB（Releases の `theta-netinstall-x86_64.iso`）で起動すると、tty1 で自動で `theta-netinstall` が始まる。文字が読める大きさ（ter-v24n）。GPD Pocket 2 で文字の画面の向きが合う — `netinstall/`
+- [ ] netinstall：USB に書いたあと挿し直すと、Windows・Mac で THETA-DATA のドライブが見えて書き込める。そこに置いた theta-wifi.txt で自動でつながる（BIOS・UEFI の起動は QEMU で確認済み）— `netinstall/iso.nix`
 - [ ] netinstall：Wi-Fi が番号で並び、選んでパスワードを打つとつながる。`theta-wifi.txt`（別の USB の FAT）があれば自動でつながる。有線・USB テザリングなら飛ばす — `netinstall/theta-netinstall.sh`
 - [ ] netinstall：機種の一覧に `*`（見当）が付き、GPD Pocket 2・MBA で正しく当たる。JIS の機種では打ったパスワードで入れたあとログインできる（loadkeys jp106）。入れ終わって再起動すると Theta OS が起動する — `hosts/list.tsv`・`scripts/install.sh`（THETA_LANG=en）
 - [ ] GitHub Actions の「netinstall ISO」が動き、Releases の「netinstall」に ISO と sha256 が置かれる — `.github/workflows/netinstall-iso.yml`

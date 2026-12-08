@@ -1,7 +1,8 @@
 # theta-netinstall — 小さい USB（NixOS 公式の最小 ISO ＋これ）から Theta OS を入れる
 #   起動すると tty1 で自動で動く。Wi-Fi → GitHub から設定 → 機種 → ディスク → パスワード → インストール
 #   文字の画面（Linux の VT）は日本語を出せないので、画面の文は英語
-#   Wi-Fi の一覧：どこかの FAT・exFAT などのドライブに theta-wifi.txt（1 行に「SSID<Tab>パスワード」か「SSID,パスワード」）
+#   Wi-Fi の一覧：USB の後ろの区画（THETA-DATA）か、どこかの FAT・exFAT などのドライブに theta-wifi.txt
+#     （1 行に「SSID<Tab>パスワード」か「SSID,パスワード」）
 #   変えたいとき：THETA_REPO（リポジトリ）・THETA_BRANCH（初めは main）・THETA_NETINSTALL_DRYRUN=1（入れずに最後まで聞くだけ）
 
 REPO="${THETA_REPO:-https://github.com/kiwiman0706-beep/theta-os-by-nix}"
@@ -73,7 +74,7 @@ wifi_from_files() {
     for f in $(wifi_files | sort -u); do
         echo "Found Wi-Fi list: $f"
         while IFS= read -r line || [ -n "$line" ]; do
-            line=${line%$'\r'}
+            line=${line%$'\r'}; line=${line#$'\xef\xbb\xbf'}   # Windows のメモ帳の改行と BOM
             case "$line" in ''|'#'*) continue ;; esac
             if [[ $line == *$'\t'* ]]; then ssid=${line%%$'\t'*}; pw=${line#*$'\t'}
             else ssid=${line%%,*}; pw=${line#*,}; [ "$pw" = "$line" ] && pw=""; fi
