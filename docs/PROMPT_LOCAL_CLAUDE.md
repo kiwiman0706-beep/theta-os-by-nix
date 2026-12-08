@@ -31,8 +31,8 @@ docs/HARDWARE_CHECK.md の「実機で確かめること」の <範囲> を、�
 4. だめだったら、原因を調べて直す案を出す。直すのは私が「いい」と言ってから
    - 直したら rebuild（nh os switch -H $(cat /etc/theta-host)）して、もう一度確かめる
    - シェル（shell/*.qml）だけの直しは、rebuild の前に、手元のフォルダから試せる：
-     pkill -f "qs -p"; THETA_SHELL_DIR=~/theta-os-by-nix/shell theta-theme boot
-     （元に戻すときは pkill -f "qs -p"; theta-theme boot）
+     pkill -f "^/nix/store/[^ ]*/bin/quickshell -p"; THETA_SHELL_DIR=~/theta-os-by-nix/shell theta-theme boot
+     （元に戻すときは pkill -f "^/nix/store/[^ ]*/bin/quickshell -p"; theta-theme boot）
 5. 確かめた項目は docs/HARDWARE_CHECK.md の [ ] を [x] にし、後ろに「✓ <機種> 日付」を書く。だめだったものは下に「✗ <機種>：何が起きたか」と、直したならその内容を書く
 6. 区切りのよい所で、変更をまとめて commit する。push は、どこまで確かめたかを私に見せて、私が「push して」と言ってから main へ
    （main は毎晩ほかの PC にも自動で入るので、この機種だけの直しは hosts/<機種>/ に書く）

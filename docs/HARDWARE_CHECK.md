@@ -30,17 +30,19 @@
 - [ ] 左右のタブ：マウスを乗せると開き、離れると閉じる。押すとピン留めで開いたまま。ピンのボタンで外せる — `shell/AgencyRail.qml`
 - [ ] 引き出しの外を押すと閉じる
 - [ ] START が XP くらいの大きさ（500×560）の表の形の一覧（番号・アイコン・名前と小さな説明・ジャンル、奇数行に薄い金の縞）。↑↓・PageUp/Down で選び、Enter で起動。右クリックのメニューも出る — `shell/AgencyStart.qml`
+  - ✓ gpd 2026-12-08：見た目（表の形・番号・アイコン・説明・ジャンル・縞・システムの列・下の段・電源を切るの臙脂の枠）。キー操作と右クリックは未確認
 - [ ] 左上の THETA の板がなくなり、下の START ボタンが紋章（カドゥケウス）だけになる。押すと光の輪が出て START が開く。長押しで声の入力 — `shell/AgencyBar.qml`・`AgencyDock.qml`・`shell/images/seal.png`
 - [ ] START の左の列に「システム」があり、設定などの道具が並ぶ。下の段のロック・ログアウト・再起動・電源を切るが効く（電源を切るは臙脂の枠）— `shell/AgencyStart.qml`
 - [ ] 上下のバーが壁紙より暗く、金の線の内側にバーガンディの縁が出っ張りに沿って通る。実機の画面で強すぎ・弱すぎでないか — `AgencyBar.qml`・`AgencyDock.qml`・`themes/secured.json` の `trim`
 - [ ] ドックのアイコンを右クリック → メニュー（閉じる・ピン留め・もう 1 つ開く）が全部見える — `shell/AgencyDock.qml`
-- [ ] GPD Pocket 2 の狭い画面（論理 1280×800）でバーのボタンがあふれない
+- [x] GPD Pocket 2 の狭い画面（論理 1280×800）でバーのボタンがあふれない　✓ gpd 2026-12-08（スクリーンショットで確認）
 - [ ] 窓の上の帯と ×・□（hyprbars）が出る。× で閉じる、□ で全画面、帯のダブルクリックで全画面。システムメニューの WINDOW TITLE BARS で消せる・出せる — `theta_theme.py` の `render_windowbar()`
+  - ✓ gpd 2026-12-08：帯と ×・□ が出る。`theta-theme windowbar off／on` で消える・出る。× と □ の押し心地・ダブルクリックは未確認
 - [ ] Flutter のアプリ（Music Hatch など）で帯が 2 本にならない（なったら Hatch の spec §3 の直しがまだ）
 
 ## 3. ミッションコントロール（Super+Tab）
 
-- [ ] Super+Tab・下のバーの DESK で開く。もう一度・Esc で閉じる — `shell/Overview.qml`
+- [x] Super+Tab・下のバーの DESK で開く。もう一度・Esc で閉じる — `shell/Overview.qml`　✓ gpd 2026-12-08（`qs ipc … overview` で開閉。窓の縮小図・デスクトップの列・＋NEW が出た）
 - [ ] 窓の縮小図が動いて見える（中身が映る）。開くとき今の位置から並んだ位置へ動き、閉じるとき戻る
 - [ ] 窓を押すとその窓へ。× と中クリックで閉じる。←→↑↓・Enter・1〜9 が効く
 - [ ] 上の列のデスクトップに中の窓の縮小図が出る。押すとそこへ移る。窓をドラッグして落とすと移る。＋で新しいデスクトップ
@@ -50,22 +52,25 @@
 
 ## 4. ステージマネージャ（Super+S）
 
-- [ ] Super+S で入ると、今のアプリだけが真ん中、ほかのアプリが左の列に束で出る（窓の縮小図）— `shell/Stage.qml`・`StageStrip.qml`
+- [x] Super+S で入ると、今のアプリだけが真ん中、ほかのアプリが左の列に束で出る（窓の縮小図）— `shell/Stage.qml`・`StageStrip.qml`　✓ gpd 2026-12-08（`qs ipc … stage` で）
 - [ ] 左の束を押すと入れ替わる
 - [ ] ドックで、しまってあるアプリを押したとき、見えないワークスペース（special:stage…）が重なって出たままにならない（いちばん怪しい所）
 - [ ] Alt+Tab などで別のアプリに移ったとき・新しくアプリを開いたときに入れ替わる
-- [ ] 切ると全部の窓が元のデスクトップに戻り、左の余白（gaps_out）も元に戻る
+- [x] 切ると全部の窓が元のデスクトップに戻り、左の余白（gaps_out）も元に戻る　✓ gpd 2026-12-08
+  - ✗ gpd 2026-12-08：ステージの間も左の余白が 16 のままで、左の束に本体の窓が重なった。Hyprland 0.55 は `hyprctl keyword general:gaps_out '16 16 16 216'`（空白区切り）を ok と返すのに無視する → カンマ区切りに直した（`shell/Stage.qml`）。直したあと、入ると左が 216、切ると 16 に戻るのを確認
 - [ ] デスクトップを替えたとき、デスクトップごとに別の「今のアプリ」になる
 
 ## 5. 透け具合・すりガラス・見た目
 
-- [ ] システムメニューの TRANSPARENCY（または Super+T の「✦ 透け具合」）で 60〜100 % を選ぶと、端末・ランチャー・通知・板・上下のバーがすぐ変わる — `theta_theme.py` の `set_opacity()`
+- [x] システムメニューの TRANSPARENCY（または Super+T の「✦ 透け具合」）で 60〜100 % を選ぶと、端末・ランチャー・通知・板・上下のバーがすぐ変わる — `theta_theme.py` の `set_opacity()`　✓ gpd 2026-12-08（`theta-theme opacity 95`→`78`、0.6 秒。端末・通知が変わった）
 - [ ] GTK のアプリ（Nautilus・Thunar・設定の窓）が、開き直すと透ける。文字が読みにくくならない（60 % で特に）
 - [ ] すりガラス（ぼかし）が実機で効く。GPD・MacBook Air で重くない（窓を動かしてカクつかない）
 - [ ] バー・ドック・タブ・ランチャー・通知の後ろもぼける（layerrule）。デスクトップの紋章・地図はぼけない
-- [ ] 透け具合を変えても、壁紙が作り直されない（すぐ終わる）
+- [x] 透け具合を変えても、壁紙が作り直されない（すぐ終わる）　✓ gpd 2026-12-08
 - [ ] SECURED の板（START・検索・メニュー・タブ・通知など）が、角を切らない四角・1px の細い金の線・二重線なしで出る。窓の枠も 1px（`themes/secured.json` の `shape`）— `shell/Chamfer.qml`
 - [ ] START・メモが、少し奥から起き上がるように出る。左右のタブが扉のように開く — `AgencyStart.qml`・`AgencyNotes.qml`・`AgencyRail.qml`
+- [x] Chrome にテーマ（Theta ＜テーマ名＞）が入り、色と新しいタブの背景が変わる — `theta_theme.py` の `write_chrome_theme()`・`modules/system/apps.nix`　✓ gpd 2026-12-08
+  - ✗ gpd 2026-12-08：一度も入っていなかった。縦長の壁紙（1280×1920）を幅 1920 に伸ばした新しいタブの背景（1920×2880）を、Chrome が「画像をデコードできませんでした」で断り、テーマごと入らない → 16:9 の 1920×1080 に切り抜くようにした
 
 ## 6. 動く壁紙・音のグラフ（SECURED）
 
@@ -78,9 +83,11 @@
 ## 7. ふだん使いの道具
 
 - [ ] Super+Shift+T：範囲を選ぶと日本語の文字がコピーされる（縦書きは `theta-ocr vert`）— `modules/home/everyday.nix`
-- [ ] Super+Shift+R：録画が始まり、上のバーに「● REC 00:00」が出て時間が進む。もう一度押すか REC を押すと止まり、~/Videos/Screencasts に残る — `AgencyBar.qml`
+- [x] Super+Shift+R：録画が始まり、上のバーに「● REC 00:00」が出て時間が進む。もう一度押すか REC を押すと止まり、~/Videos/Screencasts に残る — `AgencyBar.qml`　✓ gpd 2026-12-08（`theta-record`。バーに「● REC 00:04」、止めると mp4 が残る）
+  - メモ：Claude Code（unstable の claude-code）の中から動かすと、包みが足す `LD_LIBRARY_PATH`（新しい alsa-lib）のせいで wf-recorder が GLIBC_2.43 で落ちる。デスクトップのキーからは関係ない。Claude から試すときは `env -u LD_LIBRARY_PATH theta-record`
 - [ ] Super+Shift+C：画面の色が #RRGGBB でコピーされる
 - [ ] 19 時に画面が暖かい色になり、6 時に戻る（hyprsunset）
+  - ✓ gpd 2026-12-08：23 時に hyprsunset が 4500K。6 時に戻るのは未確認
 - [ ] Ghostty（実機）がテーマの色・透け具合で開く。テーマを替えると色が変わる — `render_ghostty()`
 - [ ] Ctrl+R で atuin の履歴検索。direnv：`.envrc` のあるフォルダに入ると切り替わる
 - [ ] fastfetch のロゴが金の紋章の絵（kitty・Ghostty）。btop の地が透ける
@@ -88,6 +95,7 @@
 - [ ] 入れたばかりの初めてのログインで、上に「Config error … source= globbing error」が出ず、デスクトップ（バー・壁紙）が出る。✗ GPD Pocket 2 2026-12-08：エラーが出てデスクトップが出ない。原因：modules/home/niri.nix が current を本物のフォルダとして作り、theta-theme apply が差し替えられなかった（6559fa2 で直した。全機種の入れたてで起きていた）。rebuild 後に、新しく入れた機種で出るか未確認 — `modules/home/niri.nix`・`pkgs/theta-theme`
 - [ ] kitty・Ghostty 以外の端末（foot など）で `fastfetch` を打つと、紋章の文字の絵（chafa で作った 24bit 色）が左に出て、情報が右に並ぶ。TTY では 16 色の版。SSH でログインすると紋章と「THETA OS 機種名」が出る — `pkgs/theta-seal-ans`・`modules/home/shell.nix`
 - [ ] `, cowsay hi`（comma）で、入っていないコマンドが一度だけ動く。入っていないコマンドを打つと、どのパッケージにあるか出る
+  - ✓ gpd 2026-12-08：入っていないコマンドで、どのパッケージにあるか出る（端末で）。`, cowsay` は候補が 2 つで選ぶ画面になる所まで
 - [ ] Bazaar（ストア）で Flathub のアプリを探して入れられる（Flathub が入手先に入っている：`flatpak remotes`）
 - [ ] Mission Center・Gear Lever が START にあり、開ける
 - [ ] Thunar：左がツリー表示、⋮ のメニュー、縮小表示、右クリックで圧縮・展開、USB メモリ — `modules/system/desktop.nix`
@@ -98,15 +106,18 @@
 - [ ] `theta-theme icons` で描いたアイコンが、終わった直後に START・ドック・検索・ミッションコントロールに出る（シェルは描いた PNG を直接使う：shell.json の `app_icons`）— `shell/Theme.qml`・`theta_theme.py` の `app_icon_files()`
 - [ ] GIMP・Inkscape・Krita・darktable・Blender・Kdenlive・Audacity が START から開く（GPD・MBA で Blender・Kdenlive が重すぎないか）— `modules/system/creative.nix`
 - [ ] Ardour で音が出る（PipeWire・JACK）。プラグインの一覧に Surge XT・Vital・Dexed・LSP が出る（`LV2_PATH`・`VST3_PATH`）。音の遅れが気にならない — `creative.nix`
+  - ✓ gpd 2026-12-08：VST3 に Surge XT・Vital・Dexed・LSP、LV2 に Surge XT・LSP が入っている（Ardour で音を出すのは未確認）
 - [ ] `pc`：DaVinci Resolve が開く（GPU が要る。NVIDIA なら `hosts/pc` に設定を足す）。毎晩の更新で Resolve の取得が失敗して止まらないか — `creative.nix`・`hosts/pc/default.nix`
 - [ ] OBS Studio で画面が録れる（Hyprland の画面共有：PipeWire・portal）。Upscayl が GPU（Vulkan）で動く。FreeCAD・KiCad が開く — `creative.nix`
 - [ ] 1Password：START から開いてログインでき、Chrome の拡張とつながる。システムの認証（polkit）で開ける。`op` が使える — `modules/system/tools.nix`
 - [ ] Syncthing が動いている（http://127.0.0.1:8384）。同じ LAN の機器が見つかる — `tools.nix`
 - [ ] Speech Note が Flathub から自動で入り、START に出る。日本語の声が文字になる — `tools.nix`（`theta-flatpaks.service`）
+  - ✓ gpd 2026-12-08：net.mkiol.SpeechNote が入っている（Flathub が入手先にある）
 - [ ] Obsidian・OnlyOffice が開き、日本語が打てる（Electron・Qt の fcitx5）
 - [ ] aerc・neomutt で Gmail が読める・送れる（アプリ パスワードを鍵束から）。`gcalcli agenda` が出る — README の「メールとカレンダー（TUI）」
 - [ ] `pc`：`ollama pull` でモデルが落ちて、Alpaca で話せる。GPU が使われているか（`ollama ps`）— `tools.nix`・`hosts/pc/default.nix`
 - [ ] 入れたあと最初にネットにつながると、Android の本体（Google Play 付き）が裏で落ちてくる（`systemctl status theta-android-init`）。libhoudini も入る（`ls /var/lib/waydroid/overlay/system/lib64/libhoudini.so`、Android の設定 → デバイス情報で ARM の ABI が並ぶ）。ARM 専用のアプリが Play ストアから入って動く。`theta-android setup` → `register` で ID がコピーされ、登録のページが開く。登録のあと Play ストアにログインしてアプリが入る — `pkgs/theta-android`・`modules/system/apps.nix`
+  - ✓ gpd 2026-12-08：theta-android-init が終わり、libhoudini.so がある。Play ストアは未確認
 - [ ] Bottles が開き、箱を作って Windows のアプリが入る — `modules/system/windows-apps.nix`
 - [ ] `theta-office2007 <setup.exe>`：下ごしらえ（msxml6・riched20 の取得）が通り、Office 2007 が入って START に Word・Excel・PowerPoint が出る — `windows-apps.nix`
 - [ ] Office 2007 の中で日本語が打てる（fcitx5。XWayland なので候補の位置がずれないか）。MS 明朝・MS ゴシックの文書のレイアウトが大きくずれない。認証が通る（だめなら電話）
@@ -124,7 +135,7 @@
 ## 9. Hatch のアプリ
 
 - [ ] Theta Music Hatch：NAS につながる・音が出る・MPRIS（バーとメディアキーで操作）・パスワードが鍵束に入る
-- [ ] `~/.config/theta/hatch.json` の `ui.skin` がテーマに合わせて変わる（SECURED → aurum など）
+- [x] `~/.config/theta/hatch.json` の `ui.skin` がテーマに合わせて変わる（SECURED → aurum など）　✓ gpd 2026-12-08（SECURED → aurum）
 - [ ] Gemini でアイコンを描き直す（Super+T → ✦ アイコン…）が動く（キーは `~/.config/theta/gemini.key`、600）
 
 ## 10. 機種ごと
@@ -140,7 +151,7 @@
 
 ### GPD Pocket 2（gpd）
 - [x] 画面とタッチの向きが正しい（逆さなら `transform` を 1 ↔ 3）　✗ GPD Pocket 2：`transform = 1` ではログイン画面・デスクトップが 180° 逆さま（2026-12-08）→ 3 に変えた　✓ GPD Pocket 2 2026-12-08：画面の向きが合い、指で押して反応する（タッチではポインターは動かない）
-- [ ] 起動の紋章（Plymouth）と文字の画面（TTY）が横向き（`video=DSI-1:panel_orientation=right_side_up`）。前は Linux の機種の見分けが当たらず、90° 傾いて縦のままだった — `hosts/gpd/default.nix`
+- [ ] 起動の紋章（Plymouth）と文字の画面（TTY）が横向き（`video=eDP-1:panel_orientation=right_side_up`）。前は Linux の機種の見分けが当たらず、90° 傾いて縦のままだった — `hosts/gpd/default.nix`　✗ `video=DSI-1:…` では直らず、90° 傾いたまま。実機の画面の部品は `eDP-1`（`ls /sys/class/drm`：eDP-1・DP-1・HDMI-A-1、1200×1920）で DSI-1 は無い。機種の見分け（DMI）も「Default string」で、ドライバーの記録に向きの行が出ていない → `eDP-1` に直した。rebuild・再起動して確かめる（2026-12-08）
 - [ ] 入れたばかりで一度もログインしていないときも、ログイン画面が SECURED（紋章つき）で出る。前は紋章のない素のログイン画面だった（テーマはログインした後に theta-theme が置くため）— `pkgs/theta-greeter`（firstBoot）
 - [ ] 倍率 1.5 で文字の大きさがちょうどよい
 - [ ] ふたでスリープ・電池・無線 LAN・Bluetooth
