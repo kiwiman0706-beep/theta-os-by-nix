@@ -89,7 +89,7 @@ Theta OS の LiveUSB を作りたいです。ISO を作って、USB メモリに
 ## 軽量版の USB（アプリ抜きのインストーラー）を作ってもらうとき
 
 `live-mini-iso`：LiveUSB からアプリ（ブラウザ・開発・Office・1Password・Wine など）を抜いた、入れるための ISO。起動すると LiveUSB と同じ絵の画面のインストーラーが出ます。アプリは入れるときにネットから取ってくるので、入れ終わった Theta OS は同じです。
-Releases には置いていないので、Nix が入った x86_64 の Linux（Theta OS の実機・VM など）で作ります。下の枠の中を貼ります。
+Releases には置いていないので、Nix が入った x86_64 の Linux（Theta OS の実機・VM など）で作ります。**ISO は 4.2GB ほどあるので、USB は 8GB 以上**（4GB の USB なら下の netinstall）。下の枠の中を貼ります。
 
 ```
 Theta OS の軽量版のインストール用 USB（アプリ抜きの ISO：live-mini-iso）を作りたいです。ISO を作って、USB メモリに書き込むところまで手伝ってください。

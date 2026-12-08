@@ -108,7 +108,7 @@ nix build github:kiwiman0706-beep/theta-os-by-nix#live-iso
 ls result/iso/        # theta-os-live-….iso
 ```
 
-**入れるだけなら軽い USB でも**：アプリ（ブラウザ・開発・Office・1Password・Wine など）を抜いた、インストール用の ISO も作れます。インストーラーはネットから取ってきて入れるので、**入れ終わった Theta OS は同じ**です（作るのも書くのも速い）
+**入れるだけなら軽い USB でも**：アプリ（ブラウザ・開発・Office・1Password・Wine など）を抜いた、インストール用の ISO も作れます。インストーラーはネットから取ってきて入れるので、**入れ終わった Theta OS は同じ**です（作るのも書くのも速い。ただし ISO は 4.2GB ほどあるので USB は 8GB 以上。4GB の USB なら下の「小さい USB で入れる（netinstall）」）
 
 ```sh
 nix build github:kiwiman0706-beep/theta-os-by-nix#live-mini-iso
