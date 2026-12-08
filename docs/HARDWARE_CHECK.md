@@ -84,6 +84,7 @@
 - [ ] Ghostty（実機）がテーマの色・透け具合で開く。テーマを替えると色が変わる — `render_ghostty()`
 - [ ] Ctrl+R で atuin の履歴検索。direnv：`.envrc` のあるフォルダに入ると切り替わる
 - [ ] fastfetch のロゴが金の紋章の絵（kitty・Ghostty）。btop の地が透ける
+- [ ] kitty・Ghostty 以外の端末（foot など）で `fastfetch` を打つと、紋章の文字の絵（chafa で作った 24bit 色）が左に出て、情報が右に並ぶ。TTY では 16 色の版。SSH でログインすると紋章と「THETA OS 機種名」が出る — `pkgs/theta-seal-ans`・`modules/home/shell.nix`
 - [ ] `, cowsay hi`（comma）で、入っていないコマンドが一度だけ動く。入っていないコマンドを打つと、どのパッケージにあるか出る
 - [ ] Bazaar（ストア）で Flathub のアプリを探して入れられる（Flathub が入手先に入っている：`flatpak remotes`）
 - [ ] Mission Center・Gear Lever が START にあり、開ける

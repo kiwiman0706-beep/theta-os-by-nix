@@ -1,6 +1,7 @@
 { config, pkgs, ... }:
 let
   cur = "${config.xdg.stateHome}/theta/current";
+  seal = "${pkgs.theta-seal-ans}/share/theta/seal"; # 紋章の文字の絵（pkgs/theta-seal-ans）
 in
 {
   programs.zsh = {
@@ -9,6 +10,24 @@ in
     envExtra = ''
       if [[ "$TERM" == linux ]]; then
         export LANG=C.UTF-8 LC_MESSAGES=C.UTF-8 LANGUAGE=en
+      fi
+    '';
+    # fastfetch のロゴ：kitty・Ghostty は絵そのもの（config.jsonc）。ほかの端末は紋章の文字の絵、TTY は 16 色の版
+    initContent = ''
+      fastfetch() {
+        case "$TERM" in
+          xterm-kitty|xterm-ghostty) command fastfetch "$@" ;;
+          linux) command fastfetch --logo-type file-raw --logo ${seal}/tty.ans "$@" ;;
+          *) command fastfetch --logo-type file-raw --logo ${seal}/fastfetch.ans "$@" ;;
+        esac
+      }
+    '';
+    # SSH でログインしたら、紋章とあいさつを出す
+    loginExtra = ''
+      if [[ -n "$SSH_CONNECTION" && -t 1 ]]; then
+        echo
+        command cat ${seal}/motd.ans   # cat は bat の別名なので、本物の cat で
+        printf '\n  \e[1;33mTHETA OS\e[0m  %s\n\n' "$(command cat /etc/theta-host 2>/dev/null || hostname)"
       fi
     '';
     autosuggestion.enable = true;
@@ -49,7 +68,7 @@ in
     };
   };
 
-  # fastfetch：ロゴを Theta の紋章の絵に（kitty・Ghostty は絵、ほかの端末は文字のロゴ）
+  # fastfetch：ロゴを Theta の紋章の絵に（kitty・Ghostty は絵。ほかの端末は上の zsh の fastfetch() で紋章の文字の絵）
   xdg.configFile."fastfetch/config.jsonc".text = builtins.toJSON {
     logo = {
       type = "auto";

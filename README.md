@@ -410,6 +410,7 @@ TODAY・CALENDAR の **CONNECT ACCOUNT** を押す（またはターミナルで
 - 中身：`pkgs/theta-plymouth`（絵は `render.py` が描き、ログイン画面とデスクトップも同じ絵を `/etc/plymouth/themes/theta` から読む）、`shell/BootScene.qml`（ログイン画面とデスクトップの演出が共有する場面）、設定は `modules/system/boot-splash.nix`
 - 起動の画面は SECURED の見た目のまま（ほかのテーマでもこれ）。ログイン画面とデスクトップの演出は SECURED のときだけ
 - 電源直後のメーカーのロゴと、起動メニュー（古い版を選ぶ画面）は変わりません
+- 端末にも紋章：`fastfetch` のロゴ（kitty・Ghostty は絵、ほかの端末は文字の絵、TTY は 16 色の版）と、SSH でログインしたときのあいさつ。文字の絵は `pkgs/theta-seal-ans` が chafa で紋章の画像から作る
 
 ### 世界地図（SECURED の中央）
 

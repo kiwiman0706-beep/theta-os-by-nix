@@ -40,6 +40,7 @@
         theta-accounts = final.callPackage ./pkgs/theta-accounts { };
         theta-voice = final.callPackage ./pkgs/theta-voice { };
         theta-plymouth = final.callPackage ./pkgs/theta-plymouth { };
+        theta-seal-ans = final.callPackage ./pkgs/theta-seal-ans { };
         theta-music-hatch = final.callPackage ./pkgs/theta-music-hatch { };
       };
 
