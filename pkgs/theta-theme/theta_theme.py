@@ -1950,7 +1950,11 @@ def boot() -> None:
     name = current_name()
     if name not in load_themes():
         name = DEFAULT_THEME
+    # 初めてのログインなどで今のテーマのファイルがまだ無いと、Hyprland は読めずにエラーを出す。作ったあと読み直させる
+    missing = not (STATE / "current" / "hyprland.conf").exists()
     apply(name, reload=False, only_if_stale=True)
+    if missing:
+        run("hyprctl", "reload")
     t = load_themes()[name]
     start_shell()
     # 壁紙：awww は前回の絵を覚えていて最初にそれを出すので（別のテーマの絵が一瞬見える）、覚えた絵は使わない
@@ -2474,7 +2478,15 @@ def main() -> None:
     elif a.cmd == "apply":
         apply(a.name, reload=not a.no_reload)
     elif a.cmd == "boot":
-        boot()
+        # ログインの直後は画面に出せる所がないので、失敗したら boot.log に残す（デスクトップが出ないときに見る）
+        try:
+            boot()
+        except Exception:
+            import traceback
+            STATE.mkdir(parents=True, exist_ok=True)
+            (STATE / "boot.log").write_text(traceback.format_exc())
+            run("notify-send", "-u", "critical", "Theta", f"デスクトップの起動に失敗：{STATE / 'boot.log'}")
+            raise
     elif a.cmd == "menu":
         menu()
     elif a.cmd == "search":

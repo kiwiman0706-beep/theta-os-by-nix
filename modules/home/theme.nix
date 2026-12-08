@@ -15,8 +15,9 @@ in
 
   # 初回やソフトの更新のあとに、今のテーマを書き出し直す（ログイン前でも設定がそろうように）
   home.activation.thetaTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    mkdir -p ${state}
     run ${pkgs.theta-theme}/bin/theta-theme apply \
-      "$(cat ${state}/theme 2>/dev/null || echo secured)" --no-reload || true
+      "$(cat ${state}/theme 2>/dev/null || echo secured)" --no-reload >${state}/activation.log 2>&1 || true
   '';
 
   home.pointerCursor = {
