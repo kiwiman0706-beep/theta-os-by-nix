@@ -1,0 +1,55 @@
+# netinstall の USB の ISO を作って、Releases の「netinstall」に置く（main には何も push しない）
+#   作り直すとき：netinstall・install.sh・機種の一覧・flake.lock が変わったとき。Actions の画面から手でも動かせる
+name: netinstall ISO
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "netinstall/**"
+      - "scripts/install.sh"
+      - "hosts/list.tsv"
+      - "flake.lock"
+      - ".github/workflows/netinstall-iso.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: netinstall-iso
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Build the ISO
+        run: |
+          nix build .#netinstall-iso -L
+          iso=$(ls result/iso/*.iso)
+          cp "$iso" theta-netinstall-x86_64.iso
+          sha256sum theta-netinstall-x86_64.iso > theta-netinstall-x86_64.iso.sha256
+          ls -lh theta-netinstall-x86_64.iso
+
+      - name: Put it on the netinstall release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Theta OS netinstall USB (official NixOS minimal ISO + theta-netinstall). Built from ${GITHUB_SHA::7}.
+          Write it to a USB stick (4 GB is enough) with Rufus (DD mode), balenaEtcher or dd. Boot it, then follow the screen: Wi-Fi -> machine -> disk -> password.
+          The config and apps are downloaded from GitHub during the install."
+          if gh release view netinstall >/dev/null 2>&1; then
+            gh release edit netinstall --notes "$notes"
+          else
+            gh release create netinstall --title "netinstall USB" --notes "$notes" --target "$GITHUB_SHA"
+          fi
+          gh release upload netinstall theta-netinstall-x86_64.iso theta-netinstall-x86_64.iso.sha256 --clobber

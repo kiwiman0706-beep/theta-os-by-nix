@@ -17,7 +17,7 @@ NixOS の flake。Hyprland（と 2 つめのセッションの Niri）＋ Quicks
 ## 変更と反映
 - main は各 PC が毎晩自動で取り込む（`modules/system/auto-upgrade.nix`）。ほかの機種に効く変更は、全ホストの評価が通ることを確かめてから
   - `for h in vbox vmware hyperv utm gpd mba pc live; do nix eval .#nixosConfigurations.theta-$h.config.system.build.toplevel.drvPath; done`
-- 機種だけの設定は `hosts/<機種>/`。手元で反映は `rebuild`（= `nh os switch -H $(cat /etc/theta-host)`）
+- 機種だけの設定は `hosts/<機種>/`。機種を足したら `hosts/list.tsv`（netinstall の USB が読む一覧）と flake の `nixosConfigurations` にも足す。手元で反映は `rebuild`（= `nh os switch -H $(cat /etc/theta-host)`）
 - main への自動 push を行う CI は作らない（作るなら先に聞く）
 
 ## Theta Hatch シリーズとの関係

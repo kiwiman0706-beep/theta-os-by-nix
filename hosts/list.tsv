@@ -1,0 +1,9 @@
+# Theta OS に入れられる機種の一覧（netinstall の USB が GitHub から読む。機種を足したら、ここにも 1 行足す）
+# id	arch	keyboard	name	note（文字の画面に出すので英語で）
+theta-pc	x86_64	jp	Desktop / laptop PC	Most PCs (x86_64). Pick this if unsure
+theta-gpd	x86_64	us	GPD Pocket 2	Portrait panel rotated, scale 1.5
+theta-mba	x86_64	jp	MacBook Air 2012	Broadcom Wi-Fi, mbpfan, Eisu/Kana keys
+theta-vmware	x86_64	jp	VMware VM	
+theta-vbox	x86_64	jp	VirtualBox VM	
+theta-hyperv	x86_64	jp	Hyper-V VM	
+theta-utm	aarch64	jp	UTM VM (Apple Silicon)	

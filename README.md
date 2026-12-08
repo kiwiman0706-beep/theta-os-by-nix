@@ -138,12 +138,33 @@ ls result/iso/        # theta-os-installer-….iso
 - NVIDIA の GPU は中のドライバー（nouveau）で映すので、動きが重いことがあります
 - ISO は 1 つで、ふつうの PC・MacBook Air（Intel）・GPD Pocket 2 に共通です。GPD Pocket 2 のように内蔵の画面が縦向きの部品なら、起動したときに自動で横にして 1.5 倍にします（インストーラーの機種も GPD Pocket 2 が選ばれます）
 
+## 小さい USB で入れる（netinstall）
+
+4GB の USB メモリで足ります。NixOS 公式の最小 ISO に、Theta OS を入れる道具（`theta-netinstall`）を足したもので、**設定とアプリはインストールのときに GitHub とネットから取ってきます**。どの機種にも使えます。
+
+1. ISO を手に入れる：GitHub の [Releases の「netinstall」](https://github.com/kiwiman0706-beep/theta-os-by-nix/releases/tag/netinstall) から `theta-netinstall-x86_64.iso`（と `.sha256`）。自分で作るなら `nix build .#netinstall-iso`
+2. USB メモリに書き込む（Windows は Rufus の「DD イメージ」、Mac は balenaEtcher、Linux は `dd`）
+3. その PC で USB から起動すると、文字の画面で順に聞いてきます（文字の画面は日本語を出せないので英語）
+   1. **Wi-Fi**：近くの Wi-Fi が番号で並ぶので選び、パスワードを打つ（有線・スマホの USB テザリングなら何もしなくてよい）
+   2. GitHub から設定を取ってくる
+   3. **機種**：`hosts/list.tsv` の一覧から。この PC に合うものに `*` が付いている（Enter でそれ）
+   4. **ディスク**：入れる先（**中身は全部消える**。起動に使っている USB は出ない）
+   5. **パスワード**（Enter だけなら theta）→ `ERASE` と打つと始まる → 30 分〜1 時間 → USB を抜いて Enter で再起動
+
+- **Wi-Fi の一覧を USB に入れておく**：FAT・exFAT のドライブ（別の USB メモリ、または netinstall の USB の空いた所に作った区画）に `theta-wifi.txt` を置くと、見つかった Wi-Fi に自動でつなぎます。1 行に 1 つ、`SSID` と `パスワード` をタブかカンマで区切る（`#` で始まる行は無視）
+  ```
+  MyHome-5G	パスワード
+  Cafe Wifi,cafepass
+  ```
+- 途中でやめたら `sudo theta-netinstall` でもう一度。うまくいかなかったときのログは `/tmp/theta-install.log`
+- 機種を足したら `hosts/list.tsv` にも 1 行足す（netinstall はこの一覧を GitHub から読む）
+
 ## GPD Pocket 2 に入れる
 
 **中の Windows は消えます。** 必要なファイルは先に別の場所へ。
 
 1. Windows などで、[NixOS の ISO](https://nixos.org/download/#nixos-iso)（**Graphical ISO**。無線 LAN の設定が楽）を USB メモリに書き込む（Rufus なら「DD イメージ」で）
-   - 4GB の USB しかないときは **Minimal ISO**（1.5GB ほど）で。手順 3 の Wi-Fi は `nmtui` で（文字の画面）。ローカルの Claude に頼む文は `docs/PROMPT_LOCAL_CLAUDE.md` の「小さい USB」
+   - 4GB の USB しかないときは、上の「小さい USB で入れる（netinstall）」のほうが楽です（Wi-Fi・機種・ディスクを聞いてくれる）
 2. Pocket 2 に USB メモリを挿し、電源を入れてすぐ **Fn + F7**（起動するものを選ぶ画面）→ USB メモリを選ぶ
 3. 起動したら、右上から **Wi-Fi につなぐ**。ターミナル（Console）を開いて：
 

@@ -76,6 +76,14 @@
             inherit (pkgs) theta-music-hatch;
             # LiveUSB の ISO（result/iso/theta-os-live-….iso）
             live-iso = self.nixosConfigurations.theta-live.config.system.build.isoImage;
+            # netinstall の USB（NixOS 公式の最小 ISO ＋ theta-netinstall。1.5GB ほど。文字の画面で聞いて、ネットから入れる）
+            netinstall-iso = (nixpkgs.lib.nixosSystem {
+              inherit system;
+              modules = [
+                "${nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
+                ./netinstall
+              ];
+            }).config.system.build.isoImage;
             # インストール用の軽い USB（アプリを抜いた LiveUSB。入れ終わった Theta OS は同じ）
             live-mini-iso = (self.nixosConfigurations.theta-live.extendModules {
               modules = [ ({ config, lib, pkgs, ... }: {
