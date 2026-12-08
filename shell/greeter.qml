@@ -43,6 +43,32 @@ ShellRoot {
         Greetd.createSession(user);
     }
 
+    function launchSession() {
+        const s = root.sessions[root.sessionIndex] ?? { exec: "start-hyprland" };
+        const exec = s.exec && s.exec.trim() !== "" ? s.exec : "start-hyprland";
+        // greetd はコマンドの部品を空白でつないで「exec <コマンド>」としてシェルで動かすので、1 行で渡す
+        // （部品に分けると区切りが崩れて、何も起動せずに終わる）。
+        // 起動役 THETA_SESSION（theta-greeter が渡す）が、文字の画面を紺一色にし、起動の文字を画面に出さずに起動する
+        const mark = Quickshell.env("THETA_GREETER_MARK");
+        if (mark) Quickshell.execDetached(["touch", mark]);
+        const wrap = Quickshell.env("THETA_SESSION");
+        const cmd = exec.replace(/'/g, "");
+        Greetd.launch([wrap ? wrap + " " + cmd : "/bin/sh -c 'sleep 1; exec " + cmd + "'"],
+                      ["PATH=/run/wrappers/bin:/etc/profiles/per-user/" + root.user + "/bin:/run/current-system/sw/bin",
+                       "XDG_SESSION_TYPE=wayland"]);
+    }
+
+    // SECURED でログインが通ったとき：紋章（欄と ACCESS GRANTED も）が少し大きくなりながら消える。背景と空のバーは残す
+    SequentialAnimation {
+        id: leave
+        PauseAnimation { duration: 600 }
+        ParallelAnimation {
+            NumberAnimation { target: scene; property: "sealOpacity"; to: 0; duration: 900; easing.type: Easing.InCubic }
+            NumberAnimation { target: scene; property: "sealScale"; to: 1.12; duration: 900; easing.type: Easing.InCubic }
+        }
+        ScriptAction { script: root.launchSession() }
+    }
+
     Connections {
         target: Greetd
         function onAuthMessage(msg, error, responseRequired, echoResponse) {
@@ -58,18 +84,9 @@ ShellRoot {
         }
         function onReadyToLaunch() {
             root.granted = true;
-            const s = root.sessions[root.sessionIndex] ?? { exec: "start-hyprland" };
-            const exec = s.exec && s.exec.trim() !== "" ? s.exec : "start-hyprland";
-            // greetd はコマンドの部品を空白でつないで「exec <コマンド>」としてシェルで動かすので、1 行で渡す
-            // （部品に分けると区切りが崩れて、何も起動せずに終わる）。
-            // 起動役 THETA_SESSION（theta-greeter が渡す）が、文字の画面を紺一色にし、起動の文字を画面に出さずに起動する
-            const mark = Quickshell.env("THETA_GREETER_MARK");
-            if (mark) Quickshell.execDetached(["touch", mark]);
-            const wrap = Quickshell.env("THETA_SESSION");
-            const cmd = exec.replace(/'/g, "");
-            Greetd.launch([wrap ? wrap + " " + cmd : "/bin/sh -c 'sleep 1; exec " + cmd + "'"],
-                          ["PATH=/run/wrappers/bin:/etc/profiles/per-user/" + root.user + "/bin:/run/current-system/sw/bin",
-                           "XDG_SESSION_TYPE=wayland"]);
+            // SECURED：ACCESS GRANTED を見せてから、紋章が少し大きくなりながら消えて、それからセッションへ
+            if (win.agency) leave.start();
+            else root.launchSession();
         }
         function onError(err) {
             root.message = err;
@@ -271,7 +288,7 @@ ShellRoot {
         Shortcut { sequences: ["Return", "Enter"]; onActivated: { root.user = win.agency ? aUser.text : userField.input.text; root.login(); } }
 
         // ── SECURED：起動の画面の続き。同じ背景・空のバー・紋章のまま、紋章の下（進み具合があった所）に名前とパスワードの欄
-        //    認証が通ったら欄を消して ACCESS GRANTED。デスクトップ側（AgencyIntro.qml）が紋章を消して地図とバーを出す
+        //    認証が通ったら欄を消して ACCESS GRANTED、紋章が少し大きくなりながら消える（leave）。デスクトップ側（AgencyIntro.qml）は背景と空のバーから本物へ薄れるだけ
         BootScene {
             id: scene
             visible: win.agency
@@ -333,6 +350,8 @@ ShellRoot {
             visible: win.agency
             anchors { right: parent.right; bottom: parent.bottom; rightMargin: 24; bottomMargin: 12 }
             spacing: 22
+            opacity: root.granted ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: 400 } }
             Text {
                 text: "◀ " + (root.sessions[root.sessionIndex]?.name ?? "Hyprland") + " ▶"
                 color: "#AEB7CC"
