@@ -3,6 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    # 新しさが大事なものだけここから（Claude Code：安定版は版が古く、Remote Control などが使えない）
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
@@ -32,6 +34,11 @@
       };
 
       overlay = final: prev: {
+        # Claude Code は nixos-unstable の新しい版を使う（Nix で入れたものは claude update で更新できないので）
+        claude-code = (import inputs.nixpkgs-unstable {
+          inherit (prev.stdenv.hostPlatform) system;
+          config.allowUnfree = true;
+        }).claude-code;
         theta-fonts = final.callPackage ./pkgs/theta-fonts.nix { };
         theta-theme = final.callPackage ./pkgs/theta-theme { };
         theta-android = final.callPackage ./pkgs/theta-android { };
