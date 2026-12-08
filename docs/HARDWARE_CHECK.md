@@ -152,6 +152,7 @@
 ### GPD Pocket 2（gpd）
 - [x] 画面とタッチの向きが正しい（逆さなら `transform` を 1 ↔ 3）　✗ GPD Pocket 2：`transform = 1` ではログイン画面・デスクトップが 180° 逆さま（2026-12-08）→ 3 に変えた　✓ GPD Pocket 2 2026-12-08：画面の向きが合い、指で押して反応する（タッチではポインターは動かない）
 - [ ] 起動の紋章（Plymouth）と文字の画面（TTY）が横向き（`video=eDP-1:panel_orientation=right_side_up`）。前は Linux の機種の見分けが当たらず、90° 傾いて縦のままだった — `hosts/gpd/default.nix`　✗ `video=DSI-1:…` では直らず、90° 傾いたまま。実機の画面の部品は `eDP-1`（`ls /sys/class/drm`：eDP-1・DP-1・HDMI-A-1、1200×1920）で DSI-1 は無い。機種の見分け（DMI）も「Default string」で、ドライバーの記録に向きの行が出ていない → `eDP-1` に直した。rebuild・再起動して確かめる（2026-12-08）
+  - ✓ gpd 2026-12-09：起動の紋章が横向き（正しい向き）で出た。カーネルの記録に `cmdline forces connector eDP-1 panel_orientation to 3`。文字の画面（TTY）は未確認
 - [ ] 入れたばかりで一度もログインしていないときも、ログイン画面が SECURED（紋章つき）で出る。前は紋章のない素のログイン画面だった（テーマはログインした後に theta-theme が置くため）— `pkgs/theta-greeter`（firstBoot）
 - [ ] 倍率 1.5 で文字の大きさがちょうどよい
 - [ ] ふたでスリープ・電池・無線 LAN・Bluetooth
