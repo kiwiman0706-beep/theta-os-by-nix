@@ -85,7 +85,7 @@
 - [ ] Ctrl+R で atuin の履歴検索。direnv：`.envrc` のあるフォルダに入ると切り替わる
 - [ ] fastfetch のロゴが金の紋章の絵（kitty・Ghostty）。btop の地が透ける
 - [ ] SECURED でログインすると、ログイン画面で ACCESS GRANTED → 紋章が少し大きくなりながら消える → 一瞬暗くなる → デスクトップは紋章を出し直さず、背景と空のバーから本物へ薄れる — `shell/greeter.qml`（leave）・`shell/AgencyIntro.qml`
-- [ ] 入れたばかりの初めてのログインで、上に「Config error … source= globbing error」が出ず、デスクトップ（バー・壁紙）が出る。✗ GPD Pocket 2 2026-12-08：エラーが出てデスクトップが出ない（原因を調べ中。~/.local/state/theta/boot.log・activation.log を見る）— `pkgs/theta-theme`（boot）・`modules/home/theme.nix`
+- [ ] 入れたばかりの初めてのログインで、上に「Config error … source= globbing error」が出ず、デスクトップ（バー・壁紙）が出る。✗ GPD Pocket 2 2026-12-08：エラーが出てデスクトップが出ない。原因：modules/home/niri.nix が current を本物のフォルダとして作り、theta-theme apply が差し替えられなかった（6559fa2 で直した。全機種の入れたてで起きていた）。rebuild 後に、新しく入れた機種で出るか未確認 — `modules/home/niri.nix`・`pkgs/theta-theme`
 - [ ] kitty・Ghostty 以外の端末（foot など）で `fastfetch` を打つと、紋章の文字の絵（chafa で作った 24bit 色）が左に出て、情報が右に並ぶ。TTY では 16 色の版。SSH でログインすると紋章と「THETA OS 機種名」が出る — `pkgs/theta-seal-ans`・`modules/home/shell.nix`
 - [ ] `, cowsay hi`（comma）で、入っていないコマンドが一度だけ動く。入っていないコマンドを打つと、どのパッケージにあるか出る
 - [ ] Bazaar（ストア）で Flathub のアプリを探して入れられる（Flathub が入手先に入っている：`flatpak remotes`）
@@ -139,7 +139,7 @@
 - [ ] 動画の再生が GPU で（`vainfo`）
 
 ### GPD Pocket 2（gpd）
-- [ ] 画面とタッチの向きが正しい（逆さなら `transform` を 1 ↔ 3）　✗ GPD Pocket 2：`transform = 1` ではログイン画面・デスクトップが 180° 逆さま（2026-12-08）→ 3 に変えた。直ったか未確認
+- [x] 画面とタッチの向きが正しい（逆さなら `transform` を 1 ↔ 3）　✗ GPD Pocket 2：`transform = 1` ではログイン画面・デスクトップが 180° 逆さま（2026-12-08）→ 3 に変えた　✓ GPD Pocket 2 2026-12-08：画面の向きが合い、指で押して反応する（タッチではポインターは動かない）
 - [ ] 起動の紋章（Plymouth）と文字の画面（TTY）が横向き（`video=DSI-1:panel_orientation=right_side_up`）。前は Linux の機種の見分けが当たらず、90° 傾いて縦のままだった — `hosts/gpd/default.nix`
 - [ ] 入れたばかりで一度もログインしていないときも、ログイン画面が SECURED（紋章つき）で出る。前は紋章のない素のログイン画面だった（テーマはログインした後に theta-theme が置くため）— `pkgs/theta-greeter`（firstBoot）
 - [ ] 倍率 1.5 で文字の大きさがちょうどよい
