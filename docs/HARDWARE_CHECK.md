@@ -147,11 +147,11 @@
 - [ ] ISO が作れる（頼む文は PROMPT_LOCAL_CLAUDE.md の「LiveUSB を作ってもらうとき」）：`nix build .#live-iso`（VS Code など配布元から落とす物があるので、ネットにつながった PC で）
 - [ ] USB から起動して、そのままデスクトップに入る（kiwi / theta）。UEFI・古い BIOS・Mac（option キー）
 - [ ] 無線 LAN がつながる
-- [ ] netinstall の USB（Releases の `theta-netinstall-x86_64.iso`）で起動すると、tty1 で自動で `theta-netinstall` が始まる。文字が読める大きさ（ter-v24n）。GPD Pocket 2 で文字の画面の向きが合う — `netinstall/`
+- [ ] netinstall の USB（Releases の `theta-netinstall-x86_64.iso`）で起動すると、tty1 で自動で `theta-netinstall` が始まる。文字が読める大きさ（ter-v24n）。最初の画面の左に紋章（`netinstall/seal.ans`、色つきの █）が崩れずに出る（QEMU では確認済み）。GPD Pocket 2 で文字の画面の向きが合う — `netinstall/`
 - [ ] netinstall：USB に書いたあと挿し直すと、Windows・Mac で THETA-DATA のドライブが見えて書き込める。そこに置いた theta-wifi.txt で自動でつながる（BIOS・UEFI の起動は QEMU で確認済み）— `netinstall/iso.nix`
 - [ ] netinstall：Wi-Fi が番号で並び、選んでパスワードを打つとつながる。`theta-wifi.txt`（別の USB の FAT）があれば自動でつながる。有線・USB テザリングなら飛ばす — `netinstall/theta-netinstall.sh`
 - [ ] netinstall：機種の一覧に `*`（見当）が付き、GPD Pocket 2・MBA で正しく当たる。JIS の機種では打ったパスワードで入れたあとログインできる（loadkeys jp106）。入れ終わって再起動すると Theta OS が起動する — `hosts/list.tsv`・`scripts/install.sh`（THETA_LANG=en）
-- [ ] GitHub Actions の「netinstall ISO」が動き、Releases の「netinstall」に ISO と sha256 が置かれる — `.github/workflows/netinstall-iso.yml`
+- [x] GitHub Actions の「netinstall ISO」が動き、Releases の「netinstall」に ISO と sha256 が置かれる — `.github/workflows/netinstall-iso.yml`　✓ GitHub Actions 2026-12-08
 - [ ] 軽い USB（`nix build .#live-mini-iso`）が作れ、起動してインストーラーが出て、入れ終わった Theta OS にはアプリが全部ある — `flake.nix` の `live-mini-iso`・`theta.apps`
 - [ ] GPD Pocket 2 で LiveUSB を起動すると、デスクトップが横向き・1.5 倍で出る（上下が逆なら `hosts/live/default.nix` の `transform,1` を 3 に）。タッチも合う。インストーラーの機種で「GPD Pocket 2」が選ばれている — `hosts/live/default.nix`・`shell/installer.qml`
 - [ ] 起動して 3 秒ほどで「ようこそ」の画面（インストーラー）が真ん中に浮いて出る。「試してみる」で閉じ、START の「Theta OS をインストール」でまた開く — `shell/installer.qml`・`pkgs/theta-installer`・`hosts/live/default.nix`

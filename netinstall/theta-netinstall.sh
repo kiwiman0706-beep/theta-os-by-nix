@@ -17,19 +17,41 @@ ask() { local a; read -r -p "$1" a || a=""; printf '%s' "$a"; }
 
 online() { curl -sf --max-time 6 https://cache.nixos.org/nix-cache-info >/dev/null 2>&1; }
 
+SEAL=${THETA_SEAL:-@seal@} # 紋章のアート（ANSI の色つき文字。netinstall/seal.ans）
+
 banner() {
     clear
-    cat <<'TXT'
-
-   ===================================================
-     THETA OS  -  NETWORK INSTALLER
-   ===================================================
-     The config and all apps are downloaded during the install.
-     Steps: Wi-Fi -> machine -> disk -> password -> install
-     Ctrl+C at any time = stop (you get a shell; run
-     "sudo theta-netinstall" to start again)
-
-TXT
+    local text=(
+        ""
+        "\033[1;33mTHETA OS\033[0m"
+        "\033[33mNETWORK INSTALLER\033[0m"
+        "---------------------------------"
+        "The config and all apps are"
+        "downloaded during the install."
+        ""
+        "Steps:"
+        "  Wi-Fi -> machine -> disk"
+        "  -> password -> install"
+        ""
+        "Ctrl+C at any time = stop"
+        "(you get a shell; run"
+        "\"sudo theta-netinstall\" again)"
+    )
+    local cols i=0 line
+    cols=$(stty size 2>/dev/null | awk '{ print $2 }')
+    if [ -r "$SEAL" ] && [ "${cols:-0}" -ge 80 ]; then
+        # 左に紋章、右（45 桁め）に説明
+        echo
+        while IFS= read -r line; do
+            printf ' %s\033[45G' "$line"
+            [ "$i" -lt "${#text[@]}" ] && printf '%b' "${text[$i]}"
+            echo
+            i=$((i + 1))
+        done <"$SEAL"
+    else
+        for line in "${text[@]}"; do printf '   %b\n' "$line"; done
+    fi
+    echo
 }
 
 # ── Wi-Fi ─────────────────────────────────────────────────────────────────

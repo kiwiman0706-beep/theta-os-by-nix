@@ -7,7 +7,7 @@ let
     name = "theta-netinstall";
     runtimeInputs = with pkgs; [ networkmanager git curl util-linux coreutils gnused gawk gnugrep findutils kbd systemd ];
     bashOptions = [ "nounset" ];   # 聞きながら進むので、途中のエラーで止めずに自分で扱う
-    text = builtins.readFile ./theta-netinstall.sh;
+    text = builtins.replaceStrings [ "@seal@" ] [ "${./seal.ans}" ] (builtins.readFile ./theta-netinstall.sh);
   };
 in
 {
