@@ -63,7 +63,7 @@
       m=$(${config.programs.hyprland.package}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r \
         '.[] | select((.name | test("^(DSI|eDP)")) and .height > .width) | .name' | head -n1)
       [ -n "$m" ] || exit 0
-      ${config.programs.hyprland.package}/bin/hyprctl --batch "keyword monitor $m,preferred,auto,1.5,transform,1 ; keyword input:touchdevice:transform 1"
+      ${config.programs.hyprland.package}/bin/hyprctl --batch "keyword monitor $m,preferred,auto,1.5,transform,3 ; keyword input:touchdevice:transform 3"
     '';
   in {
     exec-once = [

@@ -7,13 +7,15 @@
   boot.initrd.kernelModules = [ "i915" ];
 
   # ── 画面：縦向きの部品を横にして使っているので、Hyprland・ログイン画面・タッチパネルを回す
-  #    上下が逆さまに映ったら transform を 1 ↔ 3 に入れ替えて rebuild
-  #    文字の画面（起動中・TTY）は、Linux が機種を見分けて自動で回す
+  #    上下が逆さまに映ったら transform を 1 ↔ 3 に入れ替えて rebuild（実機では 3 が正しかった。1 だと逆さま）
   theta.panel = {
     outputs = [ "DSI-1" "eDP-1" ];
-    transform = 1;
+    transform = 3;
     scale = 1.5;      # 7 インチで 1920×1200 なので 1.5 倍（論理 1280×800）。バーはこの幅に合わせて詰まる
   };
+  # 起動の紋章（Plymouth）と文字の画面（TTY）も横に。Linux の機種の見分け（DMI）が当たらず縦のままだったので、
+  # 画面の部品の向きを直接伝える（右が上 = 時計回りに 90° 回して見る）
+  boot.kernelParams = [ "video=DSI-1:panel_orientation=right_side_up" ];
   theta.keyboard = "us";
 
   # ── 部品

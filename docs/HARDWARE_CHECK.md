@@ -138,7 +138,9 @@
 - [ ] 動画の再生が GPU で（`vainfo`）
 
 ### GPD Pocket 2（gpd）
-- [ ] 画面とタッチの向きが正しい（逆さなら `transform` を 1 ↔ 3）
+- [ ] 画面とタッチの向きが正しい（逆さなら `transform` を 1 ↔ 3）　✗ GPD Pocket 2：`transform = 1` ではログイン画面・デスクトップが 180° 逆さま（2026-12-08）→ 3 に変えた。直ったか未確認
+- [ ] 起動の紋章（Plymouth）と文字の画面（TTY）が横向き（`video=DSI-1:panel_orientation=right_side_up`）。前は Linux の機種の見分けが当たらず、90° 傾いて縦のままだった — `hosts/gpd/default.nix`
+- [ ] 入れたばかりで一度もログインしていないときも、ログイン画面が SECURED（紋章つき）で出る。前は紋章のない素のログイン画面だった（テーマはログインした後に theta-theme が置くため）— `pkgs/theta-greeter`（firstBoot）
 - [ ] 倍率 1.5 で文字の大きさがちょうどよい
 - [ ] ふたでスリープ・電池・無線 LAN・Bluetooth
 
@@ -149,10 +151,10 @@
 - [ ] ISO が作れる（頼む文は PROMPT_LOCAL_CLAUDE.md の「LiveUSB を作ってもらうとき」）：`nix build .#live-iso`（VS Code など配布元から落とす物があるので、ネットにつながった PC で）
 - [ ] USB から起動して、そのままデスクトップに入る（kiwi / theta）。UEFI・古い BIOS・Mac（option キー）
 - [ ] 無線 LAN がつながる
-- [ ] netinstall の USB（Releases の `theta-netinstall-x86_64.iso`）で起動すると、tty1 で自動で `theta-netinstall` が始まる。文字が読める大きさ（ter-v24n）。最初の画面の左に紋章（`netinstall/seal.ans`、色つきの █）が崩れずに出る（QEMU では確認済み）。GPD Pocket 2 で文字の画面の向きが合う — `netinstall/`
-- [ ] netinstall：USB に書いたあと挿し直すと、Windows・Mac で THETA-DATA のドライブが見えて書き込める。そこに置いた theta-wifi.txt で自動でつながる（BIOS・UEFI の起動は QEMU で確認済み）— `netinstall/iso.nix`
-- [ ] netinstall：Wi-Fi が番号で並び、選んでパスワードを打つとつながる。`theta-wifi.txt`（別の USB の FAT）があれば自動でつながる。有線・USB テザリングなら飛ばす — `netinstall/theta-netinstall.sh`
-- [ ] netinstall：機種の一覧に `*`（見当）が付き、GPD Pocket 2・MBA で正しく当たる。JIS の機種では打ったパスワードで入れたあとログインできる（loadkeys jp106）。入れ終わって再起動すると Theta OS が起動する — `hosts/list.tsv`・`scripts/install.sh`（THETA_LANG=en）
+- [ ] netinstall の USB（Releases の `theta-netinstall-x86_64.iso`）で起動すると、tty1 で自動で `theta-netinstall` が始まる。文字が読める大きさ（ter-v24n）。最初の画面の左に紋章（`netinstall/seal.ans`、色つきの █）が崩れずに出る（QEMU では確認済み）。GPD Pocket 2 で文字の画面の向きが合う — `netinstall/`　✗ GPD Pocket 2：USB を挿して起動すると EFI シェルになり、`map -r` → `fs0:` → `\EFI\BOOT\BOOTX64.EFI` と打って起動した。文字の画面は 90° 傾いたまま（起動の紋章と同じ向き）（2026-12-08）
+- [ ] netinstall：USB に書いたあと挿し直すと、Windows・Mac で THETA-DATA のドライブが見えて書き込める。そこに置いた theta-wifi.txt で自動でつながる（BIOS・UEFI の起動は QEMU で確認済み）— `netinstall/iso.nix`　✗ Windows 11：Rufus（DD）で書いたあと、THETA-DATA にもどの区画にもドライブ文字が付かない。USB の中身は ISO と同じ。区画 1（ISO 全体・種類 0）と区画 2（EFI）が重なる isohybrid の表を、Windows が読まないため（2026-12-08）
+- [x] netinstall：Wi-Fi が番号で並び、選んでパスワードを打つとつながる。`theta-wifi.txt`（別の USB の FAT）があれば自動でつながる。有線・USB テザリングなら飛ばす — `netinstall/theta-netinstall.sh`　✓ GPD Pocket 2 2026-12-08（一覧から選んだ。theta-wifi.txt は未確認）
+- [ ] netinstall：機種の一覧に `*`（見当）が付き、GPD Pocket 2・MBA で正しく当たる。JIS の機種では打ったパスワードで入れたあとログインできる（loadkeys jp106）。入れ終わって再起動すると Theta OS が起動する — `hosts/list.tsv`・`scripts/install.sh`（THETA_LANG=en）　✓ GPD Pocket 2 2026-12-08：最後まで入り、再起動で Theta OS が起動した（`*` の当たりははっきり見ていない）
 - [x] GitHub Actions の「netinstall ISO」が動き、Releases の「netinstall」に ISO と sha256 が置かれる — `.github/workflows/netinstall-iso.yml`　✓ GitHub Actions 2026-12-08
 - [ ] 軽い USB（`nix build .#live-mini-iso`）が作れ、起動してインストーラーが出て、入れ終わった Theta OS にはアプリが全部ある — `flake.nix` の `live-mini-iso`・`theta.apps`
 - [ ] GPD Pocket 2 で LiveUSB を起動すると、デスクトップが横向き・1.5 倍で出る（上下が逆なら `hosts/live/default.nix` の `transform,1` を 3 に）。タッチも合う。インストーラーの機種で「GPD Pocket 2」が選ばれている — `hosts/live/default.nix`・`shell/installer.qml`

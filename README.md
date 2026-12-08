@@ -176,7 +176,7 @@ curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/
 4. 終わると電源が切れます。USB メモリを抜いて電源を入れる
 
 - インストール先は内蔵の eMMC を自動で選びます（起動に使っている USB メモリは除く）。`THETA_FORCE=1` は「中身のあるディスクでも消してよい」の意味です。消す前に 10 秒待つので、その間に Ctrl + C でやめられます
-- **画面が上下逆さまに映ったら**：`hosts/gpd/default.nix` の `transform = 1;` を `3` にして `rebuild`
+- **画面が上下逆さまに映ったら**：`hosts/gpd/default.nix` の `transform = 3;` を `1` にして `rebuild`（GPD Pocket 2 の実機では 3 で合った）
 - 文字が大きすぎ・小さすぎなら、同じファイルの `scale`（1.25〜2）
 - 電池の持ちを優先するときは `powerprofilesctl set power-saver`
 - 無線 LAN は、ログイン後に下のバー右のネットワークのアイコンから
