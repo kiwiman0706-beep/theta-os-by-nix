@@ -85,3 +85,39 @@ Theta OS の LiveUSB を作りたいです。ISO を作って、USB メモリに
 - API キー・パスワード・トークンはリポジトリに書かない
 - 返事は日本語で、短く
 ```
+
+## 小さい USB（4GB）で入れてもらうとき（NixOS 公式の最小 ISO）
+
+LiveUSB を作らずに、NixOS 公式の最小 ISO（1.5GB ほど）で起動して、このリポジトリの設定で入れます。設定とアプリはインストールのときにネットから取ってきます。
+ISO を落として USB に書くところまでを、Mac・Windows・Linux どこの Claude に頼んでもかまいません。下の枠の中を貼ります（GPD Pocket 2 用。ほかの PC なら `theta-gpd` を `theta-pc`・`theta-mba` に替える）。
+
+```
+Theta OS を GPD Pocket 2 に入れたいです。手元に 4GB の USB メモリしかないので、NixOS 公式の最小 ISO で起動して、ネットから設定を取ってきて入れるやり方にします。USB を作るところまで手伝ってください。
+リポジトリは https://github.com/kiwiman0706-beep/theta-os-by-nix （公開）。README.md の「GPD Pocket 2 に入れる」と scripts/install.sh を読んで、手順を確かめてから進める（読むために clone してよい）。
+
+進め方：
+1. この PC の OS（Mac・Windows・Linux）を確かめて、短く報告する
+2. NixOS 公式の最小 ISO（Minimal ISO・x86_64・新しい安定版）を https://nixos.org/download/ から落とす
+   - 一緒にある sha256 と照合して、合っていることを見せる
+   - 大きさが 4GB の USB に入るか（1.5GB ほどのはず）を確かめる
+3. USB メモリに書き込む（中身は全部消える）
+   - 書き込む先の USB（名前・大きさ）を私に見せ、私が「その USB で書いて」と言うまで書かない
+   - 内蔵ディスクには、何があっても書かない
+   - Windows：Rufus で「DD イメージ」モード（またはコマンドが使えるなら私に手順を案内）
+   - Mac：diskutil list で確かめ、diskutil unmountDisk → sudo dd if=<ISO> of=/dev/rdiskN bs=4m
+   - Linux：lsblk で確かめ、sudo dd if=<ISO> of=/dev/sdX bs=4M status=progress oflag=sync conv=fsync
+4. GPD Pocket 2 での入れ方を、紙に書き写せるくらい短くまとめて見せる（中の Windows は消える）
+   - USB を挿して電源を入れ、すぐ Fn + F7 → USB を選ぶ（だめなら BIOS でセキュアブートを切る）
+   - 文字の画面になる（画面の向きは Linux が自動で合わせる。文字が小さければ setfont ter-v32n）
+   - Wi-Fi：nmtui →「Activate a connection」→ 自分の Wi-Fi → パスワード（つながらなければ、スマホの USB テザリングでも可）
+   - 入れる：
+     curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/scripts/install.sh | sudo THETA_HOST=theta-gpd THETA_FORCE=1 sh
+   - 内蔵の eMMC を自動で選び、消す前に 10 秒待つ（やめるなら Ctrl + C）。30 分〜1 時間。終わると電源が切れる
+   - USB を抜いて電源を入れる。ユーザー kiwi・パスワード theta でログインし、すぐ passwd で変える
+   - 画面が上下逆なら hosts/gpd/default.nix の transform を 1 ↔ 3 にして rebuild
+5. 試した結果は、私が Theta OS に入ってから docs/HARDWARE_CHECK.md の GPD の節に残すので、ここでは記録しなくてよい
+
+守ること：
+- API キー・パスワード・トークンはリポジトリに書かない
+- 返事は日本語で、短く
+```

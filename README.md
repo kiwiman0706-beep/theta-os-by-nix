@@ -143,6 +143,7 @@ ls result/iso/        # theta-os-installer-….iso
 **中の Windows は消えます。** 必要なファイルは先に別の場所へ。
 
 1. Windows などで、[NixOS の ISO](https://nixos.org/download/#nixos-iso)（**Graphical ISO**。無線 LAN の設定が楽）を USB メモリに書き込む（Rufus なら「DD イメージ」で）
+   - 4GB の USB しかないときは **Minimal ISO**（1.5GB ほど）で。手順 3 の Wi-Fi は `nmtui` で（文字の画面）。ローカルの Claude に頼む文は `docs/PROMPT_LOCAL_CLAUDE.md` の「小さい USB」
 2. Pocket 2 に USB メモリを挿し、電源を入れてすぐ **Fn + F7**（起動するものを選ぶ画面）→ USB メモリを選ぶ
 3. 起動したら、右上から **Wi-Fi につなぐ**。ターミナル（Console）を開いて：
 
