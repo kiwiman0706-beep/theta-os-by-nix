@@ -5,7 +5,8 @@ let
   kb = osConfig.theta.keyboard or "jp";
   panel = osConfig.theta.panel or null;
   isVM = osConfig.theta.isVM or false;
-  cur = "${config.xdg.stateHome}/theta/current";
+  state = "${config.xdg.stateHome}/theta";
+  cur = "${state}/current";
   # Hyprland の transform（0〜3、90 度ずつ）を Niri の書き方に
   rot = { "0" = "normal"; "1" = "90"; "2" = "180"; "3" = "270"; };
   outputs = lib.optionalString (panel != null) (lib.concatMapStrings (o: ''
@@ -21,8 +22,16 @@ let
 in
 {
   # 色の部分は先に用意しておく（無いと Niri が設定を読めない。中身は theta-theme apply が書く）
+  # current は theta-theme apply が symlink として丸ごと差し替える場所なので、
+  # ここで mkdir -p current とすると本物のディレクトリになってしまい、
+  # 次の apply の os.replace が「ディレクトリです」で失敗する（初めてのログインで再現）。
+  # 無いときは current 自体ではなく置き場を作って symlink でつなぐ
   home.activation.thetaNiri = lib.hm.dag.entryBetween [ "thetaTheme" ] [ "writeBoundary" ] ''
-    run mkdir -p ${cur}
+    if [ ! -e ${cur} ] && [ ! -L ${cur} ]; then
+      run mkdir -p ${state}/render/_boot
+      run touch ${state}/render/_boot/niri.kdl
+      run ln -s ${state}/render/_boot ${cur}
+    fi
     [ -e ${cur}/niri.kdl ] || run touch ${cur}/niri.kdl
   '';
 

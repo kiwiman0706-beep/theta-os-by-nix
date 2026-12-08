@@ -1901,6 +1901,10 @@ def apply(name: str, reload: bool = True, transition: bool = True, only_if_stale
     if tmp.is_symlink() or tmp.exists():
         tmp.unlink()
     tmp.symlink_to(out)
+    # current が symlink でなく本物のディレクトリだと os.replace が
+    # 「ディレクトリです」で失敗する（例：初めてのログインで niri.kdl の置き場として作られたまま）
+    if cur.exists() and not cur.is_symlink():
+        shutil.rmtree(cur)
     tmp.replace(cur)
     (STATE / "theme").write_text(name)
     write_hatch(name, t)
