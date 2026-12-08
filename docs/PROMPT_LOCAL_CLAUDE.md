@@ -86,6 +86,38 @@ Theta OS の LiveUSB を作りたいです。ISO を作って、USB メモリに
 - 返事は日本語で、短く
 ```
 
+## 軽量版の USB（アプリ抜きのインストーラー）を作ってもらうとき
+
+`live-mini-iso`：LiveUSB からアプリ（ブラウザ・開発・Office・1Password・Wine など）を抜いた、入れるための ISO。起動すると LiveUSB と同じ絵の画面のインストーラーが出ます。アプリは入れるときにネットから取ってくるので、入れ終わった Theta OS は同じです。
+Releases には置いていないので、Nix が入った x86_64 の Linux（Theta OS の実機・VM など）で作ります。下の枠の中を貼ります。
+
+```
+Theta OS の軽量版のインストール用 USB（アプリ抜きの ISO：live-mini-iso）を作りたいです。ISO を作って、USB メモリに書き込むところまで手伝ってください。
+リポジトリは https://github.com/kiwiman0706-beep/theta-os-by-nix （公開）。今いるフォルダがそれでなければ、~/theta-os-by-nix にあるか見て、なければ git clone してそこで作業する（git pull で最新にしてから）。
+
+進め方：
+1. まず CLAUDE.md と README.md の「LiveUSB で試す」、hosts/live/default.nix、flake.nix の live-mini-iso を読む
+2. この PC で作れるかを自分で確かめて、短く報告する
+   - uname -m が x86_64 か、nix が使えるか（nix --version）、flakes が有効か
+   - 空きが 20 GB ほどあるか（df -h /nix /tmp）、ネットにつながるか
+   - 作れない（Mac・Windows・ARM・Nix なし）なら、作れる場所（Theta OS の VM・WSL に Nix など）と手順を示して止まる
+3. ISO を作る：リポジトリの中で nix build .#live-mini-iso -L
+   - 失敗したらログから原因を調べ、直す案を出す。リポジトリを直すのは私が「いい」と言ってから
+   - できたら ls -lh result/iso/（theta-os-installer-….iso）と sha256sum を見せ、何 GB の USB に入るか言う
+4. USB メモリに書き込む（中身は全部消える）
+   - lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS で、挿す前と挿した後を比べて、USB メモリ（TRAN が usb）を見つける
+   - 書き込む先（/dev/sdX など）と、その大きさ・名前を私に見せ、私が「その USB で書いて」と言うまで書かない
+   - 内蔵ディスク（nvme・TRAN が sata/nvme）や、/ や /home がある所には、何があっても書かない
+   - マウントされていたら外してから：sudo dd if=result/iso/<ISO> of=/dev/sdX bs=4M status=progress oflag=sync conv=fsync
+   - 書いたら sync して、lsblk で THETA_OS_LIVE のラベルが見えるか確かめる
+5. 使い方を短く案内する：USB を挿して電源を入れ、起動するものを選ぶキー（GPD Pocket 2 は Fn + F7、Mac は option、ほかは F12・F11・Esc など）、セキュアブートは切る。起動したらインストーラーで Wi-Fi（または有線）につないでから入れる（アプリはその時にネットから取ってくる）。ユーザー kiwi／パスワード theta
+6. 試した結果は docs/HARDWARE_CHECK.md の「LiveUSB（live）」に、[x] と「✓ <どの PC で> 日付」、だめなら「✗ …」で残す。commit はしてよい。push は私が「push して」と言ってから
+
+守ること：
+- API キー・パスワード・トークンはリポジトリに書かない
+- 返事は日本語で、短く
+```
+
 ## 小さい USB（4GB）で入れてもらうとき（netinstall）
 
 netinstall の ISO（NixOS 公式の最小 ISO ＋ `theta-netinstall`。1.5GB ほど）を落として USB に書きます。設定とアプリはインストールのときにネットから取ってきます。どの機種にも使えます（機種は起動したあと画面で選ぶ）。
