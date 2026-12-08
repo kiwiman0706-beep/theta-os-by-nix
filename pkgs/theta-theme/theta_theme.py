@@ -1483,9 +1483,12 @@ def chrome_theme_files(t: dict, wallpaper: Path) -> dict[str, bytes]:
         return list(rgb(h))
 
     # 新しいタブの背景＝壁紙、窓の上の帯＝壁紙の上の方を横に伸ばしたもの
+    # 新しいタブは 16:9 の 1920×1080 に切り抜く。縦長の壁紙（GPD など）を幅 1920 に伸ばすと 1920×2880 になり、
+    # Chrome が「画像をデコードできません」でテーマごと入れなくなる
+    from PIL import ImageOps
     wp = Image.open(wallpaper).convert("RGB")
     ntp = io.BytesIO()
-    wp.resize((1920, round(1920 * wp.height / wp.width)), Image.LANCZOS).save(ntp, "PNG", optimize=True)
+    ImageOps.fit(wp, (1920, 1080), Image.LANCZOS).save(ntp, "PNG", optimize=True)
     fr = io.BytesIO()
     wp.crop((0, 0, wp.width, max(1, wp.height // 8))).resize((1600, 120), Image.LANCZOS).save(fr, "PNG", optimize=True)
 
