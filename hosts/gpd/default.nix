@@ -14,8 +14,8 @@
     scale = 1.5;      # 7 インチで 1920×1200 なので 1.5 倍（論理 1280×800）。バーはこの幅に合わせて詰まる
   };
   # 起動の紋章（Plymouth）と文字の画面（TTY）も横に。Linux の機種の見分け（DMI）が当たらず縦のままだったので、
-  # 画面の部品の向きを直接伝える（右が上 = 時計回りに 90° 回して見る）
-  boot.kernelParams = [ "video=DSI-1:panel_orientation=right_side_up" ];
+  # 画面の部品（eDP-1）の向きを直接伝える（右が上 = 時計回りに 90° 回して見る）
+  boot.kernelParams = [ "video=eDP-1:panel_orientation=right_side_up" ]; # 実機の画面の部品は eDP-1（DSI-1 は無く、効いていなかった）
   theta.keyboard = "us";
 
   # ── 部品
