@@ -123,6 +123,7 @@
 - [ ] ドックの Mail（`theta-mail`）で kitty の中に aerc が開く。開いた窓がドックの Mail のアイコンにまとまる（StartupWMClass）。Gmail の設定は README の「メールとカレンダー（TUI）」— `modules/home/apps.nix`・`shell/AgencyDock.qml`
 - [ ] Synology Drive Client が START から開き、NAS につながってフォルダが同期される（x86_64 のみ）— `modules/system/apps.nix`
 - [ ] `gpd`：NAS（flag-1）の共有フォルダが全部 ~/NAS/<共有名> に並び、開くとつながって中身が見える。Tailscale を切っても起動が止まらず、つなぎ直すと 30 秒ほどで戻る（`systemctl status theta-nas`・`journalctl -u theta-nas`）— `modules/system/nas.nix`・`hosts/gpd/default.nix`
+  - ✓ gpd 2026-12-10：共有フォルダ 15 個が並び、開くとつながる（home・music・photo・Obsidian・日本語名の共有・8Books で中身が見えた。持ち主は kiwi、home に書き込めた）。Tailscale を切ったときの動きは未確認
 - [ ] Syncthing が動いている（http://127.0.0.1:8384）。同じ LAN の機器が見つかる — `tools.nix`
 - [ ] Speech Note が Flathub から自動で入り、START に出る。日本語の声が文字になる — `tools.nix`（`theta-flatpaks.service`）
   - ✓ gpd 2026-12-08：net.mkiol.SpeechNote が入っている（Flathub が入手先にある）
