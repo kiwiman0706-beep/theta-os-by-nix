@@ -546,6 +546,7 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
   secret-tool store --label="Gmail" service gmail user <あなた>@gmail.com
   ```
   - **aerc**：`aerc` を起動すると最初に設定の案内が出る。IMAP は `imaps://<あなた>%40gmail.com@imap.gmail.com`、SMTP は `smtps://<あなた>%40gmail.com@smtp.gmail.com`。`~/.config/aerc/accounts.conf` のパスワードの代わりに `source-cred-cmd = secret-tool lookup service gmail user <あなた>@gmail.com`（`outgoing-cred-cmd` も同じ）
+  - ドックの **Mail** を押すと、端末の中で aerc が開きます
   - **neomutt**：`~/.config/neomutt/neomuttrc` に `set imap_pass = "`secret-tool lookup service gmail user <あなた>@gmail.com`"` などを書く
 - **Google カレンダー**：`gcalcli init`。今の gcalcli は自分の OAuth クライアントが要ります（Google Cloud でプロジェクトを作り、Calendar API を有効にして「デスクトップ アプリ」の OAuth クライアントを作る）。初回はブラウザでログイン。あとは `gcalcli agenda`・`gcalcli calw`・`gcalcli quick "明日 15時 歯医者"`
 

@@ -102,4 +102,16 @@ in
     categories = [ "System" "FileTools" "FileManager" ];
     mimeType = [ "inode/directory" ];
   };
+
+  # メール（aerc を端末で）。ドックの初めのピン留めにも入れてある（shell/AgencyDock.qml）。
+  # 設定（~/.config/aerc/accounts.conf）が無ければ、aerc が最初に案内を出す。Gmail は README の「メールとカレンダー（TUI）」
+  xdg.desktopEntries.theta-mail = {
+    name = "Mail";
+    genericName = "Mail (aerc)";
+    exec = "${lib.optionalString isVM "env LIBGL_ALWAYS_SOFTWARE=1 "}kitty --class theta-mail -e aerc";
+    icon = "mail-client";
+    terminal = false;
+    categories = [ "Network" "Email" ];
+    settings.StartupWMClass = "theta-mail";
+  };
 }

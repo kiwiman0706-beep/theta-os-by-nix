@@ -110,6 +110,9 @@
 - [ ] `pc`：DaVinci Resolve が開く（GPU が要る。NVIDIA なら `hosts/pc` に設定を足す）。毎晩の更新で Resolve の取得が失敗して止まらないか — `creative.nix`・`hosts/pc/default.nix`
 - [ ] OBS Studio で画面が録れる（Hyprland の画面共有：PipeWire・portal）。Upscayl が GPU（Vulkan）で動く。FreeCAD・KiCad が開く — `creative.nix`
 - [ ] 1Password：START から開いてログインでき、Chrome の拡張とつながる。システムの認証（polkit）で開ける。`op` が使える — `modules/system/tools.nix`
+- [ ] Chrome のアプリとして Google Docs・Sheets・Slides・Drive が自動で入り、START に出て、独立した窓で開く — `modules/system/apps.nix`（WebAppInstallForceList）
+- [ ] ドックの Mail（`theta-mail`）で kitty の中に aerc が開く。開いた窓がドックの Mail のアイコンにまとまる（StartupWMClass）。Gmail の設定は README の「メールとカレンダー（TUI）」— `modules/home/apps.nix`・`shell/AgencyDock.qml`
+- [ ] Synology Drive Client が START から開き、NAS につながってフォルダが同期される（x86_64 のみ）— `modules/system/apps.nix`
 - [ ] Syncthing が動いている（http://127.0.0.1:8384）。同じ LAN の機器が見つかる — `tools.nix`
 - [ ] Speech Note が Flathub から自動で入り、START に出る。日本語の声が文字になる — `tools.nix`（`theta-flatpaks.service`）
   - ✓ gpd 2026-12-08：net.mkiol.SpeechNote が入っている（Flathub が入手先にある）

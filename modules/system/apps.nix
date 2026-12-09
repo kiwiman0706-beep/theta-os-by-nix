@@ -18,6 +18,7 @@ in
     pkgs.codex             # codex（ChatGPT の OpenAI）
   ] ++ lib.optionals x86 [
     pkgs.theta-music-hatch # Theta Music Hatch（NAS の音楽。Hatch シリーズの Linux 版。x86_64 のみ）
+    pkgs.synology-drive-client # Synology Drive Client（NAS のフォルダを同期。公式の Linux 版。x86_64 のみ）
   ]);
 
   # ── ArtCraft：クリエイティブ系 7 本（PhotoCraft・VectorCraft・DesignCraft・LightCraft・FilmCraft・EffectCraft・PdfCraft）は
@@ -62,6 +63,12 @@ in
       { name = "Claude"; url = "https://claude.ai/"; }
       { name = "ChatGPT"; url = "https://chatgpt.com/"; }
       { name = "Gemini"; url = "https://gemini.google.com/app"; }
+      # Google のオフィス（ドキュメント・スプレッドシート・スライド）とドライブ。ドライブは公式の Linux 版が無く、
+      # GNOME のファイル（gvfs）からも外れたので、ここで窓のアプリに
+      { name = "Google Docs"; url = "https://docs.google.com/document/"; }
+      { name = "Google Sheets"; url = "https://docs.google.com/spreadsheets/"; }
+      { name = "Google Slides"; url = "https://docs.google.com/presentation/"; }
+      { name = "Google Drive"; url = "https://drive.google.com/"; }
       # Theta Hatch の Web 版（Linux のデスクトップ版は無いので、Web 版をアプリとして）
       { name = "Theta Meishi Hatch"; url = "https://kiwiman0706-beep.github.io/Theta.Meishi.Hatch/"; }
       { name = "Theta Mensetsu Hatch"; url = "https://kiwiman0706-beep.github.io/Theta.Mensetsu.Hatch/"; }
