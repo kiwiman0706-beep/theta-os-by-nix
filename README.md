@@ -541,6 +541,17 @@ theta-android hatch                  # 更新ハブの Theta Home Hatch を入�
 - **Speech Note**：声を文字に（オフラインの Whisper）。Flathub から自動で入ります（初回の起動のあと、少しして START に出る）。モデルはアプリの中で選んで落とす
 - **手元の AI**（`theta.localAI = true` の機種。今は `pc`）：`ollama pull qwen3:8b` などでモデルを落とし、**Alpaca** で話す。外には何も送りません。NVIDIA・AMD の GPU を使うときは `hosts/pc` で `services.ollama.package` を `pkgs.ollama-cuda`／`pkgs.ollama-rocm` に
 
+### NAS の共有フォルダ（SMB・Tailscale 越し）
+
+`hosts/<機種>/default.nix` に `theta.nas.host = "<Tailscale での NAS の名前>";` と書くと、起動したときに NAS の共有フォルダを全部 `~/NAS/<共有名>` に置きます。フォルダを開いたときにつながり、10 分使わないと切れます（ファイルは開いたものだけ読みに行きます）。
+
+ユーザー名とパスワードは、機種ごとに root だけが読めるファイルに自分で書きます（リポジトリには書きません）：
+```
+sudo install -m 600 /dev/null /etc/nixos/smb-<NAS の名前>
+sudoedit /etc/nixos/smb-<NAS の名前>     # username=…  と  password=…  の 2 行
+sudo systemctl restart theta-nas
+```
+
 ### メールとカレンダー（TUI）
 
 パスワードやトークンはリポジトリに書かず、鍵束（`secret-tool`）か `~/.config` の中に置きます。

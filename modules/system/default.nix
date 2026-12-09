@@ -14,6 +14,7 @@
     ./tools.nix
     ./accounts.nix
     ./tailscale.nix
+    ./nas.nix
     ./auto-upgrade.nix
     ./everyday.nix
     ./niri.nix

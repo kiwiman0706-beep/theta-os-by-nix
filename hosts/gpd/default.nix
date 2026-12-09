@@ -17,6 +17,8 @@
   # 画面の部品（eDP-1）の向きを直接伝える（右が上 = 時計回りに 90° 回して見る）
   boot.kernelParams = [ "video=eDP-1:panel_orientation=right_side_up" ]; # 実機の画面の部品は eDP-1（DSI-1 は無く、効いていなかった）
   theta.keyboard = "us";
+  # NAS（Synology）の共有フォルダを Tailscale 越しに ~/NAS へ（パスワードのファイルは modules/system/nas.nix の先頭）
+  theta.nas.host = "flag-1";
 
   # ── 部品
   hardware.enableRedistributableFirmware = true; # 無線 LAN（Broadcom）・Bluetooth のファームウェア
