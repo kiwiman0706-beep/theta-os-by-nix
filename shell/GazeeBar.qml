@@ -8,6 +8,7 @@ import Quickshell.Services.UPower
 // GAZEE：下の灰色の台。黄色い「θ Theta」、立体のボタン、押し込まれた枠の中に時計。
 PanelWindow {
     id: bar
+    visible: !Ui.barsHidden // Super+B で一時的に隠す（Ui.barsHidden）
     anchors { bottom: true; left: true; right: true }
     implicitHeight: 40
     color: Theme.panel

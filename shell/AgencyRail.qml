@@ -10,6 +10,7 @@ import Quickshell.Hyprland
 // キーの入力はドロワーを押したときだけドロワーへ（乗せただけでは、使っている窓のキー入力を取らない）。
 PanelWindow {
     id: rail
+    visible: !Ui.barsHidden // Super+B で一時的に隠す（Ui.barsHidden）
     property string side: "left"
     readonly property bool isLeft: side === "left"
     readonly property var tabs: isLeft ? Tabs.left : Tabs.right

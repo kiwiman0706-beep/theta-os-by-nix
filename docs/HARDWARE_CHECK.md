@@ -39,6 +39,10 @@
 - [ ] 左上の THETA の板がなくなり、下の START ボタンが紋章（カドゥケウス）だけになる。押すと光の輪が出て START が開く。長押しで声の入力 — `shell/AgencyBar.qml`・`AgencyDock.qml`・`shell/images/seal.png`
 - [ ] START の左の列に「システム」があり、設定などの道具が並ぶ。下の段のロック・ログアウト・再起動・電源を切るが効く（電源を切るは臙脂の枠）— `shell/AgencyStart.qml`
 - [ ] 上下のバーが壁紙より暗く、金の線の内側にバーガンディの縁が出っ張りに沿って通る。実機の画面で強すぎ・弱すぎでないか — `AgencyBar.qml`・`AgencyDock.qml`・`themes/secured.json` の `trim`
+- [ ] Super+B・START のシステム → HIDE BARS で、上下左右のバーが消えて窓が画面いっぱいに広がる。もう一度で戻る。Niri でも Super+B で消える — `shell/Ui.qml`（barsHidden）・`theta_theme.py` の `bars()`
+  - ✓ gpd 2026-12-09（Hyprland、`qs ipc … bars` で）：予約が 0 になり、窓が 1246×766 に広がる。戻すと 32・50・32・46 に戻る
+- [ ] 浮いた窓がバーの下に開いても、バーの内側へずれる（X11 のアプリが自分で (0,0) に置くときも）。開いたあとに自分で動かした窓は動かされない — `shell/KeepInside.qml`
+  - ✓ gpd 2026-12-09：xeyes を `-geometry +0+0` で開くと (40,58) へずれた。手で (5,5) へ動かすとそのまま。Synology Drive Client で起きていた（(0,0) に開いて上のバーの下に入った）
 - [ ] ドックのアイコンを右クリック → メニュー（閉じる・ピン留め・もう 1 つ開く）が全部見える — `shell/AgencyDock.qml`
 - [x] GPD Pocket 2 の狭い画面（論理 1280×800）でバーのボタンがあふれない　✓ gpd 2026-12-08（スクリーンショットで確認）
 - [ ] 窓の上の帯と ×・□（hyprbars）が出る。× で閉じる、□ で全画面、帯のダブルクリックで全画面。システムメニューの WINDOW TITLE BARS で消せる・出せる — `theta_theme.py` の `render_windowbar()`

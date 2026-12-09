@@ -16,6 +16,9 @@ Singleton {
     // 上のバー中央の出っ張り（検索）の寸法。バーと検索の板で同じ形を描くので、ここで揃える
     // 狭い画面（論理の幅が 1600 未満。GPD Pocket など）では、出っ張りを細くし、バーの表示を詰める
     property bool narrow: false
+    // 上下左右のバーを一時的に隠す（Super+B・START のシステム → HIDE BARS）。隠すとバーの分の余白もなくなり、窓が画面いっぱいに広がる
+    property bool barsHidden: false
+    function toggleBars() { close(); barsHidden = !barsHidden; }
     readonly property int tabW: narrow ? 400 : 520
     readonly property int slope: 26
     readonly property int band: 46
@@ -52,6 +55,7 @@ Singleton {
         { id: "windowbar", en: "WINDOW TITLE BARS", glyph: "󰖲", keys: "title bar タイトルバー 窓 閉じる × ボタン 帯", cmd: ["theta-theme", "windowbar", "toggle"] },
         { id: "opacity",  en: "TRANSPARENCY",  glyph: "󰂵", keys: "transparency opacity glass blur 透け 透明 半透明 すりガラス", cmd: ["theta-theme", "opacity", "menu"] },
         { id: "live",     en: "LIVE WALLPAPER", glyph: "󰸉", keys: "live wallpaper animation 動く壁紙 アニメ 音 グラフ cava", cmd: ["theta-theme", "live", "toggle"] },
+        { id: "bars",     en: "HIDE BARS",     glyph: "󰘕", keys: "hide bars bar 隠す バー 全画面 タイトルバー 掴めない Super+B", cmd: ["theta-theme", "bars"] },
         { id: "stage",    en: "STAGE MANAGER", glyph: "󰕮", keys: "stage manager ステージマネージャ 窓 整理 一つ", cmd: ["theta-theme", "stage"] },
         { id: "monitor",  en: "SYSTEM MONITOR", glyph: "󰍛", keys: "monitor btop process タスク プロセス", cmd: ["kitty", "-e", "btop"] },
         { id: "sound",    en: "SOUND SETTINGS", glyph: "󰕾", keys: "sound audio volume 音量 サウンド",   cmd: ["pwvucontrol"] },

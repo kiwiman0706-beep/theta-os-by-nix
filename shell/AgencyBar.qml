@@ -12,6 +12,7 @@ import Quickshell.Services.UPower
 //   右　：状態・常駐アプリ（トレイ）・時計 … ふだんは要点だけ。クリックで詳細
 PanelWindow {
     id: bar
+    visible: !Ui.barsHidden // Super+B で一時的に隠す（Ui.barsHidden）
     anchors { top: true; left: true; right: true }
     implicitHeight: 58
     exclusiveZone: 50

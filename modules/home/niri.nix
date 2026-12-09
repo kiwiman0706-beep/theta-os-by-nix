@@ -105,6 +105,7 @@ in
         Mod+Q { close-window; }
         Mod+Shift+E { quit; }
         Mod+Tab { toggle-overview; }
+        Mod+B { spawn "theta-theme" "bars"; }
         Mod+F { maximize-column; }
         Mod+Shift+F { fullscreen-window; }
         Mod+V { toggle-window-floating; }

@@ -14,6 +14,7 @@ import Quickshell.Hyprland
 //   右　：通知のベル（押す＝一覧／右クリック＝通知を止める。届いた数を出す）。常駐アプリは上のバーの右へ移した
 PanelWindow {
     id: dock
+    visible: !Ui.barsHidden // Super+B で一時的に隠す（Ui.barsHidden）
     anchors { bottom: true; left: true; right: true }
     implicitHeight: 58
     exclusiveZone: 46

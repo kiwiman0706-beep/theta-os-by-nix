@@ -7,6 +7,7 @@ import Quickshell.Services.UPower
 // 計器盤（DARK・LIGHT）：上に細いバー。オレンジ 1 色、細い線、等幅の数字。
 PanelWindow {
     id: bar
+    visible: !Ui.barsHidden // Super+B で一時的に隠す（Ui.barsHidden）
     anchors { top: true; left: true; right: true }
     implicitHeight: 32
     color: Theme.bg

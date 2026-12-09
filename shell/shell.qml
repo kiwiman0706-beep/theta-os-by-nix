@@ -41,6 +41,9 @@ ShellRoot {
         }
     }
 
+    // 浮いた窓がバーの下に開いたら、内側へずらす（Hyprland）
+    LazyLoader { active: true; source: "KeepInside.qml" }
+
     // 通知（SECURED だけシェルが受け取る。ほかは mako）
     LazyLoader { active: Theme.style === "agency"; source: "AgencyNotifs.qml" }
 
@@ -66,6 +69,8 @@ ShellRoot {
         function overview(): void { Ui.toggle("overview", null); }
         // Super+S：ステージマネージャの入・切。状態を返す（true＝入）
         function stage(): bool { const was = Stage.on; Stage.toggle(); return !was; }
+        // Super+B：上下左右のバーを隠す・戻す。状態を返す（true＝出ている）
+        function bars(): bool { Ui.toggleBars(); return !Ui.barsHidden; }
         function search(): bool {
             if (Theme.style !== "agency") return false;
             Ui.toggle("search", null);
