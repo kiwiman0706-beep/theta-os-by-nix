@@ -245,14 +245,19 @@ Item {
             visible: lv.count === 0 && root.draft === null
             width: parent.width - 40
             horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
-            text: Accounts.peopleBusy ? "…" : Accounts.checked && Accounts.accounts.length === 0 ? "Google アカウントがつながっていません" : "連絡先がありません"
+            text: Accounts.peopleBusy ? "…"
+                : Accounts.checked && Accounts.accounts.length === 0 ? "Google アカウントがつながっていません"
+                : Accounts.checked && !Accounts.hasContacts ? "アカウントの「連絡先」がオフです。下のボタンで、Google のアカウントの「連絡先」をオンにしてください"
+                : Accounts.syncing ? "Google と同期しています…（初めてのときは少しかかります）"
+                : "連絡先がありません（同期が終わると出ます。下の SYNC NOW でもう一度）"
             color: Theme.faint; font { family: Theme.ui; pixelSize: 12 }
         }
     }
-    Btn {
-        visible: Accounts.checked && Accounts.accounts.length === 0 && lv.count === 0
-        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: 34 }
-        label: "CONNECT ACCOUNT"
-        onClicked: Accounts.setup()
+    Row {
+        visible: Accounts.checked && lv.count === 0 && root.draft === null
+        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: 44 }
+        spacing: 8
+        Btn { label: Accounts.accounts.length === 0 ? "CONNECT ACCOUNT" : "ACCOUNT SETTINGS"; onClicked: Accounts.setup() }
+        Btn { visible: Accounts.hasContacts; label: Accounts.syncing ? "SYNCING…" : "SYNC NOW"; onClicked: Accounts.sync() }
     }
 }

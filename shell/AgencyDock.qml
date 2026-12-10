@@ -260,6 +260,19 @@ PanelWindow {
     Row {
         anchors { right: parent.right; rightMargin: 16; bottom: parent.bottom; bottomMargin: 13 }
         spacing: 14
+        // キーの一覧（Super+/ でも）
+        MouseArea {
+            width: 22; height: 22
+            anchors.verticalCenter: parent.verticalCenter
+            hoverEnabled: true
+            onClicked: Ui.toggle("keys", dock.screen)
+            Text {
+                anchors.centerIn: parent
+                text: "󰌌"
+                color: parent.containsMouse || Ui.open === "keys" ? Theme.highlight : dock.gold
+                font { family: "JetBrainsMono Nerd Font"; pixelSize: 17 }
+            }
+        }
         MouseArea {
             id: bell
             width: 34; height: 22

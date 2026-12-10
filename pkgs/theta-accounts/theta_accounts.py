@@ -3,7 +3,8 @@
 
   theta-accounts              アカウントの追加・削除の窓を開く
   theta-accounts status       つながっているアカウント
-  theta-accounts events A B   A〜B（UNIX 秒）の予定（繰り返しは展開して 1 回ずつ）
+  theta-accounts events A B   A〜B（UNIX 秒）の予定（繰り返しは展開して 1 回ずつ。手元に同期してある分をすぐ返す）
+  theta-accounts sync         予定と連絡先を Google などと同期する（時間がかかるので、シェルが裏で時々動かす）
   theta-accounts mail [N]     受信トレイの未読（各アカウント新しい順に N 件）
   theta-accounts contacts     連絡先（Google 連絡先など。顔写真は ~/.cache/theta/faces に置く）
   theta-accounts extract      クリップボードの文章か画像（名刺など）から、Gemini で連絡先を読み取る（保存はしない）
@@ -24,6 +25,9 @@ from pathlib import Path
 import gi
 
 GOA_GTK = "@goagtk@"
+# evolution-data-server に「つながるまで待たない」と伝える値（(guint32) -1）。0 は「ずっと待つ」になるので使わない。
+# 待つと、暦・連絡帳 1 つにつき最大で待ち時間ぶん遅れる（前は 10 秒ずつ待って、月を変えるたびに遅かった）
+NO_WAIT = 0xFFFFFFFF
 
 
 def out(obj):
@@ -47,6 +51,7 @@ def status():
             "identity": acc.props.presentation_identity,
             "calendar": obj.get_calendar() is not None and not acc.props.calendar_disabled,
             "mail": obj.get_mail() is not None and not acc.props.mail_disabled,
+            "contacts": obj.get_contacts() is not None and not acc.props.contacts_disabled,
             "attention": bool(acc.props.attention_needed),
         })
     out({"accounts": accounts})
@@ -69,19 +74,22 @@ def events(start, end):
     gi.require_version("EDataServer", "1.2")
     gi.require_version("ECal", "2.0")
     gi.require_version("ICalGLib", "3.0")
+    from concurrent.futures import ThreadPoolExecutor
     from gi.repository import ECal, EDataServer
 
     reg = EDataServer.SourceRegistry.new_sync(None)
-    found, calendars = [], []
-    for src in reg.list_enabled(EDataServer.SOURCE_EXTENSION_CALENDAR):
+
+    def one(src):
+        """1 つの暦。つながるのを待たず（0 秒）、手元に同期してある分を読む。同期は evolution-data-server が裏でする"""
         ext = src.get_extension(EDataServer.SOURCE_EXTENSION_CALENDAR)
-        name, color = src.get_display_name(), ext.get_color() or ""
+        cal = {"uid": src.get_uid(), "name": src.get_display_name(), "color": ext.get_color() or "",
+               "account": _account_of(reg, src)}
+        found = []
         try:
-            client = ECal.Client.connect_sync(src, ECal.ClientSourceType.EVENTS, 10, None)
-        except Exception as e:  # つながらない暦は飛ばす（オフラインなど）
-            calendars.append({"name": name, "error": str(e)})
-            continue
-        calendars.append({"name": name, "color": color})
+            client = ECal.Client.connect_sync(src, ECal.ClientSourceType.EVENTS, NO_WAIT, None)
+        except Exception as e:  # つながらない暦は飛ばす
+            cal["error"] = str(e)
+            return cal, found
 
         def take(icomp, istart, iend, *_):
             s, all_day = _time(istart)
@@ -90,7 +98,7 @@ def events(start, end):
                 "title": icomp.get_summary() or "",
                 "location": icomp.get_location() or "",
                 "start": s, "end": max(e, s), "allDay": all_day,
-                "calendar": name, "color": color,
+                "calendar": cal["name"], "cal": cal["uid"], "color": cal["color"],
             }
             if all_day:  # 終日は時刻にせず日付で渡す（時差に左右されない）
                 ev["date"] = "%04d-%02d-%02d" % (istart.get_year(), istart.get_month(), istart.get_day())
@@ -100,8 +108,52 @@ def events(start, end):
             return True
 
         client.generate_instances_sync(start, end, None, take)
+        return cal, found
+
+    srcs = reg.list_enabled(EDataServer.SOURCE_EXTENSION_CALENDAR)
+    calendars, found = [], []
+    with ThreadPoolExecutor(max_workers=max(1, min(8, len(srcs)))) as ex:
+        for cal, evs in ex.map(one, srcs):
+            calendars.append(cal)
+            found += evs
     found.sort(key=lambda x: (x["start"], not x["allDay"], x["title"]))
-    out({"calendars": calendars, "events": found})
+    out({"calendars": calendars, "events": found, "start": start, "end": end})
+
+
+def sync():
+    """暦と連絡帳を、それぞれの相手（Google など）と同期する。1 つにつき 30 秒まで待つ。並べて動かす"""
+    gi.require_version("EDataServer", "1.2")
+    gi.require_version("ECal", "2.0")
+    _books_ready()
+    from concurrent.futures import ThreadPoolExecutor
+    from gi.repository import EBook, ECal, EDataServer
+    reg = EDataServer.SourceRegistry.new_sync(None)
+    jobs = [(s, "cal") for s in reg.list_enabled(EDataServer.SOURCE_EXTENSION_CALENDAR)]
+    jobs += [(s, "book") for s in reg.list_enabled(EDataServer.SOURCE_EXTENSION_ADDRESS_BOOK)]
+
+    def one(job):
+        src, kind = job
+        try:
+            c = (ECal.Client.connect_sync(src, ECal.ClientSourceType.EVENTS, 30, None) if kind == "cal"
+                 else EBook.BookClient.connect_sync(src, 30, None))
+            if c.check_refresh_supported():
+                c.refresh_sync(None)
+            return {"name": src.get_display_name(), "ok": True}
+        except Exception as e:
+            return {"name": src.get_display_name(), "error": str(e)}
+
+    with ThreadPoolExecutor(max_workers=max(1, min(8, len(jobs)))) as ex:
+        res = list(ex.map(one, jobs))
+    out({"synced": res})
+
+
+def _account_of(reg, src):
+    """暦や連絡帳が、どのアカウント（Google の名前など）のものか"""
+    try:
+        p = reg.ref_source(src.get_parent()) if src.get_parent() else None
+        return p.get_display_name() if p else ""
+    except Exception:
+        return ""
 
 
 # ── メール（IMAP。Google は OAuth のトークンで、それ以外は GOA が預かるパスワードで入る）
@@ -192,7 +244,7 @@ def _books():
     out = []
     for src in reg.list_enabled(EDataServer.SOURCE_EXTENSION_ADDRESS_BOOK):
         try:
-            out.append((src, EBook.BookClient.connect_sync(src, 10, None)))
+            out.append((src, EBook.BookClient.connect_sync(src, NO_WAIT, None)))   # 待たずに、手元に同期してある分を読む
         except Exception:
             continue
     return out
@@ -365,6 +417,8 @@ def main(argv):
             start = int(argv[2]) if len(argv) > 2 else now - 86400
             end = int(argv[3]) if len(argv) > 3 else now + 14 * 86400
             events(start, end)
+        elif cmd == "sync":
+            sync()
         elif cmd == "mail":
             mail(int(argv[2]) if len(argv) > 2 else 20)
         elif cmd == "contacts":

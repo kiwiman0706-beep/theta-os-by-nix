@@ -36,6 +36,7 @@ ShellRoot {
             Part { active: Theme.style === "agency"; source: "AgencyIntro.qml" }
             // ミッションコントロール（どのテーマでも）
             Part { active: true; source: "Overview.qml" }
+            Part { active: Ui.open === "keys"; source: "KeysHelp.qml" }
             // ステージマネージャの左の列（切っているときは出ない）
             Part { active: Stage.on; source: "StageStrip.qml" }
         }
@@ -64,6 +65,8 @@ ShellRoot {
             Voice.start();
             return true;
         }
+        // Super+/・下のバーの 󰌌：キーの一覧
+        function keys(): void { Ui.toggle("keys", null); }
         function notes(): bool { if (Theme.style !== "agency") return false; Ui.toggle("notes", null); return true; }
         // Super+Tab・3 本指で上・ドックの DESK：ミッションコントロール（窓を並べて見せる）
         function overview(): void { Ui.toggle("overview", null); }

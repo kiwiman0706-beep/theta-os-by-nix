@@ -107,6 +107,7 @@ in
         ", XF86LaunchA, exec, theta-theme overview" # Mac の F3（ミッションコントロールのキー）
         "$mod, S, exec, theta-theme stage" # ステージマネージャの入・切
         "$mod, B, exec, theta-theme bars" # 上下左右のバーを一時的に隠す・戻す
+        "$mod, slash, exec, theta-theme keys" # キーの一覧（下のバー右の 󰌌 でも）
         "$mod, M, exec, ${sw}theta-theme voice" # 声でアプリを起動（マイク）
         "$mod, E, exec, $files"
         "$mod CTRL, E, exec, $tfiles"

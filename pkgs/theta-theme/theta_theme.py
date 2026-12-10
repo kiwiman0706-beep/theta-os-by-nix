@@ -1822,6 +1822,12 @@ def overview() -> None:
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def keys() -> None:
+    """Super+/：キーの一覧（ショートカット）を出す・閉じる"""
+    subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "keys"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def bars() -> None:
     """Super+B：上下左右のバーを一時的に隠す・戻す（窓の上の帯がバーの下に入って掴めないときなど）"""
     subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "bars"],
@@ -2594,6 +2600,7 @@ def main() -> None:
     sub.add_parser("shell-dir", help="シェル（Quickshell）のフォルダを出す（qs log -p などに）")
     sub.add_parser("stage")
     sub.add_parser("bars", help="上下左右のバーを隠す・戻す（Super+B）")
+    sub.add_parser("keys", help="キーの一覧を出す（Super+/）")
     p = sub.add_parser("live", help="動く壁紙と音のグラフの入・切")
     p.add_argument("mode", choices=["on", "off", "toggle"], nargs="?", default="toggle")
     p = sub.add_parser("opacity", help="透け具合（60〜100 %・menu・reset）")
@@ -2650,6 +2657,8 @@ def main() -> None:
         stage()
     elif a.cmd == "bars":
         bars()
+    elif a.cmd == "keys":
+        keys()
     elif a.cmd == "live":
         set_live(a.mode)
     elif a.cmd == "opacity":

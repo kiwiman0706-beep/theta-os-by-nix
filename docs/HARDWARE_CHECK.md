@@ -29,6 +29,9 @@
 - [ ] START と検索（Super+Space）が、ほかの窓を押すと閉じる（Esc を押さなくてよい）。マウスを動かしただけでは閉じない（follow_mouse との相性）— `shell/AgencyStart.qml`・`AgencySearch.qml`・`Ui.qml`
 - [ ] 左右のタブ：マウスを乗せると開き、離れると閉じる。押すとピン留めで開いたまま。ピンのボタンで外せる — `shell/AgencyRail.qml`
 - [ ] 引き出しの外を押すと閉じる
+- [ ] Super+/ と下のバーの 󰌌 で、キーの一覧が出る。Esc・どこかを押すと閉じる — `shell/KeysHelp.qml`
+- [ ] CALENDAR：月を変えるとすぐ予定が出る（前は毎回 10 秒以上）。󰃭 で暦を外すと消え、戻すと出る。起きて 15 秒後に裏で同期し、Google で足した予定が出る — `shell/Accounts.qml`・`pkgs/theta-accounts`（`theta-accounts sync`・`events` を手で動かすと時間が分かる）
+- [ ] PEOPLE：連絡先が出る。出なければ案内の文が出る（アカウントの連絡先がオフ・同期中など）— `shell/DrawerPeople.qml`
 - [ ] 何もないデスクトップへファイルをドロップすると `~/Desktop` にコピーされ（Shift で移動）、DESKTOP の引き出しが少し出て閉じる。awww の壁紙が先に受けてしまわないか・窓の上では反応しないか — `shell/AgencyDrop.qml`・`Tabs.qml` の `dropInto()`
 - [ ] フォルダの引き出し（DESKTOP・FILES など）へドロップすると、そのフォルダに入る。Chrome のリンクを落とすと `.url` ができる — `shell/DrawerFolder.qml`
 - [ ] COMPUTER：内蔵の区画と USB メモリ・SD が出る（/boot・swap は出ない）。押すと開く・まだならマウントして開く。󰕔 で取り外せる通知が出る。スマホをつなぐと DEVICES、NAS（smb）をブックマークすると NETWORK に出る — `shell/DrawerDrives.qml`
