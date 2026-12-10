@@ -1813,6 +1813,14 @@ def search() -> None:
         spawn("rofi", "-show", "drun")
 
 
+def start() -> None:
+    """Super を 1 回だけ押す（keyd が F13 に変える）：下のバーの START（全アプリ）。START のないテーマは rofi"""
+    r = subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "start"],
+                       capture_output=True, text=True)
+    if r.returncode != 0 or r.stdout.strip() != "true":
+        spawn("rofi", "-show", "drun")
+
+
 def overview() -> None:
     """Super+Tab・3 本指で上：ミッションコントロール（窓を並べて見せる）。どのテーマでも。Niri では Niri の概観"""
     if on_niri():
@@ -2596,6 +2604,7 @@ def main() -> None:
     sub.add_parser("boot")
     sub.add_parser("menu")
     sub.add_parser("search")
+    sub.add_parser("start", help="スタートメニュー（Super を 1 回だけ押す）")
     sub.add_parser("overview")
     sub.add_parser("shell-dir", help="シェル（Quickshell）のフォルダを出す（qs log -p などに）")
     sub.add_parser("stage")
@@ -2649,6 +2658,8 @@ def main() -> None:
         menu()
     elif a.cmd == "search":
         search()
+    elif a.cmd == "start":
+        start()
     elif a.cmd == "overview":
         overview()
     elif a.cmd == "shell-dir":

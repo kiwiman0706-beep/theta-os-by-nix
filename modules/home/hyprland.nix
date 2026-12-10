@@ -105,6 +105,7 @@ in
         "$mod, Return, exec, $term"
         "$mod, D, exec, $menu"
         "$mod, Space, exec, ${sw}theta-theme search" # 上のバーの検索（SECURED 以外は rofi）
+        ", XF86Tools, exec, ${sw}theta-theme start" # Super を 1 回だけ押す → スタートメニュー（keyd が F13 = XF86Tools に変える）
         "$mod, Tab, exec, theta-theme overview" # ミッションコントロール（窓を並べて見せる）
         ", XF86LaunchA, exec, theta-theme overview" # Mac の F3（ミッションコントロールのキー）
         "$mod, S, exec, theta-theme stage" # ステージマネージャの入・切
