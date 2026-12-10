@@ -203,6 +203,11 @@
   - 調べたら：23:15 のログインでは鍵束がちゃんと開いていた（`gkr-pam: … unlocked keyring`）。ところが 23:28 に鍵束の係（gnome-keyring-daemon）が D-Bus から起こし直されていて、それは鍵が閉じたまま。そのころに rebuild など何かで最初の係が止まったらしい（原因はまだ）
   - ✓ gpd 2026-12-10：鍵束を作り直した（古いものは `~/.local/share/keyrings.old-20261210`）。`printf <ログインのパスワード> | gnome-keyring-daemon --replace --unlock --components=secrets --daemonize` で新しい login を作り、`keyrings/default` を login に。Chrome を開いてもパスワードを聞かれない。Google のアカウント（GOA）は登録し直し
   - [ ] rebuild のあとも鍵束が開いたままか（`pgrep -a gnome-keyring` の起動時刻と、Chrome を開いて聞かれないか）。閉じるなら、rebuild で係が止まる理由を調べる
+- [ ] タッチパネルを払う操作（lisgd）— `modules/system/touch-gestures.nix`・`theta.touchGestures`。rebuild のあと一度ログインし直す（`ls -l /dev/input/theta-touchscreen` があり、`getfacl` で自分に r が付いている。無ければ再起動）
+  - Niri：3 本指で左へ払う → 右の列へ・右へ → 左の列へ・上へ → 下のデスクトップ・下へ → 上のデスクトップ・4 本指で上へ → 一覧
+  - Hyprland：3 本指で左右 → 隣のデスクトップ
+  - 向きが 90° ずれていたら（左右に払って上下が動く）：画面の回転は lisgd が Wayland から読む（270° → `-o 1`）。ずれるなら `-w 1280 -h 800 -o <0〜3>` を足して回転を固定する。指の動きを見るには `lisgd -v -d /dev/input/theta-touchscreen`
+  - 3 本指の触れ方が窓の中にも届く（アプリが押されたと受け取る）ことがあるか
 
 ### 実機 PC（pc）
 - [ ] GPU（NVIDIA なら設定を足す）・画面を 2 つ

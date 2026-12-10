@@ -179,6 +179,7 @@ curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/
 - **画面が上下逆さまに映ったら**：`hosts/gpd/default.nix` の `transform = 3;` を `1` にして `rebuild`（GPD Pocket 2 の実機では 3 で合った）
 - 文字が大きすぎ・小さすぎなら、同じファイルの `scale`（1.25〜2）
 - 電池の持ちを優先するときは `powerprofilesctl set power-saver`
+- タッチパッドが無いので、タッチパネルを指で払って動かせます（Niri：3 本指で左右 → 隣の列、上下 → デスクトップ、4 本指で上 → 一覧。Hyprland：3 本指で左右 → 隣のデスクトップ）。`hosts/gpd/default.nix` の `theta.touchGestures`
 - 無線 LAN は、ログイン後に下のバー右のネットワークのアイコンから
 
 ## MacBook Air (2012) に入れる

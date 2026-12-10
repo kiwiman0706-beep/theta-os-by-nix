@@ -5,6 +5,7 @@ let
   kb = osConfig.theta.keyboard or "jp";
   panel = osConfig.theta.panel or null;
   isVM = osConfig.theta.isVM or false;
+  touch = osConfig.theta.touchGestures or false;
   state = "${config.xdg.stateHome}/theta";
   cur = "${state}/current";
   # Hyprland の transform（0〜3、90 度ずつ）を Niri の書き方に
@@ -94,6 +95,7 @@ in
     spawn-at-startup "fcitx5" "-d" "-r"
     spawn-at-startup "nm-applet" "--indicator"
     spawn-at-startup "sh" "-c" "wl-paste --watch cliphist store"
+    ${lib.optionalString touch ''spawn-at-startup "theta-touch-gestures" "niri" // タッチパネルを払う操作''}
 
     binds {
         Mod+Return { spawn "sh" "-c" "kitty || foot"; }

@@ -55,6 +55,8 @@ in
         "nm-applet --indicator"
         "tailscale systray" # Tailscale のつながり具合をトレイに
         "wl-paste --watch cliphist store"
+      ] ++ lib.optionals (osConfig.theta.touchGestures or false) [
+        "theta-touch-gestures hyprland" # タッチパネルを 3 本指で払ってデスクトップを替える
       ] ++ lib.optionals isVM [
         "${vmResize}" # VM の窓の大きさに解像度を合わせる
       ];
