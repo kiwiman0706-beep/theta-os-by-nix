@@ -64,7 +64,7 @@ PopupWindow {
             property var cmd
             width: (col.width - 16) / 3; height: 30
             hoverEnabled: true
-            onClicked: Ui.run(b.cmd)
+            onClicked: if (b.cmd) Ui.run(b.cmd)
             Chamfer { anchors.fill: parent; cut: 6; stroke: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, b.containsMouse ? 0.9 : 0.45); strokeWidth: 1
                 fill: b.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : "transparent" }
             Text { anchors.centerIn: parent; text: b.label; color: Theme.fg; font { family: Theme.mono; pixelSize: 11; letterSpacing: 1 } }
@@ -101,7 +101,7 @@ PopupWindow {
         Row {
             spacing: 8
             Button { label: "PROCESSES"; cmd: ["kitty", "-e", "btop"] }
-            Button { label: "NETWORK"; cmd: ["nm-connection-editor"] }
+            Button { label: "WI-FI"; onClicked: Ui.toggle("wifi", pop.bar?.screen) }
             Button { label: "SOUND"; cmd: ["pwvucontrol"] }
         }
     }

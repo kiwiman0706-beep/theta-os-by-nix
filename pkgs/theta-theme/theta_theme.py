@@ -1813,6 +1813,14 @@ def search() -> None:
         spawn("rofi", "-show", "drun")
 
 
+def wifi() -> None:
+    """無線 LAN を一覧から選んでつなぐ（シェルの窓）。シェルが動いていないときは nm-connection-editor"""
+    r = subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "wifi"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if r.returncode != 0:
+        spawn("nm-connection-editor")
+
+
 def start() -> None:
     """Super を 1 回だけ押す（keyd が F13 に変える）：下のバーの START（全アプリ）。START のないテーマは rofi"""
     r = subprocess.run(["qs", "-p", SHELL_DIR, "ipc", "call", "theta", "start"],
@@ -2604,6 +2612,7 @@ def main() -> None:
     sub.add_parser("boot")
     sub.add_parser("menu")
     sub.add_parser("search")
+    sub.add_parser("wifi", help="無線 LAN を一覧から選んでつなぐ")
     sub.add_parser("start", help="スタートメニュー（Super を 1 回だけ押す）")
     sub.add_parser("overview")
     sub.add_parser("shell-dir", help="シェル（Quickshell）のフォルダを出す（qs log -p などに）")
@@ -2660,6 +2669,8 @@ def main() -> None:
         search()
     elif a.cmd == "start":
         start()
+    elif a.cmd == "wifi":
+        wifi()
     elif a.cmd == "overview":
         overview()
     elif a.cmd == "shell-dir":
