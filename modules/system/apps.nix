@@ -48,8 +48,25 @@ in
     "application/pdf" = "org.gnome.Papers.desktop";
     # テキストは「テキスト エディター」で開く（決めておかないと SpeechNote が開いて「置き換え／追加」を聞いてくる）
   } // lib.genAttrs [ "text/plain" "text/markdown" "text/x-log" "application/x-shellscript" "application/json" "application/xml" "text/csv" ] (_: "org.gnome.TextEditor.desktop") // {
-  } // lib.genAttrs (map (x: "image/" + x) [ "png" "jpeg" "gif" "webp" "bmp" "tiff" "svg+xml" "avif" "heic" ]) (_: "org.gnome.Loupe.desktop") // {
-  };
+  } // lib.genAttrs (map (x: "image/" + x) [ "png" "jpeg" "gif" "webp" "bmp" "tiff" "svg+xml" "avif" "heic" "jxl" "x-icon" ]) (_: "org.gnome.Loupe.desktop")
+  # 動画は mpv（テーマの色）、音は Decibels
+  // lib.genAttrs (map (x: "video/" + x) [ "mp4" "x-matroska" "webm" "quicktime" "x-msvideo" "mpeg" "x-ms-wmv" "3gpp" "mp2t" ]) (_: "mpv.desktop")
+  // lib.genAttrs (map (x: "audio/" + x) [ "mpeg" "mp4" "x-m4a" "flac" "x-flac" "ogg" "x-vorbis+ogg" "opus" "wav" "x-wav" "aac" "x-aiff" ]) (_: "org.gnome.Decibels.desktop")
+  # Office は ONLYOFFICE（x86_64。形がずれにくい）、ARM では LibreOffice
+  // lib.genAttrs [ "application/msword" "application/vnd.openxmlformats-officedocument.wordprocessingml.document" "application/rtf" "application/vnd.oasis.opendocument.text" ]
+       (_: if x86 then "onlyoffice-desktopeditors.desktop" else "libreoffice-writer.desktop")
+  // lib.genAttrs [ "application/vnd.ms-excel" "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" "application/vnd.oasis.opendocument.spreadsheet" ]
+       (_: if x86 then "onlyoffice-desktopeditors.desktop" else "libreoffice-calc.desktop")
+  // lib.genAttrs [ "application/vnd.ms-powerpoint" "application/vnd.openxmlformats-officedocument.presentationml.presentation" "application/vnd.oasis.opendocument.presentation" ]
+       (_: if x86 then "onlyoffice-desktopeditors.desktop" else "libreoffice-impress.desktop")
+  # 圧縮ファイルは File Roller（中を見てから取り出せる）、電子書籍は Foliate、フォントはフォント ビューアー
+  // lib.genAttrs [ "application/zip" "application/x-7z-compressed" "application/vnd.rar" "application/x-rar" "application/x-tar" "application/x-compressed-tar" "application/x-xz-compressed-tar" "application/x-bzip2-compressed-tar" "application/zstd" "application/gzip" ]
+       (_: "org.gnome.FileRoller.desktop")
+  // lib.genAttrs [ "application/epub+zip" "application/x-mobipocket-ebook" "application/x-fictionbook+xml" ] (_: "com.github.johnfactotum.Foliate.desktop")
+  // lib.genAttrs [ "font/ttf" "font/otf" "font/woff" "font/woff2" "font/collection" "application/x-font-ttf" ] (_: "org.gnome.font-viewer.desktop")
+  # プログラムや設定のファイルもテキスト エディターで
+  // lib.genAttrs [ "text/x-python" "text/x-python3" "text/javascript" "application/javascript" "text/css" "application/x-yaml" "application/yaml" "application/toml" "text/x-nix" "text/x-ini" "text/x-csrc" "text/x-c++src" "text/x-rust" "text/x-go" ]
+       (_: "org.gnome.TextEditor.desktop");
 
   # ── AI：Claude・ChatGPT・Gemini（と Theta Hatch の Web 版）
   # どれも Linux 向けの公式デスクトップアプリが無いので、Chrome の「アプリとしてインストール」（PWA）で

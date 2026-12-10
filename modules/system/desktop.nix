@@ -41,7 +41,8 @@ in
 
   # ── ファイル：ふだんは Nautilus（縮小表示つき）。Space で中身をのぞく（Sushi。Mac の QuickLook にあたる）
   services.gnome.sushi.enable = true;
-  # 縮小表示を作る道具（動画・電子書籍・新しい画像の形式）。PDF は Papers が持っている
+  # 縮小表示を作る道具（動画・電子書籍・新しい画像の形式・Office・テキスト・フォント）。PDF は Papers が持っている
+  # Space のプレビュー（Sushi）は、画像・PDF・動画・音・テキスト・HTML のほか、Office も（LibreOffice で PDF にして）見せる
   environment.pathsToLink = [ "/share/thumbnailers" ];
   programs.gdk-pixbuf.modulePackages = with pkgs; [ webp-pixbuf-loader libavif libheif.lib ];
 
@@ -64,6 +65,9 @@ in
     ffmpegthumbnailer       # 動画の縮小表示
     gnome-epub-thumbnailer  # EPUB・MOBI の表紙
     libheif                 # HEIC（iPhone の写真）の縮小表示
+    theta-thumbnailers      # Word・Excel・PowerPoint とテキスト（メモ・CSV・プログラム）の縮小表示（pkgs/theta-thumbnailers）
+    gnome-font-viewer       # フォントを見る・入れる（フォントの縮小表示も）
+    file-roller             # 圧縮ファイルの中を見る・取り出す・作る（zip・7z・rar・tar…）
     grim slurp wl-clipboard cliphist
     brightnessctl playerctl
     pwvucontrol         # 音の出入り（PipeWire 用に作られた GTK4 の新しい音量設定）

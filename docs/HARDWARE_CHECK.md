@@ -106,6 +106,9 @@
 
 ## 7. ふだん使いの道具
 
+- [ ] ファイルは見れてなんぼ：Nautilus で Word・Excel・PowerPoint（中に縮小画像のないものも）・テキスト・CSV・フォントの縮小表示が出る。Office は LibreOffice で作るので最初は数秒かかる。出なければ `~/.cache/thumbnails/fail` を消して、`theta-office-thumbnailer 入力 /tmp/a.png 256` を手で動かして確かめる（Nautilus の箱 bwrap の中で LibreOffice が動くか）— `pkgs/theta-thumbnailers`
+- [ ] Space（Sushi）で Office・音・動画・テキストの中身が見える
+- [ ] ダブルクリックで開くもの：テキスト → テキスト エディター、Office → ONLYOFFICE、音 → Decibels、動画 → mpv、zip → File Roller、EPUB → Foliate、フォント → フォント ビューアー — `modules/system/apps.nix` の `xdg.mime.defaultApplications`
 - [ ] Super+Shift+T：範囲を選ぶと日本語の文字がコピーされる（縦書きは `theta-ocr vert`）— `modules/home/everyday.nix`
 - [x] Super+Shift+R：録画が始まり、上のバーに「● REC 00:00」が出て時間が進む。もう一度押すか REC を押すと止まり、~/Videos/Screencasts に残る — `AgencyBar.qml`　✓ gpd 2026-12-08（`theta-record`。バーに「● REC 00:04」、止めると mp4 が残る）
   - メモ：Claude Code（unstable の claude-code）の中から動かすと、包みが足す `LD_LIBRARY_PATH`（新しい alsa-lib）のせいで wf-recorder が GLIBC_2.43 で落ちる。デスクトップのキーからは関係ない。Claude から試すときは `env -u LD_LIBRARY_PATH theta-record`
