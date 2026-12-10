@@ -60,6 +60,7 @@ in
 
   environment.systemPackages = with pkgs; [
     nautilus
+    gnome-text-editor       # テキストの編集（ふだん .txt などを開くのはこれ）
     ffmpegthumbnailer       # 動画の縮小表示
     gnome-epub-thumbnailer  # EPUB・MOBI の表紙
     libheif                 # HEIC（iPhone の写真）の縮小表示

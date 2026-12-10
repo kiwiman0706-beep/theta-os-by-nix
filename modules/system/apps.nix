@@ -46,6 +46,8 @@ in
     "application/vnd.android.package-archive" = "theta-android-install.desktop";
     "inode/directory" = "org.gnome.Nautilus.desktop"; # フォルダは Nautilus で開く（Yazi は Super+Ctrl+E）
     "application/pdf" = "org.gnome.Papers.desktop";
+    # テキストは「テキスト エディター」で開く（決めておかないと SpeechNote が開いて「置き換え／追加」を聞いてくる）
+  } // lib.genAttrs [ "text/plain" "text/markdown" "text/x-log" "application/x-shellscript" "application/json" "application/xml" "text/csv" ] (_: "org.gnome.TextEditor.desktop") // {
   } // lib.genAttrs (map (x: "image/" + x) [ "png" "jpeg" "gif" "webp" "bmp" "tiff" "svg+xml" "avif" "heic" ]) (_: "org.gnome.Loupe.desktop") // {
   };
 

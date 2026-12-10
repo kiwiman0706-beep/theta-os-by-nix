@@ -94,6 +94,8 @@ in
       windowrule = [
         "float on, match:class ^(com.saivert.pwvucontrol|nm-connection-editor|org.gnome.Nautilus)$"
         "float on, match:title ^(Picture-in-Picture)$"
+        # アプリが自分から「最大化」して他の窓を隠すのを止める（Super+F の全画面は使える）
+        "suppress_event maximize, match:class .*"
       ];
 
       bind = [
@@ -108,6 +110,10 @@ in
         "$mod, E, exec, $files"
         "$mod CTRL, E, exec, $tfiles"
         "$mod, Q, killactive"
+        "ALT, Tab, cyclenext"            # 窓を順に切り替える（全画面・浮いた窓の下からも戻れる）
+        "ALT, Tab, bringactivetotop"
+        "ALT SHIFT, Tab, cyclenext, prev"
+        "ALT SHIFT, Tab, bringactivetotop"
         "$mod SHIFT, E, exit"
         "$mod, V, togglefloating"
         "$mod, F, fullscreen"
