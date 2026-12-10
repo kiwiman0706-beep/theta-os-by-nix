@@ -208,6 +208,8 @@
   - Hyprland：3 本指で左右 → 隣のデスクトップ
   - 向きが 90° ずれていたら（左右に払って上下が動く）：画面の回転は lisgd が Wayland から読む（270° → `-o 1`）。ずれるなら `-w 1280 -h 800 -o <0〜3>` を足して回転を固定する。指の動きを見るには `lisgd -v -d /dev/input/theta-touchscreen`
   - 3 本指の触れ方が窓の中にも届く（アプリが押されたと受け取る）ことがあるか
+  - ✗ gpd 2026-12-10：Niri の画面が 90° 回って縦（論理 800×1280）。Niri はカーネルの `panel_orientation` も自分で足すので、`transform "270"` と合わせて二重に回っていた（`niri msg outputs` が 180°）→ GPD は `theta.panel.niriTransform = 0`。`niri msg output eDP-1 transform normal` で 1280×800 になった
+  - ✗ gpd 2026-12-10：ログインで起こした lisgd が、何も言わずにいなくなっていた（手で起こすと動く）→ 許可が付くまで待つ・止まったら起こし直す・記録を `journalctl --user -t theta-touch-gestures` に出すようにした
 
 ### 実機 PC（pc）
 - [ ] GPU（NVIDIA なら設定を足す）・画面を 2 つ

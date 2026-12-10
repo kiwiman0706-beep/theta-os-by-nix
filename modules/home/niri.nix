@@ -12,7 +12,7 @@ let
   rot = { "0" = "normal"; "1" = "90"; "2" = "180"; "3" = "270"; };
   outputs = lib.optionalString (panel != null) (lib.concatMapStrings (o: ''
     output "${o}" {
-        transform "${rot.${toString panel.transform}}"
+        transform "${rot.${toString (if panel.niriTransform != null then panel.niriTransform else panel.transform)}}"
         scale ${toString panel.scale}
     }
   '') panel.outputs);

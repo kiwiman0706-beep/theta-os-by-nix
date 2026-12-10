@@ -11,6 +11,8 @@
   theta.panel = {
     outputs = [ "DSI-1" "eDP-1" ];
     transform = 3;
+    # Niri はカーネルの panel_orientation（下の video=…）を自分でも足すので、ここで回すと二重に回って縦になる → 回さない
+    niriTransform = 0;
     scale = 1.5;      # 7 インチで 1920×1200 なので 1.5 倍（論理 1280×800）。バーはこの幅に合わせて詰まる
   };
   # 起動の紋章（Plymouth）と文字の画面（TTY）も横に。Linux の機種の見分け（DMI）が当たらず縦のままだったので、

@@ -13,11 +13,29 @@ let
   '';
   script = pkgs.writeShellApplication {
     name = "theta-touch-gestures";
-    runtimeInputs = [ pkgs.lisgd ];
+    runtimeInputs = [ pkgs.lisgd pkgs.systemd pkgs.coreutils ];
     text = ''
       dev=/dev/input/theta-touchscreen
+      # 記録は journalctl --user -t theta-touch-gestures で見る
+      exec > >(systemd-cat -t theta-touch-gestures) 2>&1
+      # ログインの直後は読む許可がまだ付いていないことがあるので、少し待つ
+      for _ in $(seq 30); do [ -r "$dev" ] && break; sleep 1; done
       if [ ! -r "$dev" ]; then
-        echo "$dev が読めない（タッチパネルが無いか、まだ許可が付いていない）"
+        echo "$dev が読めない（タッチパネルが無いか、許可が付いていない）"
+        exit 0
+      fi
+      # 落ちても、画面の係（Niri・Hyprland）が動いている間は起こし直す
+      alive() {
+        case "$1" in
+          niri) niri msg version >/dev/null 2>&1 ;;
+          hyprland) hyprctl version >/dev/null 2>&1 ;;
+        esac
+      }
+      if [ "''${2:-}" != "--once" ]; then
+        while alive "''${1:-}"; do
+          "$0" "''${1:-}" --once || echo "lisgd が止まった（$?）。起こし直す"
+          sleep 3
+        done
         exit 0
       fi
       # 書き方：指の数,向き,端,長さ,離したとき,命令
