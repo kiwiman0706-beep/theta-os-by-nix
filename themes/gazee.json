@@ -17,7 +17,7 @@
              "#555555", "#E0584F", "#4FA55A", "#C49400", "#5A97E6", "#B567CC", "#2FA3B8", "#D9D9D9"]
   },
   "fonts": { "display": "Noto Sans CJK JP", "mono": "JetBrainsMono Nerd Font", "ui": "Noto Sans CJK JP", "terminal": "JetBrainsMono Nerd Font" },
-  "shape": { "radius": 3, "border": 3, "gaps_in": 7, "gaps_out": 18 },
+  "shape": { "radius": 3, "border": 3, "gaps_in": 3, "gaps_out": 6 },
   "effects": { "shadow": "hard", "blur": false, "inactive_opacity": 1.0, "animation": "bouncy" },
   "bar": { "position": "bottom" },
   "wallpaper": { "kind": "desk" },

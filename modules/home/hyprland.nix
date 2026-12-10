@@ -78,6 +78,7 @@ in
       general = {
         layout = "dwindle";
         resize_on_border = true;
+        extend_border_grab_area = 4; # 窓のふちの外の「つかめる帯」。広いと後ろの窓が押せない（ふつうは 15）
       };
 
       dwindle = {

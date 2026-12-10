@@ -1,4 +1,4 @@
-{ lib, stdenvNoCC, makeWrapper, python3, quickshell, rofi, awww, mako, libnotify, librsvg, glib, procps, dejavu_fonts, theta-fonts }:
+{ lib, stdenvNoCC, makeWrapper, python3, quickshell, rofi, awww, mako, libnotify, librsvg, glib, gsettings-desktop-schemas, procps, dejavu_fonts, theta-fonts }:
 let
   python = python3.withPackages (ps: [ ps.pillow ps.cryptography ]);
 in
@@ -23,6 +23,7 @@ stdenvNoCC.mkDerivation {
       --set THETA_ASSETS_DIR $out/share/theta/assets \
       --set THETA_FONTS_DIR ${theta-fonts}/share/fonts/truetype \
       --set THETA_GLYPH_DIR ${dejavu_fonts}/share/fonts/truetype \
+      --set THETA_GSETTINGS_SCHEMAS ${glib.getSchemaPath gsettings-desktop-schemas} \
       --suffix PATH : ${lib.makeBinPath [ quickshell rofi awww mako libnotify librsvg glib procps ]}
   '';
   meta = {

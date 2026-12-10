@@ -644,6 +644,7 @@ Yazi のおもなキー：Enter 開く ／ ←→ 上下の階層 ／ Space 選�
 | Super + F | 全画面 |
 | Super + V | フローティング切替 |
 | Super + 矢印 / Super + Shift + 矢印 | フォーカス移動 / ウィンドウ移動 |
+| Alt + Tab / Alt + Shift + Tab | 窓を順に前へ出す（全画面・浮いた窓の下に隠れた窓へも戻れる） |
 | Super + 1〜9 / Super + Shift + 1〜9 | ワークスペース切替 / ウィンドウを送る |
 | Super + マウス左/右ドラッグ | ウィンドウ移動 / サイズ変更 |
 | Super + T | テーマを選ぶ |

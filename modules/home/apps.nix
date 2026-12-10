@@ -114,4 +114,7 @@ in
     categories = [ "Network" "Email" ];
     settings.StartupWMClass = "theta-mail";
   };
+
+  # Nautilus：アイコンは小さめ（小さな画面でも一度に多く見える。絵は theta-theme icons で描いた角ばった形）
+  dconf.settings."org/gnome/nautilus/icon-view".default-zoom-level = "small";
 }

@@ -101,8 +101,8 @@ def fill_defaults(t: dict) -> dict:
     s = t.setdefault("shape", {})
     s.setdefault("radius", 8)
     s.setdefault("border", 2)
-    s.setdefault("gaps_in", 5)
-    s.setdefault("gaps_out", 12)
+    s.setdefault("gaps_in", 2)
+    s.setdefault("gaps_out", 4)
     e = t.setdefault("effects", {})
     e.setdefault("shadow", "soft")
     e.setdefault("blur", False)
@@ -328,14 +328,14 @@ def render_hyprland(t: dict) -> str:
         lines += [
             "        range = 1",
             "        sharp = true",
-            "        offset = 6 6",
+            "        offset = 3 3",
             f"        color = {hypr('#000000', '59')}",
         ]
     elif shadow == "glow":
-        # 窓の後ろに色の光（SECURED の青い光）
+        # 窓のふちに細い色の光（SECURED の青い光）。広げると後ろの窓が見えにくく、小さな画面でじゃまになる
         lines += [
-            "        range = 28",
-            "        render_power = 2",
+            "        range = 6",
+            "        render_power = 3",
             "        sharp = false",
             "        offset = 0 0",
             f"        color = {hypr(fr.get('glow', c['accent2']), '77')}",
@@ -343,10 +343,10 @@ def render_hyprland(t: dict) -> str:
         ]
     else:
         lines += [
-            "        range = 20",
+            "        range = 8",
             "        render_power = 3",
             "        sharp = false",
-            "        offset = 0 4",
+            "        offset = 0 2",
             f"        color = {hypr('#000000', '55')}",
         ]
     lines += [
@@ -1712,8 +1712,12 @@ def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
 
 
 def run(*cmd: str, check: bool = False) -> None:
+    env = None
+    # gsettings は「設定の一覧（スキーマ）」が見つからないと何もしない。NixOS ではふつうの場所に無いので、包みが渡す場所を使う
+    if cmd and cmd[0] == "gsettings" and os.environ.get("THETA_GSETTINGS_SCHEMAS"):
+        env = dict(os.environ, GSETTINGS_SCHEMA_DIR=os.environ["THETA_GSETTINGS_SCHEMAS"])
     try:
-        subprocess.run(list(cmd), check=check, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        subprocess.run(list(cmd), check=check, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, env=env)
     except (OSError, subprocess.SubprocessError):
         pass
 
@@ -2247,6 +2251,94 @@ def cache_path(t: dict, app: dict) -> Path:
     return CACHE / "icons" / folder / f"{h}.png"
 
 
+# ── フォルダ・ファイルの形のアイコン（Nautilus など）。アプリと同じ描き方で、地は透明・枠なし
+#   （名前, 入れる場所, 何の絵か）。Papirus にある細かい名前（image-png など）は、下の FILE_ALIAS で同じ絵に向ける
+FILE_ICONS = [
+    ("folder", "places", "a plain closed folder"),
+    ("folder-documents", "places", "a folder with a small document sheet on it"),
+    ("folder-download", "places", "a folder with a small downward arrow on it"),
+    ("folder-music", "places", "a folder with a small music note on it"),
+    ("folder-pictures", "places", "a folder with a small landscape picture (mountain) on it"),
+    ("folder-videos", "places", "a folder with a small film frame / play triangle on it"),
+    ("folder-templates", "places", "a folder with a small dashed rectangle on it"),
+    ("folder-publicshare", "places", "a folder with a small share symbol (three connected dots) on it"),
+    ("folder-remote", "places", "a folder with a small network globe on it"),
+    ("user-home", "places", "a folder with a small house on it"),
+    ("user-desktop", "places", "a folder with a small monitor screen on it"),
+    ("user-trash", "places", "an empty trash bin"),
+    ("user-trash-full", "places", "a trash bin with crumpled papers sticking out"),
+    ("network-workgroup", "places", "a network: three small computers connected by lines"),
+    ("drive-harddisk", "devices", "a hard disk drive box"),
+    ("text-x-generic", "mimetypes", "a document sheet with a folded corner and a few text lines"),
+    ("application-pdf", "mimetypes", "a document sheet with a folded corner and a bold PDF-like seal mark (no letters)"),
+    ("image-x-generic", "mimetypes", "a picture frame with a mountain and a sun"),
+    ("audio-x-generic", "mimetypes", "a music note"),
+    ("video-x-generic", "mimetypes", "a film strip with a play triangle"),
+    ("package-x-generic", "mimetypes", "a compressed archive box with a zipper"),
+    ("x-office-document", "mimetypes", "a word processor document sheet with paragraph lines"),
+    ("x-office-spreadsheet", "mimetypes", "a spreadsheet sheet with a grid of cells"),
+    ("x-office-presentation", "mimetypes", "a presentation slide on a stand with a bar chart"),
+    ("text-html", "mimetypes", "a document sheet with angle brackets < >"),
+    ("text-x-script", "mimetypes", "a document sheet with a terminal prompt >_"),
+    ("application-x-executable", "mimetypes", "a gear inside a square window"),
+    ("application-x-generic", "mimetypes", "a blank document sheet with a folded corner"),
+]
+FILE_PROMPT = ("Draw a file manager icon of {what}. Minimal three-tone stencil for a dark sci-fi HUD: "
+               "bold, clean, flat geometric shapes with straight edges and sharp 45-degree chamfered corners, "
+               "no rounded corners, like a cockpit instrument label. ")
+
+
+def file_alias(name: str, ctx: str) -> str | None:
+    """Papirus の細かい名前 → 自分で描いた絵の名前（描いていないものは None で Papirus のまま）"""
+    n = name.removesuffix("-symbolic")
+    if n != name:
+        return None
+    if ctx == "places":
+        return "folder" if n.startswith("folder") else None
+    if ctx != "mimetypes":
+        return None
+    for keys, to in [
+        (("spreadsheet", "excel", "csv", "calc", "sheet"), "x-office-spreadsheet"),
+        (("presentation", "powerpoint", "impress", "slide"), "x-office-presentation"),
+        (("msword", "wordprocessing", "opendocument.text", "rtf", "x-office-document", "writer", "-doc"), "x-office-document"),
+        (("pdf",), "application-pdf"),
+        (("zip", "tar", "compress", "rar", "7z", "archive", "bzip", "gzip", "xz", "zstd", "lzma", "cpio", "deb", "rpm", "package"), "package-x-generic"),
+        (("html", "xml", "css", "json"), "text-html"),
+        (("script", "shell", "python", "perl", "ruby", "javascript", "php", "x-source", "-c", "-csrc", "-chdr", "makefile", "rust", "go"), "text-x-script"),
+        (("executable", "x-ms-dos", "x-msi", "appimage", "sharedlib"), "application-x-executable"),
+    ]:
+        if any(k in n for k in keys):
+            return to
+    for pre, to in [("image-", "image-x-generic"), ("audio-", "audio-x-generic"), ("video-", "video-x-generic"),
+                    ("text-", "text-x-generic"), ("application-", "application-x-generic")]:
+        if n.startswith(pre):
+            return to
+    return None
+
+
+def papirus_dir() -> Path | None:
+    for d in [Path(p) / "icons" / "Papirus" / "64x64" for p in os.environ.get("XDG_DATA_DIRS", "/run/current-system/sw/share").split(":") if p]:
+        if d.is_dir():
+            return d
+    return None
+
+
+def file_cache_path(t: dict, name: str) -> Path:
+    return CACHE / "icons" / f"mask-{t['icons']['family']}" / f"file-{name}.png"
+
+
+def paint_file(mask: Image.Image, t: dict) -> Image.Image:
+    """フォルダ・ファイルの絵：地は透明、形は文字の色、目印はアクセントの色"""
+    c = t["colors"]
+    pal = [(0, 0, 0, 0), rgb(c["fg"]) + (255,), rgb(c["accent"]) + (255,)]
+    img = Image.new("RGBA", mask.size)
+    m, px = mask.load(), img.load()
+    for y in range(mask.size[1]):
+        for x in range(mask.size[0]):
+            px[x, y] = pal[min(m[x, y], 2)]
+    return img
+
+
 def build_icon_theme(t: dict, apps: list[dict]) -> int:
     """取ってある絵から ~/.local/share/icons/theta-<名前>/ を作る（API は呼ばない）。"""
     root = DATA / "icons" / f"theta-{t['name']}"
@@ -2264,14 +2356,38 @@ def build_icon_theme(t: dict, apps: list[dict]) -> int:
             img = paint_tone(img.convert("L"), t)
         img.convert("RGB").resize((SIZE, SIZE), Image.LANCZOS).save(dest / f"{app['icon']}.png")
         n += 1
+    # フォルダ・ファイル：描いた絵を置き、Papirus の細かい名前は同じ絵へのリンクにする
+    ctxs = {"places": "Places", "devices": "Devices", "mimetypes": "MimeTypes"}
+    for ctx in ctxs:
+        d = root / "256x256" / ctx
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+    have = {}
+    for name, ctx, _ in FILE_ICONS:
+        cp = file_cache_path(t, name)
+        if cp.exists():
+            paint_file(Image.open(cp).convert("L"), t).resize((SIZE, SIZE), Image.LANCZOS).save(root / "256x256" / ctx / f"{name}.png")
+            have[name] = ctx
+    pap = papirus_dir()
+    if pap and have:
+        for ctx in ("places", "mimetypes"):
+            for f in (pap / ctx).glob("*.svg"):
+                to = file_alias(f.stem, ctx)
+                dst = root / "256x256" / ctx / f"{f.stem}.png"
+                if to in have and not dst.exists():
+                    dst.symlink_to(Path("..") / have[to] / f"{to}.png")
+    dirs = ["256x256/apps"] + [f"256x256/{c}" for c in ctxs]
     (root / "index.theme").write_text(
         "[Icon Theme]\n"
         f"Name=Theta {t['label']}\n"
         f"Comment=Theta OS {t['label']} theme icons (Gemini)\n"
         f"Inherits={t['icons']['base']},hicolor\n"
-        "Directories=256x256/apps\n\n"
-        "[256x256/apps]\nSize=256\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Applications\n"
+        f"Directories={','.join(dirs)}\n\n"
+        + "".join(f"[{d}]\nSize=256\nMinSize=16\nMaxSize=512\nType=Scalable\nContext={ {'apps': 'Applications', **ctxs}[d.split('/')[1]] }\n\n" for d in dirs)
     )
+    # GTK が新しい絵を拾うように、キャッシュを作り直す（無ければ消すだけ）
+    (root / "icon-theme.cache").unlink(missing_ok=True)
     return n
 
 
@@ -2311,7 +2427,28 @@ def generate_icons(name: str | None, limit: int, force: bool, only: list[str], n
         (to_tone_mask(img) if i["mode"] == "tone3" else img.resize((SIZE, SIZE), Image.LANCZOS)).save(out)
         return app["name"]
 
+    files = []
+    if not only or "files" in only:
+        files = [f for f in FILE_ICONS if force or not file_cache_path(t, f[0]).exists()]
+
+    def one_file(f: tuple) -> str:
+        name, ctx, what = f
+        img = gemini_image(key, model, FILE_PROMPT.format(what=what) + COLORS_RULE.replace(
+            "Keep the recognizable silhouette or logo shape of the original so people can still tell which app it is. ", ""), None)
+        out = file_cache_path(t, name)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        to_tone_mask(img).save(out)
+        return name
+
+    if files:
+        say(f"{t['label']}：フォルダ・ファイルの形 {len(files)} 個も描きます")
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+        for f, fut in [(f, ex.submit(one_file, f)) for f in files]:
+            try:
+                fut.result()
+                print(f"  [file] {f[0]}", flush=True)
+            except Exception as e:
+                print(f"  [file] {f[0]}: 失敗 {e}", file=sys.stderr, flush=True)
         futs = {ex.submit(one, a): a for a in todo}
         for n, fut in enumerate(concurrent.futures.as_completed(futs), 1):
             a = futs[fut]

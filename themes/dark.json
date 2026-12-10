@@ -16,7 +16,7 @@
              "#333336", "#FF7A6E", "#9BCB84", "#FFCB4D", "#7FA8FF", "#D79BEA", "#6FD0DA", "#EDEDED"]
   },
   "fonts": { "display": "Oswald", "mono": "Share Tech Mono", "ui": "Noto Sans CJK JP", "terminal": "JetBrainsMono Nerd Font" },
-  "shape": { "radius": 0, "border": 1, "gaps_in": 4, "gaps_out": 10 },
+  "shape": { "radius": 0, "border": 1, "gaps_in": 2, "gaps_out": 4 },
   "effects": { "shadow": "none", "blur": false, "inactive_opacity": 1.0, "animation": "snappy" },
   "bar": { "position": "top" },
   "wallpaper": { "kind": "hud" },

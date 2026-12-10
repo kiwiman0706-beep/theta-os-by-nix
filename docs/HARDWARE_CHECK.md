@@ -58,6 +58,8 @@
 - [ ] トラックパッド：3 本指で上 → 開く。3 本指で左右 → 隣のデスクトップ — `modules/home/hyprland.nix` の `gesture`
 - [ ] MacBook Air の F3（ミッションコントロールのキー）で開く（`XF86LaunchA` が届くか `wev` で確かめる）
 - [ ] 画面を 2 つつないだとき、開いた画面にだけ出る
+- [x] Super+Tab・Super+S が実機のキーで効く　✓ gpd 2026-12-10
+  - ✗ gpd 2026-12-10：どちらも何も起きなかった。シェルを `THETA_SHELL_DIR=~/theta-os-by-nix/shell` で動かしたまま戻し忘れていたため、`theta-theme` が送る `qs -p <ストアの shell> ipc` の行き先が無かった。**手元のフォルダで試したら、必ず `theta-theme boot` で戻す**
 
 ## 4. ステージマネージャ（Super+S）
 
@@ -68,6 +70,14 @@
 - [x] 切ると全部の窓が元のデスクトップに戻り、左の余白（gaps_out）も元に戻る　✓ gpd 2026-12-08
   - ✗ gpd 2026-12-08：ステージの間も左の余白が 16 のままで、左の束に本体の窓が重なった。Hyprland 0.55 は `hyprctl keyword general:gaps_out '16 16 16 216'`（空白区切り）を ok と返すのに無視する → カンマ区切りに直した（`shell/Stage.qml`）。直したあと、入ると左が 216、切ると 16 に戻るのを確認
 - [ ] デスクトップを替えたとき、デスクトップごとに別の「今のアプリ」になる
+
+### 窓の切り替え・最大化（ステージの外）
+- [x] Super+1〜9・Super+Shift+1〜9・Super+F・Super+V が効く　✓ gpd 2026-12-10（`hyprctl dispatch` で）
+- ✗ gpd 2026-12-10：SpeechNote がテキストファイル（text/plain）を受け持っていて、開くと自分で最大化し、ほかの窓を全部隠した。最大化した窓からは Super+矢印でほかの窓へ移れない → アプリからの最大化の求めを無視（`suppress_event maximize`）、Alt+Tab（cyclenext ＋ bringactivetotop）を足した、テキストは GNOME テキスト エディターで開く — `modules/home/hyprland.nix`・`modules/system/apps.nix`
+- [ ] rebuild のあと：.txt をダブルクリックするとテキスト エディターで開く。SpeechNote が自分で最大化しない。Alt+Tab で窓が順に前へ出る
+- [ ] 窓の間の余白（2・4）・細い光（range 6）・ふちのつかめる帯（4px）で、後ろの窓を押せる。窓のふちを引っぱって大きさを変えられる — `themes/*.json`・`theta_theme.py`・`modules/home/hyprland.nix`
+- メモ：`wtype -M logo -k Tab` などの「作ったキー」では Hyprland のキーの割り当てが動かなかった（文字の入力・Enter は届く）。キーの確かめは `hyprctl dispatch` か、人の手で
+- メモ：hyprlock 0.9.5 は `pkill -USR1 hyprlock` では解けなかった
 
 ## 5. 透け具合・すりガラス・見た目
 
@@ -80,6 +90,11 @@
 - [ ] START・メモが、少し奥から起き上がるように出る。左右のタブが扉のように開く — `AgencyStart.qml`・`AgencyNotes.qml`・`AgencyRail.qml`
 - [x] Chrome にテーマ（Theta ＜テーマ名＞）が入り、色と新しいタブの背景が変わる — `theta_theme.py` の `write_chrome_theme()`・`modules/system/apps.nix`　✓ gpd 2026-12-08
   - ✗ gpd 2026-12-08：一度も入っていなかった。縦長の壁紙（1280×1920）を幅 1920 に伸ばした新しいタブの背景（1920×2880）を、Chrome が「画像をデコードできませんでした」で断り、テーマごと入らない → 16:9 の 1920×1080 に切り抜くようにした
+- [x] GTK のダーク・アイコンのテーマ・字・アクセントの色が入る　✓ gpd 2026-12-10（手で）
+  - ✗ gpd 2026-12-10：`theta-theme` の `gsettings set …` が「スキーマがインストールされていません」で全部失敗していた（出力を捨てていたので気づかなかった）。dconf に icon-theme も color-scheme も無く、Nautilus は素のアイコンだった → 包みに `THETA_GSETTINGS_SCHEMAS`（gsettings-desktop-schemas）を渡し、gsettings のときだけ `GSETTINGS_SCHEMA_DIR` にする — `pkgs/theta-theme/default.nix`
+- [ ] rebuild のあと、テーマを切り替えると `dconf read /org/gnome/desktop/interface/icon-theme` が `'theta-<テーマ>'` になる
+- [x] フォルダ・ファイルの形のアイコンも Gemini で描く（角ばった形。`theta-theme icons --only files`）。Papirus の細かい名前（image-png など）は同じ絵へのリンク — `theta_theme.py` の `FILE_ICONS`・`file_alias()`　✓ gpd 2026-12-10（SECURED の 28 個。Nautilus に出た）
+- [ ] ほかのテーマ（dark・light・gazee）でも `theta-theme icons <名前> --only files` で描いて、Nautilus で見やすい
 
 ## 6. 動く壁紙・音のグラフ（SECURED）
 
@@ -170,6 +185,8 @@
 - [ ] 入れたばかりで一度もログインしていないときも、ログイン画面が SECURED（紋章つき）で出る。前は紋章のない素のログイン画面だった（テーマはログインした後に theta-theme が置くため）— `pkgs/theta-greeter`（firstBoot）
 - [ ] 倍率 1.5 で文字の大きさがちょうどよい
 - [ ] ふたでスリープ・電池・無線 LAN・Bluetooth
+- [ ] 鍵束：ログインしたとき login の鍵束が開く。Chrome を開いてもパスワードを聞かれない
+  - ✗ gpd 2026-12-10：Chrome を開くたびに Default_Keyring のパスワードを聞かれる。Chrome が、ログインで開かない別の鍵束（Default_Keyring、`~/.local/share/keyrings/default` がこれを指していた）に入れていた。そのうえ login の鍵束もログインで開いていない（鍵束のパスワードがログインのパスワードと違うらしい）。直し方：パスワードと鍵（seahorse）で login のパスワードをログインのパスワードにそろえ、Default_Keyring の中身を login へ写して login をふだんの鍵束にする（または Default_Keyring を開くとき「ログイン時に自動で開く」に印）
 
 ### 実機 PC（pc）
 - [ ] GPU（NVIDIA なら設定を足す）・画面を 2 つ

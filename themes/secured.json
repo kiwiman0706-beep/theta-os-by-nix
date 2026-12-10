@@ -58,13 +58,13 @@
     "chamfer": 0,
     "double": false,
     "line": 1,
-    "gaps_in": 6,
-    "gaps_out": 16
+    "gaps_in": 2,
+    "gaps_out": 4
   },
   "effects": {
     "shadow": "glow",
     "blur": true,
-    "inactive_opacity": 0.94,
+    "inactive_opacity": 1.0,
     "animation": "secured"
   },
   "glass": {
