@@ -72,6 +72,13 @@ PanelWindow {
         acceptedButtons: Qt.RightButton
         onClicked: m => menu.openAt("", m.y)
     }
+    // タブが多くて縦に入りきらないとき（GPD などの小さい画面）は、名前を隠してアイコンだけにする
+    FontMetrics { id: fm; font { family: Theme.mono; pixelSize: 11; letterSpacing: 2 } }
+    readonly property bool compact: {
+        let h = 14 + 14;
+        for (const t of tabs) h += fm.advanceWidth(t.label ?? t.id) + 44 + 6;
+        return h > height;
+    }
     Column {
         id: tabCol
         y: 14
@@ -83,7 +90,7 @@ PanelWindow {
                 id: tab
                 required property var modelData
                 readonly property bool cur: rail.openId === modelData.id
-                width: rail.width; height: label.implicitWidth + 44
+                width: rail.width; height: rail.compact ? 34 : label.implicitWidth + 44
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: m => {
@@ -107,6 +114,7 @@ PanelWindow {
                 // 名前は縦書き（左は下から上、右は上から下）
                 Text {
                     id: label
+                    visible: !rail.compact
                     anchors { centerIn: parent; verticalCenterOffset: 10; horizontalCenterOffset: rail.isLeft ? -1 : 1 }
                     rotation: rail.isLeft ? -90 : 90
                     text: tab.modelData.label ?? tab.modelData.id
@@ -221,7 +229,8 @@ PanelWindow {
                             active: drawer.tab !== null || slide.running
                             source: ({ folder: "DrawerFolder.qml", clock: "DrawerClock.qml", clipboard: "DrawerClip.qml", web: "DrawerWeb.qml",
                                        calendar: "DrawerCalendar.qml", mail: "DrawerMail.qml", apps: "DrawerApps.qml",
-                                       people: "DrawerPeople.qml", notices: "DrawerNotices.qml" })[cell.modelData.type] ?? ""
+                                       people: "DrawerPeople.qml", notices: "DrawerNotices.qml",
+                                       drives: "DrawerDrives.qml", bookmarks: "DrawerBookmarks.qml" })[cell.modelData.type] ?? ""
                             onLoaded: item.conf = cell.modelData
                         }
                     }
@@ -261,6 +270,9 @@ PanelWindow {
             e.push({ head: "ADD TO THIS EDGE" });
             e.push({ glyph: "󰉋", text: "FOLDER…", act: () => { folderP.running = true; } });
             e.push({ glyph: "󰀻", text: "APPS OF A GENRE…", act: () => { genreP.running = true; } });
+            e.push({ glyph: "󰍹", text: "DESKTOP", act: () => Tabs.add(rail.side, "desktop") });
+            e.push({ glyph: "󰋊", text: "COMPUTER (DRIVES)", act: () => Tabs.add(rail.side, "computer") });
+            e.push({ glyph: "󰃀", text: "BOOKMARKS", act: () => Tabs.add(rail.side, "bookmarks") });
             e.push({ glyph: "󰀎", text: "PEOPLE", act: () => Tabs.add(rail.side, "people") });
             e.push({ glyph: "󰂚", text: "NOTICES", act: () => Tabs.add(rail.side, "notices") });
             e.push({ glyph: "󰃭", text: "TODAY (AGENDA + MAIL)", act: () => Tabs.add(rail.side, "today") });

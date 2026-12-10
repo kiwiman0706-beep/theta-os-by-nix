@@ -29,6 +29,8 @@ ShellRoot {
             Part { active: Theme.style === "agency"; source: "AgencyToasts.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyRailLeft.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyRailRight.qml" }
+            // デスクトップに落としたファイルの受け口（いちばん下の層。紋章・地図の下）
+            Part { active: Theme.style === "agency"; source: "AgencyDrop.qml" }
             Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode !== "map"; source: "AgencyCore.qml" }
             Part { active: Theme.style === "agency" && Theme.t.core !== undefined && Theme.t.core.mode === "map"; source: "AgencyMap.qml" }
             Part { active: Theme.style === "agency"; source: "AgencyIntro.qml" }

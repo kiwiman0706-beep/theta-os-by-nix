@@ -29,6 +29,11 @@
 - [ ] START と検索（Super+Space）が、ほかの窓を押すと閉じる（Esc を押さなくてよい）。マウスを動かしただけでは閉じない（follow_mouse との相性）— `shell/AgencyStart.qml`・`AgencySearch.qml`・`Ui.qml`
 - [ ] 左右のタブ：マウスを乗せると開き、離れると閉じる。押すとピン留めで開いたまま。ピンのボタンで外せる — `shell/AgencyRail.qml`
 - [ ] 引き出しの外を押すと閉じる
+- [ ] 何もないデスクトップへファイルをドロップすると `~/Desktop` にコピーされ（Shift で移動）、DESKTOP の引き出しが少し出て閉じる。awww の壁紙が先に受けてしまわないか・窓の上では反応しないか — `shell/AgencyDrop.qml`・`Tabs.qml` の `dropInto()`
+- [ ] フォルダの引き出し（DESKTOP・FILES など）へドロップすると、そのフォルダに入る。Chrome のリンクを落とすと `.url` ができる — `shell/DrawerFolder.qml`
+- [ ] COMPUTER：内蔵の区画と USB メモリ・SD が出る（/boot・swap は出ない）。押すと開く・まだならマウントして開く。󰕔 で取り外せる通知が出る。スマホをつなぐと DEVICES、NAS（smb）をブックマークすると NETWORK に出る — `shell/DrawerDrives.qml`
+- [ ] BOOKMARKS：Chrome のブックマークが出て、フォルダの出入り・探す・押して Chrome で開く。Chrome で ☆ を足すとすぐ変わる — `shell/DrawerBookmarks.qml`
+- [ ] GPD（1280×800）で左のタブが縦に入りきらないとき、アイコンだけの小さいタブになる（DESKTOP・COMPUTER が増えたため）— `AgencyRail.qml` の `compact`
 - [ ] START が XP くらいの大きさ（500×560）の表の形の一覧（番号・アイコン・名前と小さな説明・ジャンル、奇数行に薄い金の縞）。↑↓・PageUp/Down で選び、Enter で起動。右クリックのメニューも出る — `shell/AgencyStart.qml`
   - ✓ gpd 2026-12-08：見た目（表の形・番号・アイコン・説明・ジャンル・縞・システムの列・下の段・電源を切るの臙脂の枠）。キー操作と右クリックは未確認
 - [ ] 左上の THETA の板がなくなり、下の START ボタンが紋章（カドゥケウス）だけになる。押すと光の輪が出て START が開く。長押しで声の入力 — `shell/AgencyBar.qml`・`AgencyDock.qml`・`shell/images/seal.png`

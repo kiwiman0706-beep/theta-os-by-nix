@@ -6,6 +6,7 @@ import Quickshell.Io
 // タブの中のフォルダ：グリッド（写真はサムネイル）か一覧。押すと開く、フォルダは中へ。上の ← で上のフォルダへ。
 // Space ＝中身をのぞく（Sushi。Mac の QuickLook）、矢印で選ぶ、Enter で開く、BackSpace で上へ。
 // 動画・PDF などの縮小表示は、Nautilus が作って共有の置き場（~/.cache/thumbnails）に置いたものを使う
+// ファイラーからファイルを落とすと、このフォルダに入る
 Item {
     id: root
     property var conf: ({})
@@ -38,6 +39,29 @@ Item {
     function open(fp, isDir) {
         if (isDir) root.path = fp;
         else Quickshell.execDetached(["xdg-open", fp]);
+    }
+
+    // デスクトップの置き場は、まだ無ければ作る（入れたばかりの PC には無いことがある）
+    onConfChanged: if ((conf.path ?? "") === "~/Desktop") Quickshell.execDetached(["mkdir", "-p", Tabs.expand(conf.path)])
+
+    // ファイラーなどからファイルを落とすと、今見ているフォルダへ（移動かコピーかはファイラーの勧めに従う）
+    DropArea {
+        id: drop
+        anchors.fill: parent
+        onDropped: d => Tabs.dropInto(root.path, d)
+    }
+    Rectangle {
+        anchors.fill: parent
+        visible: drop.containsDrag
+        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
+        border { width: 2; color: Theme.accent }
+        z: 10
+        Text {
+            anchors.centerIn: parent
+            text: "󰁅  DROP HERE"
+            color: Theme.accent
+            font { family: Theme.mono; pixelSize: 14; letterSpacing: 2 }
+        }
     }
 
     FolderListModel {
