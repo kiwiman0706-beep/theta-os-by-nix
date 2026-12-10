@@ -5,13 +5,14 @@ let
   kb = osConfig.theta.keyboard or "jp";
   panel = osConfig.theta.panel or null;
   isVM = osConfig.theta.isVM or false;
+  touch = osConfig.theta.touchGestures or false;
   state = "${config.xdg.stateHome}/theta";
   cur = "${state}/current";
   # Hyprland の transform（0〜3、90 度ずつ）を Niri の書き方に
   rot = { "0" = "normal"; "1" = "90"; "2" = "180"; "3" = "270"; };
   outputs = lib.optionalString (panel != null) (lib.concatMapStrings (o: ''
     output "${o}" {
-        transform "${rot.${toString panel.transform}}"
+        transform "${rot.${toString (if panel.niriTransform != null then panel.niriTransform else panel.transform)}}"
         scale ${toString panel.scale}
     }
   '') panel.outputs);
@@ -55,7 +56,7 @@ in
     ${outputs}
 
     layout {
-        gaps 12
+        gaps 4 // Hyprland と同じく詰める（小さな画面で無駄なく）
         center-focused-column "never"
         preset-column-widths {
             proportion 0.33333
@@ -64,6 +65,14 @@ in
         }
         default-column-width { proportion 0.5; }
         border { off; }
+    }
+
+    // アプリが自分で上の帯（タイトルバー）を描かない（kitty などが二重の帯を出さない）
+    prefer-no-csd
+
+    // 枠の色の板を窓の後ろに敷かない（透ける端末の後ろが金茶色に塗られるのを防ぐ）
+    window-rule {
+        draw-border-with-background false
     }
 
     // 壁紙は概観（Super+Tab）でも後ろに出す
@@ -86,6 +95,7 @@ in
     spawn-at-startup "fcitx5" "-d" "-r"
     spawn-at-startup "nm-applet" "--indicator"
     spawn-at-startup "sh" "-c" "wl-paste --watch cliphist store"
+    ${lib.optionalString touch ''spawn-at-startup "theta-touch-gestures" "niri" // タッチパネルを払う操作''}
 
     binds {
         Mod+Return { spawn "sh" "-c" "kitty || foot"; }
