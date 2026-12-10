@@ -166,6 +166,13 @@
 - [ ] X11 のアプリ（Steam など）が動く（xwayland-satellite）
 - [ ] GPD Pocket 2 で画面の向き・倍率が正しい
 - [ ] START などの板が、ほかの窓を押したときに閉じるか（閉じなければ直し方を考える）
+- 入れ子で試した（gpd 2026-12-10）：Hyprland の中で `niri -c <spawn-at-startup と output を抜いた設定>` を窓として動かし、`WAYLAND_DISPLAY=wayland-2 NIRI_SOCKET=… quickshell -p <シェル>` でシェル、kitty を出して `niri msg action …` で操作
+  - ✓ 設定が通る（`niri validate`）。シェル（上のバー・左右のタブ・下のドック・地図）が出る。窓を開く・focus-column-left・toggle-overview・maximize-column・switch-preset-column-width が効く
+  - ✗ 選んでいる窓の後ろが金茶色に塗られた（Niri は枠の色の板を窓の後ろに敷くので、透ける端末だと見える）→ `window-rule { draw-border-with-background false; }`
+  - ✗ kitty が自分で上の帯（⧉ ×）を描いた → `prefer-no-csd`
+  - 余白 12 → 4（Hyprland と合わせた）— `modules/home/niri.nix`
+  - メモ：`pkill -f "niri -c /tmp/…"` は自分のシェルの行にも当たって、そのシェルごと止まる。止めるのは PID で
+- [ ] 本当に Niri でログインして：Super+B（バーを隠す）、ドックの DESK、テーマの切り替えで枠の色が変わる
 
 ## 9. Hatch のアプリ
 
@@ -193,6 +200,9 @@
 - [ ] ふたでスリープ・電池・無線 LAN・Bluetooth
 - [ ] 鍵束：ログインしたとき login の鍵束が開く。Chrome を開いてもパスワードを聞かれない
   - ✗ gpd 2026-12-10：Chrome を開くたびに Default_Keyring のパスワードを聞かれる。Chrome が、ログインで開かない別の鍵束（Default_Keyring、`~/.local/share/keyrings/default` がこれを指していた）に入れていた。そのうえ login の鍵束もログインで開いていない（鍵束のパスワードがログインのパスワードと違うらしい）。直し方：パスワードと鍵（seahorse）で login のパスワードをログインのパスワードにそろえ、Default_Keyring の中身を login へ写して login をふだんの鍵束にする（または Default_Keyring を開くとき「ログイン時に自動で開く」に印）
+  - 調べたら：23:15 のログインでは鍵束がちゃんと開いていた（`gkr-pam: … unlocked keyring`）。ところが 23:28 に鍵束の係（gnome-keyring-daemon）が D-Bus から起こし直されていて、それは鍵が閉じたまま。そのころに rebuild など何かで最初の係が止まったらしい（原因はまだ）
+  - ✓ gpd 2026-12-10：鍵束を作り直した（古いものは `~/.local/share/keyrings.old-20261210`）。`printf <ログインのパスワード> | gnome-keyring-daemon --replace --unlock --components=secrets --daemonize` で新しい login を作り、`keyrings/default` を login に。Chrome を開いてもパスワードを聞かれない。Google のアカウント（GOA）は登録し直し
+  - [ ] rebuild のあとも鍵束が開いたままか（`pgrep -a gnome-keyring` の起動時刻と、Chrome を開いて聞かれないか）。閉じるなら、rebuild で係が止まる理由を調べる
 
 ### 実機 PC（pc）
 - [ ] GPU（NVIDIA なら設定を足す）・画面を 2 つ

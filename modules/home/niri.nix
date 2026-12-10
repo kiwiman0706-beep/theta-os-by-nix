@@ -55,7 +55,7 @@ in
     ${outputs}
 
     layout {
-        gaps 12
+        gaps 4 // Hyprland と同じく詰める（小さな画面で無駄なく）
         center-focused-column "never"
         preset-column-widths {
             proportion 0.33333
@@ -64,6 +64,14 @@ in
         }
         default-column-width { proportion 0.5; }
         border { off; }
+    }
+
+    // アプリが自分で上の帯（タイトルバー）を描かない（kitty などが二重の帯を出さない）
+    prefer-no-csd
+
+    // 枠の色の板を窓の後ろに敷かない（透ける端末の後ろが金茶色に塗られるのを防ぐ）
+    window-rule {
+        draw-border-with-background false
     }
 
     // 壁紙は概観（Super+Tab）でも後ろに出す
