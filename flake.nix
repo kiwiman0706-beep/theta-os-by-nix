@@ -49,6 +49,7 @@
         theta-plymouth = final.callPackage ./pkgs/theta-plymouth { };
         theta-seal-ans = final.callPackage ./pkgs/theta-seal-ans { };
         theta-thumbnailers = final.callPackage ./pkgs/theta-thumbnailers { };
+        sushi = final.callPackage ./pkgs/theta-sushi { inherit (prev) sushi; };  # Space のプレビューで EPUB も
         theta-music-hatch = final.callPackage ./pkgs/theta-music-hatch { };
       };
 

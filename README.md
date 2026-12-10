@@ -597,7 +597,7 @@ sudo systemctl restart theta-nas
 
 | 用途 | ソフト | ひとこと |
 |---|---|---|
-| ファイラー | **Nautilus**（`Super + E`、フォルダを開くときも） | 写真・動画・PDF・電子書籍・**Word／Excel／PowerPoint・テキスト（メモ・CSV・プログラム）・フォント・音楽のジャケット・カメラの RAW・PSD／XCF／KRA・3D（STL・OBJ・glTF…）・JPEG XL**は縮小表示。**Space で中身をのぞく**（Sushi。Mac の QuickLook と同じ。Office も見える）。ネットワークの共有フォルダ・USB も |
+| ファイラー | **Nautilus**（`Super + E`、フォルダを開くときも） | 写真・動画・PDF・電子書籍・**Word／Excel／PowerPoint・テキスト（メモ・CSV・プログラム）・フォント・音楽のジャケット・カメラの RAW・PSD／XCF／KRA・3D（STL・OBJ・glTF…）・JPEG XL**は縮小表示。**Space で中身をのぞく**（Sushi。Mac の QuickLook と同じ。Office と EPUB の本文も見える。縦書きの本は縦書きのまま）。ネットワークの共有フォルダ・USB も |
 | ファイラー（キーボード） | Yazi（`Super + Ctrl + E`） | ターミナルで動く速いファイラー。端末で `y` と打つと開き、閉じたときのフォルダに移る |
 | 画像 | Loupe（見る・回す・切り抜く）・Pinta（かんたんな編集） | |
 | PDF | Papers（見る）・PDF Arranger（ページの並べ替え・回転・削除・結合） | |

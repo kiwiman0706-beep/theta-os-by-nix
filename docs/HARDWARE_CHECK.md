@@ -108,6 +108,7 @@
 
 - [ ] ファイルは見れてなんぼ：Nautilus で Word・Excel・PowerPoint（中に縮小画像のないものも）・テキスト・CSV・フォントの縮小表示が出る。Office は LibreOffice で作るので最初は数秒かかる。出なければ `~/.cache/thumbnails/fail` を消して、`theta-office-thumbnailer 入力 /tmp/a.png 256` を手で動かして確かめる（Nautilus の箱 bwrap の中で LibreOffice が動くか）— `pkgs/theta-thumbnailers`
 - [ ] Space（Sushi）で Office・音・動画・テキストの中身が見える
+- [ ] Space（Sushi）で EPUB の本文が見える（挿絵・縦書きも）。WebKit の箱から `~/.cache/theta/epub-preview` が読めるか — `pkgs/theta-sushi`
 - [ ] 縮小表示（その 2）：音楽のジャケット・RAW（中の JPEG）・PSD／XCF／KRA・3D（STL・OBJ・glTF）・FB2・JPEG XL・woff2 — `pkgs/theta-thumbnailers`（それぞれ `theta-<種類>-thumbnailer 入力 /tmp/a.png 256` で手でも試せる）
 - [ ] ダブルクリック（その 2）：RAW → gThumb、PSD → GIMP、KRA → Krita、STL・OBJ → Blender に読み込まれて全体が見える — `modules/system/creative.nix` の `theta-model-open`
 - [ ] ダブルクリックで開くもの：テキスト → テキスト エディター、Office → ONLYOFFICE、音 → Decibels、動画 → mpv、zip → File Roller、EPUB → Foliate、フォント → フォント ビューアー — `modules/system/apps.nix` の `xdg.mime.defaultApplications`

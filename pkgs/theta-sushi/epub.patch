@@ -1,0 +1,32 @@
+diff -ru a/src/viewers/html.js b/src/viewers/html.js
+--- a/src/viewers/html.js	2026-12-10 03:18:04.523535162 +0000
++++ b/src/viewers/html.js	2026-12-10 03:18:04.607568463 +0000
+@@ -64,7 +64,19 @@
+         this.connect('context-menu',
+                      function() {return true;});
+ 
+-        this.load_uri(file.get_uri());
++        // EPUB は本文を 1 枚の HTML にしてから見せる（Theta OS）
++        let uri = file.get_uri();
++        if (uri.toLowerCase().endsWith('.epub') && file.get_path()) {
++            try {
++                let [ok, out] = GLib.spawn_sync(null, ['@epub2html@', file.get_path()], null, 0, null);
++                let index = new TextDecoder().decode(out).trim();
++                if (ok && index)
++                    uri = GLib.filename_to_uri(index, null);
++            } catch (e) {
++                logError(e);
++            }
++        }
++        this.load_uri(uri);
+         this.connect('load-failed', (view, loadEvent, uri, error) => {
+             this.emit('error', error);
+         });
+@@ -83,5 +95,6 @@
+ var mimeTypes = [];
+ if (_isAvailable())
+     mimeTypes = [
+-        'text/html'
++        'text/html',
++        'application/epub+zip'
+     ];
