@@ -597,14 +597,17 @@ sudo systemctl restart theta-nas
 
 | 用途 | ソフト | ひとこと |
 |---|---|---|
-| ファイラー | **Nautilus**（`Super + E`、フォルダを開くときも） | 写真・動画・PDF・電子書籍・**Word／Excel／PowerPoint・テキスト（メモ・CSV・プログラム）・フォント**は縮小表示。**Space で中身をのぞく**（Sushi。Mac の QuickLook と同じ。Office も見える）。ネットワークの共有フォルダ・USB も |
+| ファイラー | **Nautilus**（`Super + E`、フォルダを開くときも） | 写真・動画・PDF・電子書籍・**Word／Excel／PowerPoint・テキスト（メモ・CSV・プログラム）・フォント・音楽のジャケット・カメラの RAW・PSD／XCF／KRA・3D（STL・OBJ・glTF…）・JPEG XL**は縮小表示。**Space で中身をのぞく**（Sushi。Mac の QuickLook と同じ。Office も見える）。ネットワークの共有フォルダ・USB も |
 | ファイラー（キーボード） | Yazi（`Super + Ctrl + E`） | ターミナルで動く速いファイラー。端末で `y` と打つと開き、閉じたときのフォルダに移る |
 | 画像 | Loupe（見る・回す・切り抜く）・Pinta（かんたんな編集） | |
 | PDF | Papers（見る）・PDF Arranger（ページの並べ替え・回転・削除・結合） | |
 | テキスト | テキスト エディター | .txt・.md・CSV・JSON・プログラムはダブルクリックでこれ |
 | Office のファイル | ONLYOFFICE（ARM では LibreOffice） | Word・Excel・PowerPoint をダブルクリックで開いて直せる。LibreOffice も入っている |
 | 圧縮ファイル | File Roller | zip・7z・rar・tar の中を見てから取り出せる |
-| 電子書籍 | Foliate | EPUB・MOBI |
+| 電子書籍 | Foliate | EPUB・MOBI・FB2 |
+| カメラの RAW | gThumb（見る・軽く直す）・darktable（現像） | CR2・CR3・NEF・ARW・RAF・ORF・RW2・DNG など |
+| PSD・XCF・KRA | GIMP・Krita | Photoshop のファイルは GIMP で開く |
+| 3D（STL・OBJ・PLY・glTF・FBX） | Blender | ダブルクリックで Blender に読み込んで開く |
 | フォント | フォント ビューアー | 見本を見て、そのまま入れられる |
 | もう 1 つのファイラー | Thunar | 軽い。ツリー表示（Ctrl+E）・タブ・一括の名前変更。透け具合がよく効く。START から |
 | 動画 | mpv（見る）・Video Trimmer（前後を切る） | |

@@ -44,7 +44,7 @@ in
   # 縮小表示を作る道具（動画・電子書籍・新しい画像の形式・Office・テキスト・フォント）。PDF は Papers が持っている
   # Space のプレビュー（Sushi）は、画像・PDF・動画・音・テキスト・HTML のほか、Office も（LibreOffice で PDF にして）見せる
   environment.pathsToLink = [ "/share/thumbnailers" ];
-  programs.gdk-pixbuf.modulePackages = with pkgs; [ webp-pixbuf-loader libavif libheif.lib ];
+  programs.gdk-pixbuf.modulePackages = with pkgs; [ webp-pixbuf-loader libavif libheif.lib libjxl ];
 
   # ── もう 1 つのファイラー：Thunar（軽い GTK3。ツリー表示・タブ・一括の名前変更。テーマの透け具合がよく効く）
   #    ふだんは Nautilus のまま。START の「Thunar ファイルマネージャー」か `thunar` で開く
@@ -65,8 +65,10 @@ in
     ffmpegthumbnailer       # 動画の縮小表示
     gnome-epub-thumbnailer  # EPUB・MOBI の表紙
     libheif                 # HEIC（iPhone の写真）の縮小表示
-    theta-thumbnailers      # Word・Excel・PowerPoint とテキスト（メモ・CSV・プログラム）の縮小表示（pkgs/theta-thumbnailers）
+    theta-thumbnailers      # Office・テキスト・音楽のジャケット・RAW・PSD・3D・FB2 の縮小表示（pkgs/theta-thumbnailers）
     gnome-font-viewer       # フォントを見る・入れる（フォントの縮小表示も）
+    libjxl                  # JPEG XL の縮小表示
+    gthumb                  # 写真の一覧と、カメラの RAW を見る（明るさ・切り抜きなどの軽い直しも）
     file-roller             # 圧縮ファイルの中を見る・取り出す・作る（zip・7z・rar・tar…）
     grim slurp wl-clipboard cliphist
     brightnessctl playerctl
