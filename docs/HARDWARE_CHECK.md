@@ -177,6 +177,11 @@
   - メモ：`pkill -f "niri -c /tmp/…"` は自分のシェルの行にも当たって、そのシェルごと止まる。止めるのは PID で
 - [ ] 本当に Niri でログインして：Super+B（バーを隠す）、ドックの DESK、テーマの切り替えで枠の色が変わる
 
+- [ ] Niri の上のバーの左「列の帯」（SECURED）：札に列が並び、今の列が光る・指でなぞると 1 列ずつ動く・札を押すとその列へ — `shell/NiriStrip.qml`。✓ gpd 2026-12-11：並ぶ・光る・列を移ると追う（試しにリポジトリのシェルで）。無段階には動かせない（Niri に表示の位置を動かす命令が無い。Super + 指で窓をドラッグすると無段階）
+- [ ] Wi-Fi の一覧（`shell/WifiPanel.qml`・`theta-theme wifi`・右上の状態 → WI-FI）：鍵のかかった網を押すとパスワードの欄が出て、打てる（Niri・Hyprland の両方で、キーが欄に入るか）・つながる・違うパスワードで「つながりませんでした」。✓ gpd 2026-12-11（Niri）：一覧が出る・同じ名前の電波は 1 行・接続中の網が光る
+- [ ] Super + W：Chrome の新しい窓（動いていなければ起動）
+- [ ] Super を 1 回だけ押す → スタートメニュー（keyd が F13 に変える）— `modules/system/super-tap.nix`。Super + 文字・Super + マウスで窓を動かすときに START が開かないか
+
 ## 9. Hatch のアプリ
 
 - [ ] Theta Music Hatch：NAS につながる・音が出る・MPRIS（バーとメディアキーで操作）・パスワードが鍵束に入る
@@ -214,6 +219,7 @@
   - 向きが 90° ずれていたら（左右に払って上下が動く）：画面の回転は lisgd が Wayland から読む（270° → `-o 1`）。ずれるなら `-w 1280 -h 800 -o <0〜3>` を足して回転を固定する。指の動きを見るには `lisgd -v -d /dev/input/theta-touchscreen`
   - 3 本指の触れ方が窓の中にも届く（アプリが押されたと受け取る）ことがあるか
   - ✗ gpd 2026-12-10：Niri の画面が 90° 回って縦（論理 800×1280）。Niri はカーネルの `panel_orientation` も自分で足すので、`transform "270"` と合わせて二重に回っていた（`niri msg outputs` が 180°）→ GPD は `theta.panel.niriTransform = 0`。`niri msg output eDP-1 transform normal` で 1280×800 になった
+  - ✓ gpd 2026-12-10：Niri で 3 本指・4 本指の払う操作、1 本指で端から払う操作（右端・左端・下端・上端）が動いた。3〜4 本指は小さな画面ではきついので、端から 1 本指をふだん使いに
   - ✗ gpd 2026-12-10：ログインで起こした lisgd が、何も言わずにいなくなっていた（手で起こすと動く）→ 許可が付くまで待つ・止まったら起こし直す・記録を `journalctl --user -t theta-touch-gestures` に出すようにした
 
 ### 実機 PC（pc）

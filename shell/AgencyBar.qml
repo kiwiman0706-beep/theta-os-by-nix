@@ -63,6 +63,14 @@ PanelWindow {
         }
     }
 
+    // ── 左：Niri のときだけ、列の帯（なぞると列が流れる）
+    NiriStrip {
+        x: 0; y: 0
+        width: Math.max(0, bar.x0 - Ui.slope - 8); height: Ui.band
+        screenName: bar.screen?.name ?? ""
+        accent: bar.gold
+    }
+
     // ── 中央：検索の入口
     MouseArea {
         id: searchHit

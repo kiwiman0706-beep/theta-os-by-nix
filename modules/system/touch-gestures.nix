@@ -1,6 +1,7 @@
 # タッチパネルで払う操作（lisgd）。タッチパッドの無い機種（GPD Pocket 2 など）向け
 #   Niri：3 本指で左右 → 隣の列へ・3 本指で上下 → デスクトップ・4 本指で上 → 一覧（Super+Tab と同じ）
 #   Hyprland：3 本指で左右 → 隣のデスクトップ
+#   1 本指で画面の端から：右端から左へ → 右の列・左端から右へ → 左の列・下端から上へ → 一覧・上端から下へ → 上のデスクトップ（Hyprland は左右だけ）
 #   ・指を払う向きは「中身を動かす」向き（左へ払う → 右の列が出てくる）。タッチパッドと同じ
 #   ・画面の向きは lisgd が Wayland から読む（theta.panel の transform に合わせて勝手に回る）
 #   ・タッチパネルは /dev/input/theta-touchscreen として見える。ログインしている人だけが読める（uaccess）
@@ -46,11 +47,17 @@ let
             -g "3,LR,*,*,R,niri msg action focus-column-left" \
             -g "3,DU,*,*,R,niri msg action focus-workspace-down" \
             -g "3,UD,*,*,R,niri msg action focus-workspace-up" \
-            -g "4,DU,*,*,R,niri msg action toggle-overview" ;;
+            -g "4,DU,*,*,R,niri msg action toggle-overview" \
+            -g "1,RL,R,*,R,niri msg action focus-column-right" \
+            -g "1,LR,L,*,R,niri msg action focus-column-left" \
+            -g "1,DU,B,*,R,niri msg action toggle-overview" \
+            -g "1,UD,T,*,R,niri msg action focus-workspace-up" ;;
         hyprland)
           exec lisgd -d "$dev" \
             -g "3,RL,*,*,R,hyprctl dispatch workspace e+1" \
-            -g "3,LR,*,*,R,hyprctl dispatch workspace e-1" ;;
+            -g "3,LR,*,*,R,hyprctl dispatch workspace e-1" \
+            -g "1,RL,R,*,R,hyprctl dispatch workspace e+1" \
+            -g "1,LR,L,*,R,hyprctl dispatch workspace e-1" ;;
         *) echo "使い方：theta-touch-gestures niri|hyprland"; exit 1 ;;
       esac
     '';

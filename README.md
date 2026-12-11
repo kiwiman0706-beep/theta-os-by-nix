@@ -196,7 +196,7 @@ curl -L https://raw.githubusercontent.com/kiwiman0706-beep/theta-os-by-nix/main/
 - **画面が上下逆さまに映ったら**：`hosts/gpd/default.nix` の `transform = 3;` を `1` にして `rebuild`（GPD Pocket 2 の実機では 3 で合った）
 - 文字が大きすぎ・小さすぎなら、同じファイルの `scale`（1.25〜2）
 - 電池の持ちを優先するときは `powerprofilesctl set power-saver`
-- タッチパッドが無いので、タッチパネルを指で払って動かせます（Niri：3 本指で左右 → 隣の列、上下 → デスクトップ、4 本指で上 → 一覧。Hyprland：3 本指で左右 → 隣のデスクトップ）。`hosts/gpd/default.nix` の `theta.touchGestures`
+- タッチパッドが無いので、タッチパネルを指で払って動かせます（1 本指で画面の端から：右端・左端から → 隣の列、下端から上へ → 一覧、上端から下へ → 上のデスクトップ。Niri：3 本指で左右 → 隣の列、上下 → デスクトップ、4 本指で上 → 一覧。Hyprland：3 本指で左右 → 隣のデスクトップ）。`hosts/gpd/default.nix` の `theta.touchGestures`
 - 無線 LAN は、ログイン後に下のバー右のネットワークのアイコンから
 
 ## MacBook Air (2012) に入れる
@@ -674,6 +674,8 @@ Yazi のおもなキー：Enter 開く ／ ←→ 上下の階層 ／ Space 選�
 | Super + F | 全画面 |
 | Super + V | フローティング切替 |
 | Super + 矢印 / Super + Shift + 矢印 | フォーカス移動 / ウィンドウ移動 |
+| Super + W | Chrome の新しい窓（動いていなければ起動） |
+| Super（1 回だけ押して離す） | スタートメニュー（全アプリ。START のないテーマは rofi）。0.3 秒より長く押すとふつうの Super |
 | Alt + Tab / Alt + Shift + Tab | 窓を順に前へ出す（全画面・浮いた窓の下に隠れた窓へも戻れる） |
 | Super + 1〜9 / Super + Shift + 1〜9 | ワークスペース切替 / ウィンドウを送る |
 | Super + マウス左/右ドラッグ | ウィンドウ移動 / サイズ変更 |

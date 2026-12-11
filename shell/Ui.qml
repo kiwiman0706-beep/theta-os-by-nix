@@ -59,7 +59,7 @@ Singleton {
         { id: "stage",    en: "STAGE MANAGER", glyph: "󰕮", keys: "stage manager ステージマネージャ 窓 整理 一つ", cmd: ["theta-theme", "stage"] },
         { id: "monitor",  en: "SYSTEM MONITOR", glyph: "󰍛", keys: "monitor btop process タスク プロセス", cmd: ["kitty", "-e", "btop"] },
         { id: "sound",    en: "SOUND SETTINGS", glyph: "󰕾", keys: "sound audio volume 音量 サウンド",   cmd: ["pwvucontrol"] },
-        { id: "network",  en: "NETWORK SETTINGS", glyph: "󰛳", keys: "network wifi ネットワーク 無線",   cmd: ["nm-connection-editor"] }
+        { id: "network",  en: "WI-FI",            glyph: "󰖩", keys: "network wifi ネットワーク 無線",   cmd: ["theta-theme", "wifi"] }
     ]
     function run(cmd) { close(); Quickshell.execDetached(cmd); }
 }

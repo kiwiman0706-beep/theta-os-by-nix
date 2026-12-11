@@ -100,7 +100,9 @@ in
     binds {
         Mod+Return { spawn "sh" "-c" "kitty || foot"; }
         Mod+D { spawn "rofi" "-show" "drun"; }
+        Mod+W { spawn "google-chrome-stable" "--new-window"; } // Chrome の新しい窓（動いていなければ起動）
         Mod+Space { spawn "theta-theme" "search"; }
+        XF86Tools { spawn "theta-theme" "start"; } // Super を 1 回だけ押す → スタートメニュー（keyd）
         Mod+M { spawn "theta-theme" "voice"; }
         Mod+E { spawn "nautilus"; }
         Mod+Ctrl+E { spawn "sh" "-c" "kitty --class theta-files -e yazi || foot --app-id theta-files yazi"; }

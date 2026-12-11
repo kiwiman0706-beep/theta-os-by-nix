@@ -37,6 +37,8 @@ ShellRoot {
             // ミッションコントロール（どのテーマでも）
             Part { active: true; source: "Overview.qml" }
             Part { active: Ui.open === "keys"; source: "KeysHelp.qml" }
+            // 無線 LAN を一覧から選んでつなぐ（どのテーマでも）
+            Part { active: Ui.open === "wifi"; source: "WifiPanel.qml" }
             // ステージマネージャの左の列（切っているときは出ない）
             Part { active: Stage.on; source: "StageStrip.qml" }
         }
@@ -57,6 +59,8 @@ ShellRoot {
         // 左右のタブを開く・閉じる（id は tabs.json の id）。キーの割り当てや試しに使う
         function tab(id: string): void { Ui.toggle("tab:" + id, null); Ui.pinned = Ui.open !== ""; }
         // 下のバーの START（全アプリ）・通知の一覧
+        // 無線 LAN の一覧（theta-theme wifi）
+        function wifi(): void { Ui.toggle("wifi", null); }
         function start(): bool { if (Theme.style !== "agency") return false; Ui.toggle("start", null); return true; }
         // Super+M：START を開いて声を聞く
         function voice(): bool {

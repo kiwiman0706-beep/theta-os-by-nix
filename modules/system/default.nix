@@ -19,5 +19,6 @@
     ./everyday.nix
     ./niri.nix
     ./touch-gestures.nix
+    ./super-tap.nix
   ];
 }
