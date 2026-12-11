@@ -220,7 +220,7 @@ choose_host() {
 # ── ディスク ─────────────────────────────────────────────────────────────
 DISK=""
 choose_disk() {
-    step "4/5  Disk to install to (it will be ERASED)"
+    step "4/5  Disk to install to"
     local live disks=() name size model tran rm type i def=0 choice bytes
     live=$(lsblk -no PKNAME "$(findmnt -no SOURCE /iso 2>/dev/null || true)" 2>/dev/null | head -n 1)
     while read -r name type rm bytes tran; do
@@ -246,6 +246,35 @@ choose_disk() {
     DISK=${disks[$((choice - 1))]}
 }
 
+# ── Windows と並べるか ───────────────────────────────────────────────────
+# 選んだディスクに Windows（NTFS か BitLocker の区画と ESP）があり、空きが 30GB 以上あれば、残すか消すかを聞く
+DUAL=0
+choose_mode() {
+    lsblk -no FSTYPE "$DISK" | grep -qiE '^(ntfs|bitlocker)$' || return 0
+    local esp free gb ss
+    esp=$(lsblk -lnpo PARTTYPE "$DISK" | grep -ci c12a7328-f81f-11d2-ba4b-00a0c93ec93b || true)
+    free=$(sfdisk -F -q "$DISK" 2>/dev/null | awk 'NF >= 3 && $1 ~ /^[0-9]+$/ && $3 > b { b = $3 } END { print b + 0 }')
+    ss=$(blockdev --getss "$DISK" 2>/dev/null || echo 512)
+    gb=$((free / (1073741824 / ss)))
+    step "Windows was found on $DISK"
+    if [ "${esp:-0}" = 0 ] || [ "$gb" -lt 30 ]; then
+        echo "  To keep Windows, first make free space in Windows:"
+        echo "  Disk Management -> right-click C: -> Shrink Volume (30 GB or more, 60 GB recommended)."
+        echo "  Free space now: ${gb} GB.  You can also erase the whole disk (Windows will be lost)."
+        return 0
+    fi
+    echo "  1) Install next to Windows (keep Windows, use the ${gb} GB of free space)"
+    echo "     A menu to choose Theta OS or Windows appears at startup."
+    echo "  2) Erase the whole disk (Windows will be lost)"
+    lsblk -no FSTYPE "$DISK" | grep -qi bitlocker && \
+        warn "Windows uses BitLocker: keep the recovery key ready (Windows may ask for it once)."
+    local c
+    while true; do
+        c=$(ask "Choose [Enter = 1]: ")
+        case "${c:-1}" in 1) DUAL=1; return ;; 2) DUAL=0; return ;; esac
+    done
+}
+
 # ── パスワード ───────────────────────────────────────────────────────────
 PW=""
 choose_password() {
@@ -269,25 +298,31 @@ network
 fetch_repo
 choose_host
 choose_disk
+choose_mode
 choose_password
 
 step "Ready"
 echo "  Machine : $HOST"
-echo "  Disk    : $DISK ($(lsblk -dno SIZE "$DISK"))  <- everything on it will be ERASED"
+if [ "$DUAL" = 1 ]; then
+    echo "  Disk    : $DISK ($(lsblk -dno SIZE "$DISK"))  <- next to Windows (Windows is kept)"
+else
+    echo "  Disk    : $DISK ($(lsblk -dno SIZE "$DISK"))  <- everything on it will be ERASED"
+fi
 echo "  User    : kiwi"
+WORD=ERASE; [ "$DUAL" = 1 ] && WORD=KEEP
 while true; do
-    c=$(ask "Type ERASE to install, or q to quit: ")
-    [ "$c" = ERASE ] && break
+    c=$(ask "Type $WORD to install, or q to quit: ")
+    [ "$c" = "$WORD" ] && break
     [ "$c" = q ] && { echo "Nothing was changed."; exit 0; }
 done
 
 if [ "$DRY" = 1 ]; then
-    echo "(dry run) would run: THETA_HOST=$HOST THETA_DISK=$DISK sh $SRC/scripts/install.sh"
+    echo "(dry run) would run: THETA_HOST=$HOST THETA_DISK=$DISK THETA_DUALBOOT=$DUAL sh $SRC/scripts/install.sh"
     exit 0
 fi
 
 set -o pipefail
-if printf '%s\n' "$PW" | THETA_HOST="$HOST" THETA_DISK="$DISK" THETA_FORCE=1 THETA_YES=1 THETA_NO_POWEROFF=1 \
+if printf '%s\n' "$PW" | THETA_HOST="$HOST" THETA_DISK="$DISK" THETA_DUALBOOT="$DUAL" THETA_FORCE=1 THETA_YES=1 THETA_NO_POWEROFF=1 \
     THETA_PASSWORD_STDIN=1 THETA_LANG=en THETA_SRC="$SRC" THETA_REPO="$REPO" \
     sh "$SRC/scripts/install.sh" 2>&1 | tee /tmp/theta-install.log; then
     step "Theta OS is installed"

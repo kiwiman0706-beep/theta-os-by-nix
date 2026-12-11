@@ -148,8 +148,8 @@ ls result/iso/        # theta-os-installer-….iso
    1. **Wi-Fi**：近くの Wi-Fi が番号で並ぶので選び、パスワードを打つ（有線・スマホの USB テザリングなら何もしなくてよい）
    2. GitHub から設定を取ってくる
    3. **機種**：`hosts/list.tsv` の一覧から。この PC に合うものに `*` が付いている（Enter でそれ）
-   4. **ディスク**：入れる先（**中身は全部消える**。起動に使っている USB は出ない）
-   5. **パスワード**（Enter だけなら theta）→ `ERASE` と打つと始まる → 30 分〜1 時間 → USB を抜いて Enter で再起動
+   4. **ディスク**：入れる先（**中身は全部消える**。起動に使っている USB は出ない）。Windows が入っていて空きがあれば「Windows と並べるか・全部消すか」を聞く（下の「Windows と並べて入れる」）
+   5. **パスワード**（Enter だけなら theta）→ `ERASE`（並べるときは `KEEP`）と打つと始まる → 30 分〜1 時間 → USB を抜いて Enter で再起動
 
 - **Wi-Fi の一覧を USB に入れておく**：netinstall の USB には、書き込める小さな区画 **THETA-DATA**（32MB）が付いています。USB に書いたあと、パソコンに挿し直すと THETA-DATA というドライブが見えるので、そこに `theta-wifi.txt` を作ると、見つかった Wi-Fi に自動でつなぎます（中の `theta-wifi.example.txt` をコピーして名前を変えると楽）。1 行に 1 つ、`SSID` と `パスワード` をタブかカンマで区切る（`#` で始まる行は無視）。ほかの FAT・exFAT のドライブに置いても読みます
   ```
@@ -159,6 +159,23 @@ ls result/iso/        # theta-os-installer-….iso
   - パスワードが書いてあるので、入れ終わったら消すと安心です。Windows で THETA-DATA が見えないときは、もう 1 つのドライブ（ISO の方）だけが出ていることがあります。そのときは別の USB メモリに置いても同じです
 - 途中でやめたら `sudo theta-netinstall` でもう一度。うまくいかなかったときのログは `/tmp/theta-install.log`
 - 機種を足したら `hosts/list.tsv` にも 1 行足す（netinstall はこの一覧を GitHub から読む）
+
+## Windows と並べて入れる（デュアルブート）
+
+Windows 11（10）を残したまま、空いた所に Theta OS を入れます。電源を入れると **Theta OS と Windows を選ぶ画面**が出ます（Windows は自動で並びます）。netinstall の USB で入れます。
+
+**Windows でやっておくこと**
+1. **BitLocker（デバイスの暗号化）の回復キーを控える**：設定 → プライバシーとセキュリティ → デバイスの暗号化（または「BitLocker の管理」）。https://aka.ms/myrecoverykey でも見られます。起動のしくみが変わると、次に Windows を起動したとき 1 回だけ聞かれることがあります。心配なら暗号化を切っておく
+2. **場所を空ける**：スタートを右クリック →「ディスクの管理」→ C: を右クリック →「ボリュームの縮小」で **60GB 以上**（最低 30GB）。空いた所は「未割り当て」のままにする
+3. **高速スタートアップを切る**：コントロール パネル → 電源オプション →「電源ボタンの動作を選択する」→「高速スタートアップを有効にする」を外す（Windows の区画が半分眠ったままになるのを防ぐ）
+4. BIOS（UEFI）の設定で **セキュアブートを切る**（Windows 11 は切っても起動します）
+
+**入れる**：netinstall の USB で起動 → ディスクで Windows の入ったディスクを選ぶ → `1) Install next to Windows` → `KEEP` と打つ
+
+- 作る区画：空きの頭に **theta-boot**（1GB。Theta OS の起動のファイル）、残り全部に **theta-root**。Windows の区画と、Windows の起動用の区画（ESP）はそのまま使う（中に起動メニューを足すだけ）
+- 時計は Windows に合わせます（行き来しても 9 時間ずれない）
+- **入れたらすぐ、その PC の `hosts/<機種>/hardware-configuration.nix` を GitHub に反映**（`cp /etc/nixos/hardware-configuration.nix ~/theta-os-by-nix/hosts/<機種>/` → commit → push）。毎晩の自動の取り込みは GitHub の設定で作り直すので、前の（並べる前の）ままだと起動の区画がずれます
+- 設定のしくみ：`modules/system/base.nix` が、hardware-configuration に `/efi` があれば「Windows と並べた PC」として扱う
 
 ## GPD Pocket 2 に入れる
 

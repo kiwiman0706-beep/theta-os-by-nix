@@ -195,6 +195,8 @@
 - [ ] 動画の再生が GPU で（`vainfo`）
 
 ### GPD Pocket 2（gpd）
+
+- [ ] **Windows 11 と並べて入れる（デュアルブート）**：Windows で C: を縮めて空ける → netinstall で `1) Install next to Windows` → `KEEP`。起動メニューに Theta OS と Windows が出て、どちらも起動する。Windows が回復キーを聞いたら入れる。Windows とで時計がずれない。入れたあと hardware-configuration.nix を push してから毎晩の取り込みが通る — `scripts/install.sh`（THETA_DUALBOOT）・`netinstall/theta-netinstall.sh` の `choose_mode`・`modules/system/base.nix` の `dualBoot`
 - [x] 画面とタッチの向きが正しい（逆さなら `transform` を 1 ↔ 3）　✗ GPD Pocket 2：`transform = 1` ではログイン画面・デスクトップが 180° 逆さま（2026-12-08）→ 3 に変えた　✓ GPD Pocket 2 2026-12-08：画面の向きが合い、指で押して反応する（タッチではポインターは動かない）
 - [x] 起動の紋章（Plymouth）と文字の画面（TTY）が横向き（`video=eDP-1:panel_orientation=right_side_up`）。前は Linux の機種の見分けが当たらず、90° 傾いて縦のままだった — `hosts/gpd/default.nix`　✗ `video=DSI-1:…` では直らず、90° 傾いたまま。実機の画面の部品は `eDP-1`（`ls /sys/class/drm`：eDP-1・DP-1・HDMI-A-1、1200×1920）で DSI-1 は無い。機種の見分け（DMI）も「Default string」で、ドライバーの記録に向きの行が出ていない → `eDP-1` に直した。rebuild・再起動して確かめる（2026-12-08）
   - ✓ gpd 2026-12-09：起動の紋章が横向き（正しい向き）で出た。カーネルの記録に `cmdline forces connector eDP-1 panel_orientation to 3`。文字の画面（TTY、Ctrl+Alt+F3）も横向きで読める
