@@ -76,18 +76,43 @@ try_connect() { # ssid password
     return 1
 }
 
-# USB などにある theta-wifi.txt を探す（マウントされていないドライブは読み取り専用で一時的にマウント）
-wifi_files() {
-    local dev fs mp n=0
-    find / -maxdepth 4 \( -iname 'theta-wifi.txt' -o -iname 'wifi.txt' \) -path '/run/*' 2>/dev/null
-    lsblk -rpno NAME,FSTYPE,MOUNTPOINT 2>/dev/null | while read -r dev fs mp; do
+# USB などのドライブを、読み取り専用で /run/theta-media/N に付ける（Wi-Fi の一覧と追加パックを探すため。1 回だけ）
+# Ventoy の USB から起動したときは、起動に使っている区画を Ventoy が使っていて直接は付けられないので、
+# 親のディスクから区画の位置をずらして読む（loop・offset）
+MEDIA_LIST=/run/theta-media/list
+mount_media() {
+    [ -f "$MEDIA_LIST" ] && return 0
+    mkdir -p /run/theta-media; : > "$MEDIA_LIST"
+    local line NAME FSTYPE UUID MOUNTPOINT dev fs mp n=0 name pk start size seen=" "
+    ok() { echo "$mp" >> "$MEDIA_LIST"; [ -z "$UUID" ] || seen+="$UUID "; }
+    while read -r line; do
+        eval "$line"   # lsblk -P の NAME="…" FSTYPE="…" …
+        dev=$NAME; fs=$FSTYPE; mp=$MOUNTPOINT
         case "$fs" in vfat|exfat|ntfs|ntfs3|ext4|ext3|ext2|btrfs) ;; *) continue ;; esac
-        [ -z "$mp" ] || { ls "$mp"/theta-wifi.txt "$mp"/wifi.txt 2>/dev/null; continue; }
+        # Ventoy は同じ区画を 2 つの名前（/dev/sda1 と /dev/mapper/sda1）で見せるので、UUID で 1 回だけ
+        [ -n "$UUID" ] && [[ $seen == *" $UUID "* ]] && continue
+        if [ -n "$mp" ]; then ok; continue; fi
         n=$((n + 1)); mp=/run/theta-media/$n
         mkdir -p "$mp"
-        mount -o ro "$dev" "$mp" 2>/dev/null || { rmdir "$mp"; continue; }
-        if ls "$mp"/theta-wifi.txt "$mp"/wifi.txt 2>/dev/null; then :; else umount "$mp"; rmdir "$mp"; fi
-    done
+        if mount -o ro "$dev" "$mp" 2>/dev/null; then ok; continue; fi
+        name=${dev##*/}
+        pk=$(lsblk -no PKNAME "$dev" 2>/dev/null | head -n 1)
+        start=$(cat "/sys/class/block/$name/start" 2>/dev/null || true)
+        size=$(cat "/sys/class/block/$name/size" 2>/dev/null || true)
+        if [ -n "$pk" ] && [ -n "$start" ] && [ -n "$size" ] && \
+            mount -t "$fs" -o "ro,loop,offset=$((start * 512)),sizelimit=$((size * 512))" "/dev/$pk" "$mp" 2>/dev/null; then
+            ok; continue
+        fi
+        rmdir "$mp"
+    done < <(lsblk -Ppno NAME,FSTYPE,UUID,MOUNTPOINT 2>/dev/null)
+}
+media_dirs() { mount_media; cat "$MEDIA_LIST"; }
+
+# USB などにある theta-wifi.txt を探す
+wifi_files() {
+    local d
+    find / -maxdepth 4 \( -iname 'theta-wifi.txt' -o -iname 'wifi.txt' \) -path '/run/*' -not -path '/run/theta-media/*' 2>/dev/null
+    while read -r d; do ls "$d"/theta-wifi.txt "$d"/wifi.txt 2>/dev/null || true; done < <(media_dirs)
 }
 
 wifi_from_files() {
@@ -227,6 +252,7 @@ choose_disk() {
         [ "$type" = disk ] || continue
         [[ $name =~ loop|zram|/sr[0-9]|mmcblk[0-9]+(boot|rpmb) ]] && continue
         [ "$name" = "/dev/${live:-none}" ] && continue
+        lsblk -no LABEL "$name" 2>/dev/null | grep -qx Ventoy && continue   # 起動に使っている Ventoy の USB
         [ "$bytes" -ge 4000000000 ] 2>/dev/null || continue
         disks+=("$name")
         [ "$def" = 0 ] && [ "$rm" = 0 ] && [ "$bytes" -ge 20000000000 ] && def=${#disks[@]}
@@ -275,6 +301,48 @@ choose_mode() {
     done
 }
 
+# ── 追加パック（USB の theta-extras/。Office など、自分で入れたソフト）──────────────
+# theta-extras/ID.tar.zst（ホームからの相対パスで固めたもの）と ID.txt（1 行目＝名前、2 行目＝説明）。
+# 作るのは入れたあとの PC で theta-extra export（Office は theta-office2007 export）。番号で印を付け外しして選ぶ
+EXTRAS=(); EXTRA_ON=()
+choose_extras() {
+    local d f i c name desc
+    while read -r d; do
+        for f in "$d"/theta-extras/*.tar.zst; do [ -f "$f" ] && EXTRAS+=("$f"); done
+    done < <(media_dirs)
+    [ "${#EXTRAS[@]}" -gt 0 ] || return 0
+    for ((i = 0; i < ${#EXTRAS[@]}; i++)); do EXTRA_ON+=(1); done
+    step "Extra apps on the USB"
+    while true; do
+        for ((i = 0; i < ${#EXTRAS[@]}; i++)); do
+            f=${EXTRAS[$i]}; name=$(head -n 1 "${f%.tar.zst}.txt" 2>/dev/null || true); desc=$(sed -n 2p "${f%.tar.zst}.txt" 2>/dev/null || true)
+            printf '  %2d) [%s] %-28s %6s  %s\n' $((i + 1)) "$([ "${EXTRA_ON[$i]}" = 1 ] && echo x || echo ' ')" \
+                "${name:-$(basename "$f" .tar.zst)}" "$(du -h "$f" | cut -f1)" "$desc"
+        done
+        c=$(ask "Number to check/uncheck, a = all, n = none, Enter = OK: ")
+        case "$c" in
+            "") return 0 ;;
+            a) for ((i = 0; i < ${#EXTRAS[@]}; i++)); do EXTRA_ON[i]=1; done ;;
+            n) for ((i = 0; i < ${#EXTRAS[@]}; i++)); do EXTRA_ON[i]=0; done ;;
+            *[!0-9]*) ;;
+            *) if [ "$c" -ge 1 ] && [ "$c" -le "${#EXTRAS[@]}" ]; then
+                   i=$((c - 1)); EXTRA_ON[i]=$((1 - EXTRA_ON[i]))
+               fi ;;
+        esac
+        echo
+    done
+}
+install_extras() { # 入れたばかりのシステム（/mnt）の kiwi のホームに展開する
+    local i f home=/mnt/home/kiwi
+    for ((i = 0; i < ${#EXTRAS[@]}; i++)); do
+        [ "${EXTRA_ON[$i]}" = 1 ] || continue
+        f=${EXTRAS[$i]}
+        echo "Adding $(head -n 1 "${f%.tar.zst}.txt" 2>/dev/null || basename "$f") ..."
+        if tar -C "$home" --zstd -xf "$f" --no-same-owner; then echo "  OK"; else warn "  Could not add $f"; fi
+    done
+    chown -R 1000:100 "$home"
+}
+
 # ── パスワード ───────────────────────────────────────────────────────────
 PW=""
 choose_password() {
@@ -300,6 +368,7 @@ choose_host
 choose_disk
 choose_mode
 choose_password
+choose_extras
 
 step "Ready"
 echo "  Machine : $HOST"
@@ -309,6 +378,9 @@ else
     echo "  Disk    : $DISK ($(lsblk -dno SIZE "$DISK"))  <- everything on it will be ERASED"
 fi
 echo "  User    : kiwi"
+for ((i = 0; i < ${#EXTRAS[@]}; i++)); do
+    [ "${EXTRA_ON[$i]}" = 1 ] && echo "  Extra   : $(head -n 1 "${EXTRAS[$i]%.tar.zst}.txt" 2>/dev/null || basename "${EXTRAS[$i]}")"
+done
 WORD=ERASE; [ "$DUAL" = 1 ] && WORD=KEEP
 while true; do
     c=$(ask "Type $WORD to install, or q to quit: ")
@@ -325,6 +397,7 @@ set -o pipefail
 if printf '%s\n' "$PW" | THETA_HOST="$HOST" THETA_DISK="$DISK" THETA_DUALBOOT="$DUAL" THETA_FORCE=1 THETA_YES=1 THETA_NO_POWEROFF=1 \
     THETA_PASSWORD_STDIN=1 THETA_LANG=en THETA_SRC="$SRC" THETA_REPO="$REPO" \
     sh "$SRC/scripts/install.sh" 2>&1 | tee /tmp/theta-install.log; then
+    if [ "${#EXTRAS[@]}" -gt 0 ]; then step "Adding the extra apps"; install_extras; sync; fi
     step "Theta OS is installed"
     echo "  Log in as kiwi$([ -z "$PW" ] && echo ' / password theta (change it with passwd)')."
     ask "Remove the USB stick, then press Enter to restart: " >/dev/null

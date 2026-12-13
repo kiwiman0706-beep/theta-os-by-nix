@@ -11,3 +11,8 @@ Wi-Fi：ここに theta-wifi.txt を作ると、インストーラーが自動�
 （theta-wifi.example.txt をコピーして名前を変える）。
 1 行に 1 つ：SSID、タブかカンマ、パスワード。見つかった最初のものにつなぎます。
 パスワードが書いてあるので、使い終わったら消すと安心です。
+
+Big USB stick? Use Ventoy instead: copy the netinstall ISO onto a Ventoy USB.
+Put extra app packs (theta-extra export) in theta-extras/ on it; the installer
+lets you pick them with checkboxes.
+大きい USB なら Ventoy に ISO を置くだけでも使えます（README「1 本の USB にまとめる」）。

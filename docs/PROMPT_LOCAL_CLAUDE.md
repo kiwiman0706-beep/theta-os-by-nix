@@ -146,3 +146,32 @@ Theta OS を入れるための netinstall の USB を作りたいです（手元
 - API キー・パスワード・トークンはリポジトリに書かない
 - 返事は日本語で、短く
 ```
+
+## 1 本の USB にまとめてもらうとき（Ventoy：インストーラー＋Office など＋自分のファイル）
+
+大きい USB（64GB・128GB など）に Ventoy を入れ、netinstall の ISO と追加パック（Office 2007 など）を置きます。Office を入れてある Theta OS の PC（GPD Pocket 2 など）の Claude に、下の枠の中を貼ります。
+
+```
+128GB の USB メモリを、Theta OS のインストーラー＋追加パック（Wine の Office 2007 など）＋自分のファイル置き場にしたいです（Ventoy を使う）。
+リポジトリは ~/theta-os-by-nix。README.md の「1 本の USB にまとめる（Ventoy…）」を読んでから進める。
+
+進め方：
+1. cd ~/theta-os-by-nix && git pull && rebuild。theta-extra と theta-office2007 export が使えるか確かめる（theta-extra help）
+2. USB を挿して、lsblk で名前・大きさ・中身を見せる。中身を退避したいか私に聞き、要るなら退避先を決めてコピーする
+3. Ventoy を入れる（USB の中身は全部消える）
+   - 書き込む先（/dev/sdX・大きさ・型番）を私に見せ、私が「その USB で入れて」と言うまで入れない。内蔵の eMMC・ディスクには何があっても入れない
+   - NIXPKGS_ALLOW_INSECURE=1 nix shell --impure nixpkgs#ventoy -c sudo ventoy -i -g /dev/sdX（-g は GPT。古い BIOS の PC でも起動できる）
+   - 挿し直すと Ventoy（exFAT）というドライブが見える。マウントされた場所を確かめる
+4. インストーラーを置く：https://github.com/kiwiman0706-beep/theta-os-by-nix/releases/tag/netinstall の theta-netinstall-x86_64.iso と .sha256 を落とし、sha256 を照合してから Ventoy のドライブの一番上にコピー（DD はしない）
+5. Office 2007 を追加パックにする：theta-office2007 export（USB の theta-extras/ に office2007.tar.zst と office2007.txt ができる）。大きさを報告する
+   - 他にも入れたいソフトがあるか私に聞く。あれば theta-extra export ID "Name" "Description" <ホームからのパス>... で同じように（名前と説明は英語。インストーラーの文字の画面は日本語が出ない）
+   - theta-extra list で並ぶことを確かめる
+6. 私が望めば theta-wifi.txt を Ventoy のドライブの一番上に置く手順を案内する（1 行に「SSID,パスワード」）。パスワードは私が自分で打ち、この会話やリポジトリには書かない
+7. 安全に外す（sync → udisksctl unmount → power-off）。できた USB の中身の一覧と、残りの空きを報告
+8. 可能なら別の PC か VM で、Ventoy の画面 → theta-netinstall-x86_64.iso → 追加パックが [x] で並ぶ所まで試す（入れるまではしなくてよい）。結果を docs/HARDWARE_CHECK.md の「LiveUSB（live）」の Ventoy・追加パックの項目に ✓ / ✗ で書き、commit → push（git pull --rebase してから）
+
+守ること：
+- Office の本体・プロダクトキー・Wine の中身・tar.zst は、絶対に git に入れない・GitHub に上げない（USB と手元だけ）。commit 前に git status で確かめる
+- API キー・パスワード・トークンはリポジトリに書かない
+- 返事は日本語で、短く
+```

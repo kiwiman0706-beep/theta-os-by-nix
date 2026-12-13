@@ -234,6 +234,9 @@
 - [x] netinstall：Wi-Fi が番号で並び、選んでパスワードを打つとつながる。`theta-wifi.txt`（別の USB の FAT）があれば自動でつながる。有線・USB テザリングなら飛ばす — `netinstall/theta-netinstall.sh`　✓ GPD Pocket 2 2026-12-08（一覧から選んだ。theta-wifi.txt は未確認）
 - [ ] netinstall：機種の一覧に `*`（見当）が付き、GPD Pocket 2・MBA で正しく当たる。JIS の機種では打ったパスワードで入れたあとログインできる（loadkeys jp106）。入れ終わって再起動すると Theta OS が起動する — `hosts/list.tsv`・`scripts/install.sh`（THETA_LANG=en）　✓ GPD Pocket 2 2026-12-08：最後まで入り、再起動で Theta OS が起動した（`*` の当たりははっきり見ていない）
 - [x] GitHub Actions の「netinstall ISO」が動き、Releases の「netinstall」に ISO と sha256 が置かれる — `.github/workflows/netinstall-iso.yml`　✓ GitHub Actions 2026-12-08
+- [ ] Ventoy の USB：Ventoy を入れた USB に `theta-netinstall-x86_64.iso` をコピーし、Ventoy の画面で選ぶと netinstall が起動する（UEFI・古い BIOS）。インストール先の一覧に Ventoy の USB が出ない（QEMU の BIOS 起動で、起動・追加パックの一覧と印の切り替え・Wi-Fi のファイル・ディスクの一覧まで確認済み） — `netinstall/theta-netinstall.sh`（README「1 本の USB にまとめる」）
+- [ ] Ventoy の USB の `theta-wifi.txt` で自動で Wi-Fi につながる（起動中の区画は Ventoy が使っているので、親のディスクからずらして読む `mount_media`）
+- [ ] 追加パック：`theta-office2007 export` で USB の `theta-extras/` に office2007.tar.zst ができる。netinstall で `[x]` 付きで並び、番号で外せる。入れ終わった Theta OS で Office 2007 がメニューから起動する（Wine の中身の持ち主が kiwi） — `pkgs/theta-extra/`・`modules/system/windows-apps.nix`
 - [ ] 軽い USB（`nix build .#live-mini-iso`）が作れ、起動してインストーラーが出て、入れ終わった Theta OS にはアプリが全部ある — `flake.nix` の `live-mini-iso`・`theta.apps`
 - [ ] GPD Pocket 2 で LiveUSB を起動すると、デスクトップが横向き・1.5 倍で出る（上下が逆なら `hosts/live/default.nix` の `transform,1` を 3 に）。タッチも合う。インストーラーの機種で「GPD Pocket 2」が選ばれている — `hosts/live/default.nix`・`shell/installer.qml`
 - [ ] 起動して 3 秒ほどで「ようこそ」の画面（インストーラー）が真ん中に浮いて出る。「試してみる」で閉じ、START の「Theta OS をインストール」でまた開く — `shell/installer.qml`・`pkgs/theta-installer`・`hosts/live/default.nix`

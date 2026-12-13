@@ -160,6 +160,33 @@ ls result/iso/        # theta-os-installer-….iso
 - 途中でやめたら `sudo theta-netinstall` でもう一度。うまくいかなかったときのログは `/tmp/theta-install.log`
 - 機種を足したら `hosts/list.tsv` にも 1 行足す（netinstall はこの一覧を GitHub から読む）
 
+## 1 本の USB にまとめる（Ventoy：インストーラー＋アプリ＋自分のファイル）
+
+大きめの USB メモリ（64GB・128GB など）を、**インストーラーにもふつうのファイル置き場にも**使えます。[Ventoy](https://www.ventoy.net/) を入れた USB は、ISO を**ファイルとして置くだけ**で起動の選択肢に並び、残りの場所は exFAT のドライブ（名前 Ventoy）として Windows・Mac・Linux から読み書きできます。
+
+```
+Ventoy（exFAT のドライブ）
+├── theta-netinstall-x86_64.iso   … Theta OS のインストーラー（Releases から）
+├── Win11_….iso など               … ほかの ISO も置ける
+├── theta-wifi.txt                 … Wi-Fi の一覧（任意。書き方は上の netinstall と同じ）
+├── theta-extras/                  … 追加パック（Office など。入れるときに選ぶ）
+│   ├── office2007.tar.zst
+│   └── office2007.txt            … 1 行目＝名前、2 行目＝説明（英語で）
+└── 自分のファイル（何でも）
+```
+
+1. **USB に Ventoy を入れる**（**USB の中身は消える**ので先に退避）。Theta OS なら `sudo ventoy -i /dev/sdX`（`nix shell nixpkgs#ventoy`。古い版の部品があるので `NIXPKGS_ALLOW_INSECURE=1 nix shell --impure nixpkgs#ventoy`）。Windows なら Ventoy2Disk.exe。入れたあと挿し直すと Ventoy のドライブが見える
+2. `theta-netinstall-x86_64.iso` をそこへコピー（DD で書く必要はない）
+3. **追加パックを作る**（入れ終わった Theta OS で、USB を挿して）
+   - Office 2007：`theta-office2007 export`（Wine の中身・メニュー・アイコンを固めて、USB の `theta-extras/` に置く。数分）
+   - ほかのソフト：`theta-extra export ID "Name" "Description" <ホームからのパス>...`（例：`theta-extra export mygame "My Game" "Wine game" .wine-mygame .local/share/applications/wine`）。置き場は `-o <フォルダ>` でも選べる
+   - 一覧は `theta-extra list`、手で入れるなら `theta-extra install <ファイル>.tar.zst`
+4. USB から起動 → Ventoy の画面で `theta-netinstall-x86_64.iso` を選ぶ → いつもの netinstall。**パスワードのあとに USB の追加パックが印付き（`[x]`）で並ぶ**ので、番号で印を付け外しして Enter（`a`＝全部、`n`＝なし）。入れ終わると kiwi のホームに展開される
+
+- 追加パックの中身（Office の本体・プロダクトキーの入った Wine の中身など）は **GitHub に置かない**。USB と手元だけ
+- 起動に使っている Ventoy の USB は、インストール先の一覧に出ません
+- 中で使うもの：`pkgs/theta-extra/`（作る・入れる）、`netinstall/theta-netinstall.sh` の `mount_media`・`choose_extras`
+
 ## Windows と並べて入れる（デュアルブート）
 
 Windows 11（10）を残したまま、空いた所に Theta OS を入れます。電源を入れると **Theta OS と Windows を選ぶ画面**が出ます（Windows は自動で並びます）。netinstall の USB で入れます。

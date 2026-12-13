@@ -29,11 +29,27 @@ let
 
   office = pkgs.writeShellApplication {
     name = "theta-office2007";
-    runtimeInputs = [ wine pkgs.winetricks ];
+    runtimeInputs = [ wine pkgs.winetricks pkgs.theta-extra pkgs.findutils ];
     text = ''
       # 使い方：theta-office2007 /path/to/setup.exe   … 初回は下ごしらえをしてから、インストーラーを動かす
       #         theta-office2007                      … 下ごしらえだけ（または済んでいるか確かめる）
+      #         theta-office2007 export [フォルダ]     … 入れた Office を追加パック（office2007.tar.zst）にして USB へ
+      #                                                 （ほかの PC には netinstall のチェックボックスか theta-extra install で）
       export WINEPREFIX="''${WINEPREFIX:-$HOME/.local/share/wine/office2007}"
+      if [ "''${1:-}" = export ]; then
+        [ -f "$WINEPREFIX/.theta-ready" ] || { echo "まだ Office が入っていません"; exit 1; }
+        wineserver -k 2>/dev/null || true   # 動いている Office を止めてから固める
+        cd "$HOME"
+        # Wine の箱と、Wine が作った START の項目・メニュー・アイコン
+        mapfile -t paths < <(
+          printf '%s\n' "''${WINEPREFIX#"$HOME"/}"
+          for p in .local/share/applications/wine .config/menus/applications-merged .local/share/desktop-directories; do
+            [ -e "$p" ] && find "$p" -maxdepth 3 -iname '*wine*' -prune
+          done
+          [ -d .local/share/icons/hicolor ] && find .local/share/icons/hicolor -name '*.0.png'
+        )
+        exec theta-extra export ''${2:+-o "$2"} office2007 "Office 2007 (Wine)" "Word, Excel, PowerPoint 2007" "''${paths[@]}"
+      fi
       export WINEDEBUG=-all
       export WINE64=wine   # NixOS の Wine は新しい WoW64（1 本の wine で 32・64 ビット）。winetricks に教える
       if [ ! -f "$WINEPREFIX/.theta-ready" ]; then
