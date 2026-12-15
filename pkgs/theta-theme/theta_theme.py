@@ -24,6 +24,7 @@ import configparser
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -550,6 +551,169 @@ def render_gtk_css(t: dict) -> str:
         for k in ("window_bg_color", "view_bg_color", "headerbar_bg_color", "sidebar_bg_color"):
             pairs[k] = f"alpha({pairs[k]}, {op:.2f})"
     return f"/* theta-theme: {t['name']} */\n" + "".join(f"@define-color {k} {v};\n" for k, v in pairs.items())
+
+
+def lock_screen() -> tuple[float, float, float]:
+    """いちばん大きい画面の、論理の幅・高さ（回転とスケールを済ませたもの）とスケール。hyprlock の位置は論理の大きさで決める"""
+    best = None
+    try:
+        if on_niri():
+            out = subprocess.run(["niri", "msg", "-j", "outputs"], capture_output=True, text=True, timeout=3).stdout
+            for o in json.loads(out).values():
+                lg = o.get("logical") or {}
+                if lg.get("width"):
+                    cand = (lg["width"], lg["height"], lg.get("scale", 1.0))
+                    best = max(best or cand, cand, key=lambda x: x[0] * x[1])
+        else:
+            out = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=3).stdout
+            for m in json.loads(out):
+                w, h, sc = m["width"], m["height"], m.get("scale", 1.0) or 1.0
+                if m.get("transform", 0) % 2:
+                    w, h = h, w
+                cand = (w / sc, h / sc, sc)
+                best = max(best or cand, cand, key=lambda x: x[0] * x[1])
+    except Exception:
+        pass
+    return best or (1600.0, 900.0, 1.0)
+
+
+def lock_geometry(lw: float, lh: float) -> dict:
+    """ログイン画面（shell/BootScene.qml・greeter.qml）と同じ寸法。単位は論理の px、上から"""
+    ro, short = 426, min(lw, lh)
+    f = short * 0.22 / ro
+    g = dict(f=f, ro=ro, short=short, cx=lw / 2, cy=lh * 0.37, narrow=lw < 1600)
+    g["below"] = g["cy"] + ro * f * 1.20
+    g["fs"] = max(13, short * 0.016)
+    g["fw"], g["fh"] = ro * f * 1.5, g["fs"] * 2.3
+    return g
+
+
+def make_lock_scene(boot: Path, user: str, lw: float, lh: float, sc: float) -> Image.Image:
+    """SECURED の画面ロックの背景：ログイン画面と同じ（背景・上下のバー・紋章・THETA TERMINAL・USER の欄・下の警告）。
+    PASSWORD の欄と時計は hyprlock が上に置く。起動の画面（theta-plymouth）の部品で、画面の実の大きさで描く"""
+    g = lock_geometry(lw, lh)
+    W, H = round(lw * sc), round(lh * sc)
+    P = lambda v: v * sc
+    bg = Image.open(boot / "bg.png").convert("RGBA")
+    k = max(W / bg.width, H / bg.height)
+    bg = bg.resize((max(W, round(bg.width * k)), max(H, round(bg.height * k))), Image.LANCZOS)
+    im = bg.crop(((bg.width - W) // 2, (bg.height - H) // 2, (bg.width - W) // 2 + W, (bg.height - H) // 2 + H))
+    ov = Image.new("RGBA", (W * 2, H * 2)); d = ImageDraw.Draw(ov)   # 線をなめらかに：2 倍で描いて縮める
+    Q = lambda v: v * sc * 2
+    tabW, dockW, slope = (400, 240, 26) if g["narrow"] else (520, 312, 26)
+    x0, d0, by = (lw - tabW) / 2, (lw - dockW) / 2, lh - 44
+    d.rectangle([0, 0, Q(lw), Q(46)], fill=(2, 6, 14, 250))
+    d.rectangle([0, Q(by), Q(lw), Q(lh)], fill=(2, 6, 14, 250))
+    top = [(0, 46), (x0 - slope, 46), (x0, 56), (x0 + tabW, 56), (x0 + tabW + slope, 46), (lw, 46)]
+    bot = [(0, by), (d0 - slope, by), (d0, by - 10), (d0 + dockW, by - 10), (d0 + dockW + slope, by), (lw, by)]
+    d.polygon([(Q(x), Q(y)) for x, y in top + [(lw, 0), (0, 0)]], fill=(4, 9, 23, 250))
+    d.polygon([(Q(x), Q(y)) for x, y in bot + [(lw, lh), (0, lh)]], fill=(4, 9, 23, 250))
+    d.line([(Q(x), Q(y)) for x, y in top], fill="#D9B45A", width=max(2, round(Q(1.5))))
+    d.line([(Q(x), Q(y)) for x, y in bot], fill="#D9B45A", width=max(2, round(Q(1.5))))
+    rt = [(0, 42), (x0 - slope - 1.5, 42), (x0 - 1.5, 52), (x0 + tabW + 1.5, 52), (x0 + tabW + slope + 1.5, 42), (lw, 42)]
+    rb = [(0, by + 4), (d0 - slope - 1.5, by + 4), (d0 - 1.5, by - 6), (d0 + dockW + 1.5, by - 6), (d0 + dockW + slope + 1.5, by + 4), (lw, by + 4)]
+    d.line([(Q(x), Q(y)) for x, y in rt], fill="#7E1F2C", width=max(2, round(Q(2))))
+    d.line([(Q(x), Q(y)) for x, y in rb], fill="#7E1F2C", width=max(2, round(Q(2))))
+    # 8 つの青い菱形（止まった形）
+    for i in range(8):
+        a = i * math.pi / 4
+        x, y = g["cx"] + g["ro"] * g["f"] * 1.16 * math.cos(a), g["cy"] + g["ro"] * g["f"] * 1.16 * math.sin(a)
+        r = 9 * 1.2 * g["f"] / 2 * 1.414
+        d.polygon([(Q(x), Q(y - r)), (Q(x + r), Q(y)), (Q(x), Q(y + r)), (Q(x - r), Q(y))], fill="#4FA8E8")
+    # USER の欄（名前は入れたまま。打てるのは PASSWORD だけ）
+    ux, uy = g["cx"] - g["fw"] / 2, g["below"]
+    ov2 = ov.resize((W, H), Image.LANCZOS)
+    im.alpha_composite(ov2)
+    size = round(P(1200 * g["f"]))
+    for name in ("halo.png", "seal.png", "glint.png"):
+        p = boot / name
+        if p.exists():
+            pic = Image.open(p).convert("RGBA").resize((size, size), Image.LANCZOS)
+            im.alpha_composite(pic, (round(P(g["cx"]) - size / 2), round(P(g["cy"]) - size / 2)))
+    title = Image.open(boot / "title.png").convert("RGBA")
+    title = title.resize((round(P(title.width * g["f"])), round(P(title.height * g["f"]))), Image.LANCZOS)
+    im.alpha_composite(title, (round(P(g["cx"]) - title.width / 2), round(P(g["below"]))))
+    bar_y = g["below"] + title.height / sc + g["short"] * 0.018
+    uy = bar_y + g["short"] * 0.012
+    g["user_y"] = uy
+    d = ImageDraw.Draw(im)
+    box = Image.new("RGBA", (round(P(g["fw"])), round(P(g["fh"]))), (0, 0, 0, 90))
+    ImageDraw.Draw(box).rectangle([0, 0, box.width - 1, box.height - 1], outline=(217, 180, 90, 102), width=max(1, round(sc)))
+    im.alpha_composite(box, (round(P(ux)), round(P(uy))))
+    fm = font("mono", round(P(g["fs"] * 1.05)))
+    d.text((P(ux + g["fs"] * 0.7), P(uy + g["fh"] / 2)), user, font=fm, fill="#EEE6CF", anchor="lm")
+    fd = font("oswald", round(P(g["fs"] * 0.9)))
+    py = uy + g["fh"] + g["fs"] * 0.6
+    hy = py + g["fh"] + g["fs"] * 0.9
+    tr = P(3)                                   # 字の間（ログイン画面の letterSpacing 3）
+    wid = lambda w: sum(fd.getlength(ch) for ch in w) + tr * (len(w) - 1)
+    tri, gap = P(g["fs"] * 0.42), P(g["fs"] * 1.1)   # ▸ は Oswald に無いので三角を描く
+    x = P(g["cx"]) - (wid("ENTER") + gap * 2 + tri + wid("UNLOCK")) / 2
+    mid = P(hy) + fd.getbbox("E")[1] + (fd.getbbox("E")[3] - fd.getbbox("E")[1]) / 2
+    for i, w in enumerate(("ENTER", "UNLOCK")):
+        for ch in w:
+            d.text((x, P(hy)), ch, font=fd, fill="#AEB7CC")
+            x += fd.getlength(ch) + tr
+        if i == 0:
+            x += gap - tr
+            d.polygon([(x, mid - tri / 2), (x + tri, mid), (x, mid + tri / 2)], fill="#AEB7CC")
+            x += tri + gap
+    note = boot / "notice.png"
+    if note.exists():
+        n = Image.open(note).convert("RGBA")
+        n = n.resize((round(P(n.width)), round(P(n.height))), Image.LANCZOS)
+        im.alpha_composite(n, (round(P(g["cx"]) - n.width / 2), round(P(lh - 44 - 18) - n.height)))
+    return im
+
+
+def render_hyprlock_secured(t: dict, lock_bg: Path, lw: float, lh: float, sc: float) -> str:
+    """SECURED：ログイン画面と同じ並び。PASSWORD の欄はログイン画面の位置、時計は上のバーの真ん中に小さく"""
+    g = lock_geometry(lw, lh)
+    boot = Path(os.environ.get("THETA_LOCK_SEAL", "")).parent
+    title_h = 0.0
+    try:
+        title_h = Image.open(boot / "title.png").height * g["f"]
+    except Exception:
+        pass
+    uy = g["below"] + title_h + g["short"] * 0.018 + g["short"] * 0.012
+    py = uy + g["fh"] + g["fs"] * 0.6
+    pos_y = round((lh / 2 - (py + g["fh"] / 2)) * sc)   # hyprlock の位置・大きさは実の px（スケールを掛ける）
+    return f"""# theta-theme: {t['name']}（SECURED：ログイン画面と同じ並び。背景は lock.png）
+general {{
+    hide_cursor = true
+}}
+background {{
+    path = {lock_bg}
+    blur_passes = 0
+}}
+label {{
+    text = cmd[update:1000] date +%H:%M
+    color = rgba(217, 180, 90, 0.75)
+    font_family = {t['fonts']['display']}
+    font_size = {round(15 * sc)}
+    position = 0, {round(-14 * sc)}
+    halign = center
+    valign = top
+}}
+input-field {{
+    size = {round(g['fw'] * sc)}, {round(g['fh'] * sc)}
+    outline_thickness = {max(1, round(sc))}
+    outer_color = rgba(217, 180, 90, 0.6)
+    inner_color = rgba(0, 0, 0, 0.35)
+    font_color = rgb(238, 230, 207)
+    check_color = rgb(217, 180, 90)
+    fail_color = rgb(200, 60, 70)
+    font_family = {t['fonts']['mono']}
+    rounding = 0
+    dots_center = true
+    fade_on_empty = false
+    placeholder_text = <span foreground="##7884A3">PASSWORD</span>
+    fail_text = ACCESS DENIED
+    position = 0, {pos_y}
+    halign = center
+    valign = center
+}}
+"""
 
 
 def render_hyprlock(t: dict, wallpaper: Path) -> str:
@@ -1730,7 +1894,14 @@ def render(t: dict, out: Path, size: tuple[int, int] | None = None) -> None:
     (out / "rofi.rasi").write_text(render_rofi(t))
     (out / "mako.conf").write_text(render_mako(t))
     (out / "gtk.css").write_text(render_gtk_css(t))
-    (out / "hyprlock.conf").write_text(render_hyprlock(t, out / "wallpaper.png"))
+    boot = Path(os.environ.get("THETA_LOCK_SEAL", "")).parent
+    if t["style"] == "agency" and (boot / "seal.png").exists():
+        import getpass
+        lw, lh, sc = lock_screen()
+        make_lock_scene(boot, getpass.getuser(), lw, lh, sc).convert("RGB").save(out / "lock.png")
+        (out / "hyprlock.conf").write_text(render_hyprlock_secured(t, out / "lock.png", lw, lh, sc))
+    else:
+        (out / "hyprlock.conf").write_text(render_hyprlock(t, out / "wallpaper.png"))
     write_app_themes(t, out)
     (out / "theme.json").write_text(json.dumps(t, ensure_ascii=False, indent=2))
     if t.get("core"):

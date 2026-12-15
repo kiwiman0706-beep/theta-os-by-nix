@@ -24,7 +24,7 @@
 - [ ] ディスクの暗号化を使うとき、起動の画面のパスフレーズの欄が進み具合の下に出る
 - [ ] GPD（縦長の画面を回す）・MacBook Air（1440×900）で、紋章と下の文字・警告の札が重ならない
 
-- [ ] 画面ロック（Super+Ctrl+L・ふたを閉じて開く）に、起動の画面と同じ金の紋章がパネルの上に出る。パスワードの欄が空でも見える。GPD Pocket 2 の小さな画面で紋章とパネルが重ならない — `pkgs/theta-theme/theta_theme.py` の `render_hyprlock`・`pkgs/theta-plymouth/render.py`（lock-seal.png）
+- [ ] 画面ロック（Super+Ctrl+L・ふたを閉じて開く）：SECURED ではログイン画面と同じ並び（上下のバー・紋章・THETA TERMINAL・USER の欄・PASSWORD の欄・下の警告。時計は上のバーの真ん中に小さく）。PASSWORD の欄が絵の USER の欄の真下にぴったり来る（GPD Pocket 2 の 1.5 倍・回転でも）。画面をつなぎ替えたら `theta-theme apply secured` で作り直す。ほかのテーマはパネルの上に紋章 — `pkgs/theta-theme/theta_theme.py` の `make_lock_scene`・`render_hyprlock_secured`（背景は ~/.local/state/theta/current/lock.png）
 
 ## 2. バー・ドック・板（SECURED）
 
