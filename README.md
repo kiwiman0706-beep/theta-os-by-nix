@@ -175,7 +175,7 @@ Ventoy（exFAT のドライブ）
 └── 自分のファイル（何でも）
 ```
 
-1. **USB に Ventoy を入れる**（**USB の中身は消える**ので先に退避）。Theta OS なら `sudo ventoy -i /dev/sdX`（`nix shell nixpkgs#ventoy`。古い版の部品があるので `NIXPKGS_ALLOW_INSECURE=1 nix shell --impure nixpkgs#ventoy`）。Windows なら Ventoy2Disk.exe。入れたあと挿し直すと Ventoy のドライブが見える
+1. **USB に Ventoy を入れる**（**USB の中身は消える**ので先に退避）。Theta OS なら `NIXPKGS_ALLOW_UNFREE=1 NIXPKGS_ALLOW_INSECURE=1 nix shell --impure nixpkgs#ventoy -c sudo ventoy -i -g /dev/sdX`（Ventoy は自由でない部品と古い版の部品を含むので、2 つとも許す。`-g` は GPT。消してよいか 2 回聞かれるので `y`。`!` からではパスワード・y を打てないことがあるので、自分のターミナルで）。Windows なら Ventoy2Disk.exe。入れたあと挿し直すと Ventoy のドライブが見える
 2. `theta-netinstall-x86_64.iso` をそこへコピー（DD で書く必要はない）
 3. **追加パックを作る**（入れ終わった Theta OS で、USB を挿して）
    - Office 2007：`theta-office2007 export`（Wine の中身・メニュー・アイコンを固めて、USB の `theta-extras/` に置く。数分）
