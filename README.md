@@ -186,6 +186,7 @@ Ventoy（exFAT のドライブ）
 - 追加パックの中身（Office の本体・プロダクトキーの入った Wine の中身など）は **GitHub に置かない**。USB と手元だけ
 - 起動に使っている Ventoy の USB は、インストール先の一覧に出ません
 - **LiveUSB の ISO（`theta-os-live-….iso`）も置ける**：Ventoy の画面で選ぶと、試せるデスクトップが起動して、「Theta OS をインストール」からその PC に入れられる。入れる画面の「確認」に USB の追加パックが印付きで並び（押して付け外し）、`theta-wifi.txt` の Wi-Fi が見えれば自分でつなぐ。Ventoy の USB は入れる先に出ない
+- **Windows 11 も置ける（Rufus の軽量化と同じ）**：USB に `windows/` を作って Win11 の ISO を置き、`docs/ventoy/` の `ventoy.json`・`win11-light.xml` を USB の `ventoy/` へ。Ventoy が TPM・CPU（GPD Pocket 2 の第 7 世代など）の確認を飛ばし、ISO を選ぶと「win11-light.xml を使うか」を聞く。使うと Microsoft アカウントなし（ローカルアカウント）・プライバシーの質問なし・BitLocker を自動で入れない。ディスクの区切りは自分で選ぶ（Theta OS と並べるなら下の「Windows と並べて入れる」）。Win11 の ISO は Microsoft のサイトからブラウザで（自動で落とすのは Microsoft に止められる）
 - **USB を最新にする**：USB を挿して、START の「Theta OS の USB を最新にする」（`theta-usb-update`）。設定を取り込んで LiveUSB の ISO を作り直し（30 分〜1 時間）、netinstall の ISO も Releases から新しくし、聞いてから Office の追加パックを作り直す。どれも中身を照合してから入れ替えるので、途中で止まっても古いものが残る
 - 中で使うもの：`pkgs/theta-extra/`（作る・入れる）、`netinstall/theta-netinstall.sh` の `mount_media`・`choose_extras`、LiveUSB は `pkgs/theta-installer/media.sh`・`shell/installer.qml`、最新にするのは `pkgs/theta-usb-update/`
 
