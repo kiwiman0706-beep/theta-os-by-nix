@@ -98,6 +98,10 @@ for m in (1.16, 1.07):
     circle(hd, RO * m, outline=(153, 209, 255, 90), width=int(1.2 * SS))
 down(halo).save(f"{out}/halo.png")
 
+# ── 画面ロック（hyprlock）の紋章：光の輪＋紋章＋外輪の光を 1 枚に（theta-theme が hyprlock.conf に置く）
+lock = down(halo); lock.alpha_composite(down(seal)); lock.alpha_composite(glint)
+lock = lock.crop(lock.getbbox()); lock.thumbnail((640, 640), Image.LANCZOS); lock.save(f"{out}/lock-seal.png")
+
 # ── 紋章の下の見出し「THETA TERMINAL」と、警告の札（⚠ と注意書き）
 def spaced(text, font, fill, track):
     w = sum(font.getlength(ch) for ch in text) + track * (len(text) - 1)

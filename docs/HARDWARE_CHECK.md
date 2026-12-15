@@ -24,6 +24,8 @@
 - [ ] ディスクの暗号化を使うとき、起動の画面のパスフレーズの欄が進み具合の下に出る
 - [ ] GPD（縦長の画面を回す）・MacBook Air（1440×900）で、紋章と下の文字・警告の札が重ならない
 
+- [ ] 画面ロック（Super+Ctrl+L・ふたを閉じて開く）に、起動の画面と同じ金の紋章がパネルの上に出る。パスワードの欄が空でも見える。GPD Pocket 2 の小さな画面で紋章とパネルが重ならない — `pkgs/theta-theme/theta_theme.py` の `render_hyprlock`・`pkgs/theta-plymouth/render.py`（lock-seal.png）
+
 ## 2. バー・ドック・板（SECURED）
 
 - [ ] START と検索（Super+Space）が、ほかの窓を押すと閉じる（Esc を押さなくてよい）。マウスを動かしただけでは閉じない（follow_mouse との相性）— `shell/AgencyStart.qml`・`AgencySearch.qml`・`Ui.qml`

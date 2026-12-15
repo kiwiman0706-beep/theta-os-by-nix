@@ -486,6 +486,19 @@ element selected element-text {{ text-color: {c['accent']}; }}
 def render_mako(t: dict) -> str:
     c, f = t["colors"], t["fonts"]
     gazee = t["style"] == "gazee"
+    # 起動の画面（Plymouth）と同じ金の紋章を、パネルの上に（無ければパネルだけ。パネルは紋章のぶん下げる）
+    seal = os.environ.get("THETA_LOCK_SEAL", "")
+    dy = -90 if seal and Path(seal).exists() else 0
+    seal_block = f"""image {{
+    path = {seal}
+    size = 250
+    rounding = -1
+    border_size = 0
+    position = 0, 190
+    halign = center
+    valign = center
+}}
+""" if dy else ""
     return f"""# theta-theme: {t['name']}
 font={f['ui'] if gazee else f['mono']} 11
 background-color={glass(t, c['panel'])[0]}{aa(glass(t, c['panel'])[1])}
@@ -542,6 +555,19 @@ def render_gtk_css(t: dict) -> str:
 def render_hyprlock(t: dict, wallpaper: Path) -> str:
     c, f = t["colors"], t["fonts"]
     gazee = t["style"] == "gazee"
+    # 起動の画面（Plymouth）と同じ金の紋章を、パネルの上に（無ければパネルだけ。パネルは紋章のぶん下げる）
+    seal = os.environ.get("THETA_LOCK_SEAL", "")
+    dy = -90 if seal and Path(seal).exists() else 0
+    seal_block = f"""image {{
+    path = {seal}
+    size = 250
+    rounding = 0
+    border_size = 0
+    position = 0, 190
+    halign = center
+    valign = center
+}}
+""" if dy else ""
     return f"""# theta-theme: {t['name']}
 general {{
     hide_cursor = true
@@ -556,7 +582,7 @@ shape {{
     rounding = {t['shape']['radius']}
     border_size = {3 if gazee else 1}
     border_color = {hypr(c['line'] if gazee else c['accent'])}
-    position = 0, 0
+    position = 0, {dy}
     halign = center
     valign = center
 }}
@@ -565,7 +591,7 @@ label {{
     color = {hypr(c['onAccent'] if gazee else c['accent'])}
     font_family = {f['display']}
     font_size = 14
-    position = {'-170, 132' if gazee else '0, 110'}
+    position = {'-170, ' + str(132 + dy) if gazee else '0, ' + str(110 + dy)}
     halign = center
     valign = center
 }}
@@ -574,7 +600,7 @@ label {{
     color = {hypr(c['fg'])}
     font_family = {f['display']}
     font_size = 64
-    position = 0, 30
+    position = 0, {30 + dy}
     halign = center
     valign = center
 }}
@@ -588,11 +614,12 @@ input-field {{
     fail_color = {hypr(c['launch'])}
     rounding = {t['shape']['radius']}
     placeholder_text = パスワード
-    position = 0, -70
+    fade_on_empty = false
+    position = 0, {-70 + dy}
     halign = center
     valign = center
 }}
-"""
+""" + seal_block
 
 
 # ---------------------------------------------------------------- 壁紙・見本
