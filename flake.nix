@@ -50,6 +50,7 @@
         theta-seal-ans = final.callPackage ./pkgs/theta-seal-ans { };
         theta-thumbnailers = final.callPackage ./pkgs/theta-thumbnailers { };
         theta-extra = final.callPackage ./pkgs/theta-extra { };
+        theta-usb-update = final.callPackage ./pkgs/theta-usb-update { };
         sushi = final.callPackage ./pkgs/theta-sushi { inherit (prev) sushi; };  # Space のプレビューで EPUB も
         theta-music-hatch = final.callPackage ./pkgs/theta-music-hatch { };
       };

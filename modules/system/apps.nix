@@ -12,6 +12,7 @@ in
     pkgs.waydroid-helper   # Waydroid の設定と拡張（ARM 用アプリのための libndk／libhoudini、GApps など）
     pkgs.theta-android     # theta-android setup / apk / show
     pkgs.theta-voice       # 声でアプリを起動（Super+M・START の長押し。聞き取りはオフラインの Vosk）
+    pkgs.theta-usb-update  # Ventoy の USB を最新にする（メニュー「Theta OS の USB を最新にする」）
     pkgs.theta-extra       # 追加パック（Office など、USB に持ち歩くソフト）を作る・入れる。theta-extra list
     pkgs.artcraft          # ArtCraft Launcher（PhotoCraft・WordCraft・DeckCraft・GridCraft…）を最新で
     pkgs.claude-code       # claude

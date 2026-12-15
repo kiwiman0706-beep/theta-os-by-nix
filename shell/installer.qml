@@ -112,6 +112,47 @@ ShellRoot {
         onTriggered: { if (!wifiScan.running) wifiScan.running = true; }
     }
 
+    // ── USB の追加パック・Wi-Fi の一覧（Ventoy の USB の theta-extras/・theta-wifi.txt。README「1 本の USB にまとめる」）
+    readonly property string media: Quickshell.env("THETA_INSTALL_MEDIA") ?? ""
+    property var extras: []          // [{ file, name, size, desc, on }]
+    readonly property var extrasOn: extras.filter(e => e.on)
+    Process {
+        id: extrasScan
+        running: root.media !== ""
+        command: root.dryrun ? [root.media, "extras"] : ["sudo", "-n", root.media, "extras"] // 試しの表示では偽の手伝いを root なしで
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = [];
+                for (const l of text.split("\n")) {
+                    const f = l.split("\t");
+                    if (f.length >= 2 && f[0]) out.push({ file: f[0], name: f[1], size: f[2] ?? "", desc: f[3] ?? "", on: true });
+                }
+                root.extras = out;
+            }
+        }
+    }
+    function toggleExtra(i) { const e = extras.slice(); e[i] = Object.assign({}, e[i], { on: !e[i].on }); extras = e; }
+    // theta-wifi.txt にある Wi-Fi が見えたら、1 回だけ自分でつなぐ
+    property var wifiKnown: []       // [{ ssid, pw }]
+    property bool wifiTried: false
+    Process {
+        id: wifiFile
+        running: root.media !== ""
+        command: root.dryrun ? [root.media, "wifi"] : ["sudo", "-n", root.media, "wifi"] // 試しの表示では偽の手伝いを root なしで
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = [];
+                for (const l of text.split("\n")) { const i = l.indexOf("\t"); if (i > 0) out.push({ ssid: l.slice(0, i), pw: l.slice(i + 1) }); }
+                root.wifiKnown = out;
+            }
+        }
+    }
+    onWifisChanged: {
+        if (wifiTried || online || joining !== "" || wifiKnown.length === 0) return;
+        const k = wifiKnown.find(w => wifis.some(n => n.ssid === w.ssid));
+        if (k) { wifiTried = true; join(k.ssid, k.pw); }
+    }
+
     // ── ディスク（起動に使っている USB メモリ・CD・メモリの上のディスクは出さない）
     property var disks: []
     Process {
@@ -128,6 +169,8 @@ ShellRoot {
                 for (const d of (j.blockdevices ?? [])) {
                     if (d.type !== "disk" || /^(loop|zram|sr|ram)/.test(d.name) || /^mmcblk\d+(boot|rpmb)/.test(d.name)) continue;
                     if (d.name === live || Number(d.size) < 4e9) continue;
+                    // 起動に使っている Ventoy の USB は出さない（Ventoy から起動すると /iso の元が Ventoy の仕組みの中になり、上の live では見分けられない）
+                    if ((d.children ?? []).some(c => c.label === "Ventoy" || c.label === "VTOYEFI")) continue;
                     const parts = (d.children ?? []).map(c => [c.label, c.fstype].filter(x => x).join(" ")).filter(x => x);
                     out.push({ path: d.path, size: Number(d.size), model: (d.model ?? "").trim() || d.name, tran: d.tran ?? "", removable: d.rm === true || d.rm === "1", parts: parts });
                 }
@@ -146,7 +189,8 @@ ShellRoot {
         { key: "ハードウェア設定", label: "この PC の部品を調べ、設定を取ってくる" },
         { key: "インストール", label: "Theta OS を入れる（いちばん長い）" },
         { key: "設定一式", label: "設定一式をホームに置く" },
-        { key: "パスワード", label: "パスワードを付ける" }
+        { key: "パスワード", label: "パスワードを付ける" },
+        { key: "追加のアプリ", label: "USB の追加のアプリを入れる" }
     ]
     property int step: -1
     property var log: []
@@ -190,9 +234,10 @@ ShellRoot {
             + " echo '== 設定一式を置く'; sleep 1; read -r pw; echo '== パスワードを付ける'; sleep 1; echo '== 完了'";
         installer.command = dryrun
             ? ["sh", "-c", fake]
-            : ["bash", "-c", "set -o pipefail; sudo -n env PATH=\"$PATH\" \"$@\" sh \"$THETA_INSTALL_SCRIPT\" 2>&1 | tee /tmp/theta-install.log", "theta-install",
+            : ["bash", "-c", "set -o pipefail; { sudo -n env PATH=\"$PATH\" \"$@\" sh \"$THETA_INSTALL_SCRIPT\" && if [ -n \"$EXTRAS\" ]; then echo '== 追加のアプリ'; printf '%s\\n' \"$EXTRAS\" | xargs -d '\\n' sudo -n \"$THETA_INSTALL_MEDIA\" apply \"/mnt/home/$THETA_INSTALL_USER\"; fi; } 2>&1 | tee /tmp/theta-install.log", "theta-install",
                "THETA_HOST=" + host, "THETA_DISK=" + disk.path, "THETA_USER=" + userName,
                "THETA_FORCE=1", "THETA_YES=1", "THETA_NO_POWEROFF=1", "THETA_PASSWORD_STDIN=1"];
+        installer.environment = { EXTRAS: extrasOn.map(e => e.file).join("\n") };
         installer.running = true;
     }
 
@@ -495,6 +540,26 @@ ShellRoot {
                         }
                     }
                 }
+                // USB の追加のアプリ（Office など）。印を付けたものを、入れ終わったあとホームに入れる
+                Column {
+                    visible: root.extras.length > 0
+                    width: parent.width; spacing: 6
+                    Text { text: "USB の追加のアプリ（押すと印の付け外し）"; color: Theme.muted; font { family: Theme.ui; pixelSize: 14 } }
+                    Repeater {
+                        model: root.extras
+                        delegate: Item {
+                            required property var modelData
+                            required property int index
+                            width: parent.width; height: 28
+                            Rectangle { width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter; color: modelData.on ? Theme.accent : "transparent"; border.color: Theme.accent
+                                Text { anchors.centerIn: parent; text: "✓"; visible: modelData.on; color: Theme.onAccent; font.pixelSize: 14 } }
+                            Text { x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32; elide: Text.ElideRight
+                                text: modelData.name + "　" + modelData.size + (modelData.desc ? "　" + modelData.desc : "")
+                                color: Theme.fg; font { family: Theme.ui; pixelSize: 14 } }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleExtra(index) }
+                        }
+                    }
+                }
                 Item { width: 1; height: 6 }
                 Item {
                     width: parent.width; height: 74
@@ -521,7 +586,7 @@ ShellRoot {
                 Column {
                     spacing: 7
                     Repeater {
-                        model: root.steps
+                        model: root.extrasOn.length ? root.steps : root.steps.slice(0, -1)
                         delegate: Row {
                             required property var modelData
                             required property int index

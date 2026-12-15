@@ -238,6 +238,8 @@
 - [ ] Ventoy の USB の `theta-wifi.txt` で自動で Wi-Fi につながる（起動中の区画は Ventoy が使っているので、親のディスクからずらして読む `mount_media`）
 - [ ] 追加パック：`theta-office2007 export` で USB の `theta-extras/` に office2007.tar.zst ができる。netinstall で `[x]` 付きで並び、番号で外せる。入れ終わった Theta OS で Office 2007 がメニューから起動する（Wine の中身の持ち主が kiwi） — `pkgs/theta-extra/`・`modules/system/windows-apps.nix`
   - ✓ gpd 2026-12-15：512GB（466G）の USB に Ventoy 1.1.12 を GPT で入れた（`-g`）。ISO を置いて sha256 一致、`theta-office2007 export` で office2007.tar.zst（1.4G、zstd -t で壊れていない）ができ、`theta-extra list` に並んだ。theta-wifi.txt も置いた。USB から起動して `[x]` で並ぶ所は、まだ試していない（別の PC で）
+- [ ] Ventoy の USB の LiveUSB の ISO：起動 → デスクトップ →「Theta OS をインストール」で、入れる先に Ventoy の USB が出ない・確認の画面に追加パックが印付きで並ぶ・theta-wifi.txt の Wi-Fi に自分でつなぐ・入れ終わると Office がメニューにある — `shell/installer.qml`・`pkgs/theta-installer/media.sh`
+- [ ] START の「Theta OS の USB を最新にする」（`theta-usb-update`）：ターミナルの窓で、Ventoy の USB を見つけ、LiveUSB の ISO を作って置き換え、netinstall を新しくし、Office を作り直すか聞く — `pkgs/theta-usb-update/`
   - ✗ README の Ventoy のコマンド：`NIXPKGS_ALLOW_INSECURE=1` だけでは足りず、自由でない部品として止まる → `NIXPKGS_ALLOW_UNFREE=1` も付けるよう直した。`ventoy -i` は y を 2 回聞くので、`!` ではなく自分のターミナルで
 - [ ] 軽い USB（`nix build .#live-mini-iso`）が作れ、起動してインストーラーが出て、入れ終わった Theta OS にはアプリが全部ある — `flake.nix` の `live-mini-iso`・`theta.apps`
 - [ ] GPD Pocket 2 で LiveUSB を起動すると、デスクトップが横向き・1.5 倍で出る（上下が逆なら `hosts/live/default.nix` の `transform,1` を 3 に）。タッチも合う。インストーラーの機種で「GPD Pocket 2」が選ばれている — `hosts/live/default.nix`・`shell/installer.qml`
