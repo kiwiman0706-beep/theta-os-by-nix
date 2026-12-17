@@ -574,7 +574,19 @@ def lock_screen() -> tuple[float, float, float]:
                 best = max(best or cand, cand, key=lambda x: x[0] * x[1])
     except Exception:
         pass
-    return best or (1600.0, 900.0, 1.0)
+    # rebuild の途中（画面の外）では画面の大きさが分からないので、前にログイン中に分かった大きさを使う
+    memo = STATE / "lock-screen.json"
+    if best:
+        try:
+            memo.write_text(json.dumps(best))
+        except OSError:
+            pass
+        return best
+    try:
+        w, h, sc = json.loads(memo.read_text())
+        return float(w), float(h), float(sc)
+    except Exception:
+        return 1600.0, 900.0, 1.0
 
 
 def lock_geometry(lw: float, lh: float) -> dict:
